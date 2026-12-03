@@ -150,13 +150,19 @@ def lead_rank(title: str | None) -> int:
 # ---------------------------------------------------------------- learning
 
 def _official_entries():
+    """Official entries, without the guard sample of listing_eval (guard_sample.json) and their
+    related structures: the guard scores drafts on those, so the rules must not learn from them."""
+    from .listing_eval import guard_pdbs
     from .model import load as load_db
     from .report import source_xml
     db = load_db(source_xml())
+    guard = guard_pdbs(db)
     for g in db.groups:
         for sg in g.subgroups:
             for p in sg.parents:
                 for e in [p] + list(p.daughters):
+                    if e.pdbCode.upper() in guard:
+                        continue
                     yield e
 
 
@@ -165,6 +171,8 @@ def build(write: bool = True) -> dict:
     from . import rcsb
     host: dict[str, dict[str, Counter]] = defaultdict(lambda: {"official": Counter(), "checklist": Counter()})
     ents = [e for e in _official_entries() if (e.bibliography and (e.bibliography.year or "") >= SINCE_YEAR)]
+    from .listing_eval import frozen
+    n_guard = len((frozen() or {}).get("pdbs") or [])
     for e in ents:
         if e.expressedInSpecies:
             f = _plain(e.expressedInSpecies)
@@ -223,8 +231,8 @@ def build(write: bool = True) -> dict:
             table[k] = {"official": off, "checklist": chk}
     out = {
         "about": "Learned by `python -m mpstruc.template_rules build` (see mpstruc/template_rules.py). "
-                 "Counts only: official mpstruc entries of papers from %s on, and the checklist's TRAIN rows "
-                 "(%d rows)." % (SINCE_YEAR, rows_used),
+                 "Counts only: official mpstruc entries of papers from %s on (the %d entries of listing_eval's "
+                 "guard sample left out), and the checklist's TRAIN rows (%d rows)." % (SINCE_YEAR, n_guard, rows_used),
         "host": table,
         "species": {"rule": "source organism without strain/subspecies/serovar; 'sp.' names and viruses as the PDB "
                             "writes them", "official": dict(species)},

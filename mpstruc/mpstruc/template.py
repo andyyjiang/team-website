@@ -24,15 +24,29 @@ Formatting carries the review (the user's words: "anything that has ready to
 upload is reviewed by my supervisor; anything that is red is correct, grayed
 out is incorrect"). Each run is read from the document XML directly:
 
-    red   (FF0000, 990000, 980000: r >= 0x80, g = b = 0)  the supervisor's correction
-    gray  (CCCCCC and other light grays >= 0xB0)          struck-out, incorrect text
-    w:strike                                              removed too
-    anything else (000000, 222222, 333333, 999999, blank)  normal text
+    red   (FF0000, 990000, C82613: r >= 0x90, r - max(g, b) >= 0x80)  the supervisor's correction
+    gray  (CCCCCC, 999999: neutral, 0x90 <= level < 0xFF)             struck-out, incorrect text
+    w:strike                                                          removed too
+    anything else (000000, 222222, 333333, 505050, 'auto', blank)     normal text
+
+Colours set by a paragraph or character style (styles.xml) count; an explicit
+'auto' on a run resets them to normal (Word renders it black).
 
 Every paragraph is kept in three versions: `final` (all but gray/struck runs:
 the supervisor-approved text), `original` (all but red runs: what was written
 before the correction) and the list of `edits` (gray -> red pairs with context).
-Sub/superscript runs are written as mpstruc markup (<sub>, <sup>).
+Sub/superscript runs are written as mpstruc markup (<sub>, <sup>). Dropping a
+gray run keeps one space where it held the only separator between two words.
+
+Decisions written outside the labelled fields are applied too: a red sentence
+such as 'let's make 9ABC a unique protein' or 'Not unique, family master: 9XYZ'
+overrides the labelled master, and so does a Word comment (word/comments.xml)
+that decides 'list 9ABC ... as unique proteins'; each row keeps its comments
+(`wordComments`) and the overridden label (`masterLabelled`) for review. In the
+entry column, '//...//' asides and the copies of already listed entries after
+'In mpstruc-' are notes, not related lines, and the main PDB is never its own
+related line. Highlighting (w:highlight, w:shd) carries no review meaning and
+is not read.
 """
 from __future__ import annotations
 
@@ -53,7 +67,7 @@ from .report import ROOT
 TEMPLATE_DIR = ROOT / "cache" / "template"
 ROWS_JSON = TEMPLATE_DIR / "rows.json"
 SPLIT_JSON = TEMPLATE_DIR / "split.json"
-PARSER_VERSION = 4
+PARSER_VERSION = 5
 HELDOUT_SHARE = 0.30
 
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
@@ -99,9 +113,9 @@ def colour_kind(color: str | None, strike: bool = False) -> str:
     if not re.fullmatch(r"[0-9a-f]{6}", c):
         return "normal"
     r, g, b = int(c[:2], 16), int(c[2:4], 16), int(c[4:], 16)
-    if r >= 0x80 and g <= 0x10 and b <= 0x10:
+    if r >= 0x90 and r - max(g, b) >= 0x80:
         return "red"
-    if r == g == b and 0xB0 <= r < 0xFF:
+    if max(r, g, b) - min(r, g, b) <= 0x10 and 0x90 <= min(r, g, b) and max(r, g, b) < 0xFF:
         return "gray"
     return "normal"
 
@@ -173,8 +187,9 @@ def _paragraph(p, styles) -> list[dict]:
                 c, s = styles.get(rs.get(W + "val"), (None, False))
                 col, strike = c or col, strike or s
             c = rpr.find(W + "color")
-            if c is not None and c.get(W + "val") and c.get(W + "val") != "auto":
-                col = c.get(W + "val")
+            if c is not None and c.get(W + "val"):
+                # 'auto' is rendered black: it overrides a coloured paragraph or character style
+                col = None if c.get(W + "val").lower() == "auto" else c.get(W + "val")
             s = rpr.find(W + "strike")
             if s is not None:
                 strike = _on(s)
@@ -202,10 +217,28 @@ def _segments(runs: list[dict]) -> list[tuple[str, str]]:
     return [(k, re.sub(r"</(sub|sup)><\1>", "", t)) for k, t in out]
 
 
+def _join(segs: list[tuple[str, str]], drop: str) -> str:
+    """The text without the `drop` segments. When a dropped segment carried the only
+    separator between two words ('with bound' + gray ' X ' + 'Y'), one space is kept,
+    so the words on either side do not run together ('with bound Y', not 'with boundY');
+    a dropped segment with no space or punctuation at its ends ('Class B' + gray '1' + '2')
+    joins its neighbours as written."""
+    out = ""
+    pending = False
+    for k, t in segs:
+        if k == drop:
+            if t and (re.match(r"[\W_]", t[0]) or re.search(r"[\W_]$", t)):
+                pending = True
+            continue
+        if pending and out and t and re.match(r"\w", out[-1]) and re.match(r"\w", t[0]):
+            out += " "
+        pending = False
+        out += t
+    return out
+
+
 def _texts(segs: list[tuple[str, str]]) -> tuple[str, str]:
-    final = "".join(t for k, t in segs if k != "gray")
-    original = "".join(t for k, t in segs if k != "red")
-    return final, original
+    return _join(segs, "gray"), _join(segs, "red")
 
 
 def _edits(segs: list[tuple[str, str]], cell: int, para: int) -> list[dict]:
@@ -226,21 +259,40 @@ def _edits(segs: list[tuple[str, str]], cell: int, para: int) -> list[dict]:
         part = segs[i:j + 1]
         old = "".join(t for k, t in part if k == "gray")
         new = "".join(t for k, t in part if k == "red")
-        before = "".join(t for k, t in segs[:i] if k != "gray")[-40:]
-        after = "".join(t for k, t in segs[j + 1:] if k != "gray")[:40]
+        before = _join(segs[:i], "gray")[-40:]
+        after = _join(segs[j + 1:], "gray")[:40]
         if old.strip() or new.strip():
             typ = "replace" if old.strip() and new.strip() else ("delete" if old.strip() else "insert")
-            pos = len("".join(t for k, t in segs[:i] if k != "gray"))
+            pos = len(_join(segs[:i], "gray"))
             out.append({"cell": cell, "para": para, "pos": pos, "old": old, "new": new, "before": before, "after": after,
                         "type": typ, "whole": not has_normal, "struck": any(k == "gray" for k, _ in part)})
         i = j + 1
     return out
 
 
+def _comments(z: zipfile.ZipFile) -> dict[str, dict]:
+    """Word comments (word/comments.xml): {id: {"author", "text"}}."""
+    try:
+        root = ET.fromstring(z.read("word/comments.xml"))
+    except KeyError:
+        return {}
+    out = {}
+    for c in root.findall(W + "comment"):
+        text = "\n".join(clean(_run_text_all(p)) for p in c.iter(W + "p"))
+        out[c.get(W + "id")] = {"author": c.get(W + "author"), "text": text.strip()}
+    return out
+
+
+def _run_text_all(p) -> str:
+    return "".join(_run_text(r) for r in p.iter(W + "r"))
+
+
 def read_table(path: str | Path) -> list[dict]:
-    """The checklist's table as raw rows: [{"index", "cells": [[paragraph segments]], "merged": [bool]}]."""
+    """The checklist's table as raw rows: [{"index", "cells": [[paragraph segments]], "merged": [bool],
+    "comments": [{"author", "text"}]}] (the Word comments anchored in the row)."""
     with zipfile.ZipFile(path) as z:
         styles = _style_colours(z)
+        comments = _comments(z)
         root = ET.fromstring(z.read("word/document.xml"))
     tbl = root.find(f".//{W}tbl")
     if tbl is None:
@@ -253,7 +305,12 @@ def read_table(path: str | Path) -> list[dict]:
             cont = vm is not None and vm.get(W + "val") in (None, "continue")
             merged.append(cont)
             cells.append([_segments(_paragraph(p, styles)) for p in tc.iter(W + "p")])
-        rows.append({"index": i, "cells": cells, "merged": merged})
+        ids = []
+        for e in tr.iter():
+            if e.tag in (W + "commentRangeStart", W + "commentReference") and e.get(W + "id") not in ids:
+                ids.append(e.get(W + "id"))
+        rows.append({"index": i, "cells": cells, "merged": merged,
+                     "comments": [comments[k] for k in ids if k in comments]})
     return rows
 
 
@@ -380,6 +437,12 @@ def _join_split_lines(lines: list[str]) -> list[str]:
                 out[k] = ""
             out.append("")
             continue
+        if prev is not None and re.match(rf"^,\s*{RES}\s*[:;]\s*{PDB}\b", ln) and out[prev] and \
+                not related_line(out[prev]) and not split_header(out[prev]) and not is_method_line(out[prev]):
+            # a related line broken over two paragraphs: 'with bound X' / ', 3.56 Å: 9ABC'
+            out[prev] = clean(out[prev] + ln)
+            out.append("")
+            continue
         if ln.startswith(": ") and prev is not None and ":" not in out[prev] and not METHOD_WORDS.search(out[prev]):
             out[prev] = clean(out[prev] + ln)
             out.append("")
@@ -400,8 +463,20 @@ def parse_entry(paras: list[str], main_pdb: str | None = None) -> dict:
     out = {"entries": [], "masterLine": None, "preamble": [], "notes": []}
     cur = None
     label: str | None = None
+    aside = False      # inside a '// ... //' note
+    existing = False   # after 'In mpstruc-': the lines of entries already listed
     for ln in lines:
         if not ln:
+            continue
+        # Curators' asides: '//...//' notes and, after 'In mpstruc-', copies of entries
+        # already listed. Neither belongs to this row's entry.
+        if aside or ln.startswith("//"):
+            aside = not ("//" in ln[2:] if ln.startswith("//") and not aside else "//" in ln)
+            out["notes"].append(ln)
+            continue
+        if existing or re.match(r"(?i)^in\s+mpstruc\s*[-:–—]*\s*$", ln):
+            existing = True
+            out["notes"].append(ln)
             continue
         if SEPARATOR.match(ln):
             cur = None
@@ -414,6 +489,14 @@ def parse_entry(paras: list[str], main_pdb: str | None = None) -> dict:
             if hdr and code != (main_pdb or "").upper() and not related_line(ln):
                 if not out["entries"] and out["masterLine"] is None:
                     out["masterLine"] = ln
+                    continue
+                if out["entries"]:
+                    # 'XXXX: Name: Species, 1.80 Å' after the main entry: another (often an
+                    # already listed) entry; its lines are its own, not the main PDB's
+                    cur = {"pdb": code, **hdr, "method": None, "methods": [], "related": [], "notes": [],
+                           "lines": [ln], "labelled": True}
+                    out["entries"].append(cur)
+                    label = None
                     continue
             elif hdr and code == (main_pdb or "").upper():
                 ln = m.group(2)
@@ -454,6 +537,9 @@ def parse_entry(paras: list[str], main_pdb: str | None = None) -> dict:
                 cur["method"] = ln
             continue
         if rel:
+            if main_pdb and rel["pdb"] == main_pdb.upper() and cur is out["entries"][0]:
+                cur["notes"].append(ln)   # the main PDB is not its own related line
+                continue
             rel["method"] = cur["methods"][-1] if len(cur["methods"]) > 1 else None
             cur["related"].append(rel)
             continue
@@ -665,10 +751,55 @@ def parse_col0(paras: list[str]) -> dict:
             "checked": any("✔" in ln or "✅" in ln for ln in text), "crossed": any("❌" in ln for ln in text)}
 
 
+# ---------------------------------------------------------------- supervisor's decisions outside the labels
+
+UNIQUE_DECISION = re.compile(rf"\b(?:make|list|keep|treat)\b(?P<what>[^.?!]*?)\b(?:as\s+)?(?:an?\s+)?unique(?:\s+(?:proteins?|"
+                             rf"family\s+masters?|entr(?:y|ies)))?\b", re.I)
+MASTER_DECISION = re.compile(rf"\bnot\s*(?:a\s+)?unique\b[^.?!]*?\bfamily\s+master\s*(?:is|:)?\s*(?P<pdb>{PDB})", re.I)
+
+
+def decisions(text: str, main_pdb: str | None) -> str | None:
+    """A master decision written as a sentence: 'let's make 9ABC (as) a unique protein' -> 'unique'
+    (when it names the main PDB or no PDB), 'Not unique, family master: 9XYZ' -> '9XYZ'."""
+    for m in MASTER_DECISION.finditer(text or ""):
+        if is_pdb(m.group("pdb")) and m.group("pdb").upper() != (main_pdb or "").upper():
+            return m.group("pdb").upper()
+    for m in UNIQUE_DECISION.finditer(text or ""):
+        if re.search(r"(?i)\bnot\b|n't\b|\bno\b", m.group("what")):
+            continue
+        named = pdbs_in(m.group("what"))
+        if not named or (main_pdb and main_pdb.upper() in named):
+            return "unique"
+    return None
+
+
+def red_decision(cells: list[list[list]], main_pdb: str | None) -> str | None:
+    """The supervisor's red master decision in the entry or meta column, if any."""
+    for c in cells[2:4]:
+        for segs in c:
+            red = " ".join(t for k, t in segs if k == "red")
+            d = decisions(plain(red), main_pdb)
+            if d:
+                return d
+    return None
+
+
+def comment_decisions(raw: list[dict]) -> dict[str, str]:
+    """{PDB: 'unique'} from Word comments that decide 'list 9ABC and 9ABD as unique proteins'."""
+    out = {}
+    for r in raw:
+        for c in r.get("comments") or []:
+            for m in UNIQUE_DECISION.finditer(c["text"]):
+                for code in pdbs_in(m.group("what")):
+                    out[code] = "unique"
+    return out
+
+
 # ---------------------------------------------------------------- rows
 
 def parse_rows(path: str | Path) -> list[dict]:
     raw = read_table(path)
+    by_comment = comment_decisions(raw)
     rows = []
     prev0 = None
     for r in raw[1:]:  # row 0 is the header
@@ -709,6 +840,17 @@ def parse_rows(path: str | Path) -> list[dict]:
             "edits": edits,
             "empty": not any(p.strip() for c in final[1:] for p in c),
         }
+        # The supervisor's decisions written outside the labelled fields win over the label
+        # ('Family master: 9XYZ (let's make 9ABC a unique protein)'); they are listed for review.
+        row["wordComments"] = r.get("comments") or []
+        d = red_decision(cells, main_pdb)
+        src = "red" if d else None
+        if not d and main_pdb in by_comment:
+            d, src = by_comment[main_pdb], "comment"
+        if d and d != row["master"]:
+            row["masterLabelled"] = row["master"]
+            row["master"] = d
+            row["masterOverride"] = src
         row["clean"] = entry_is_clean(row["entry"])
         rows.append(row)
     # exact duplicates of an earlier row (same PDB and the same final entry text)
@@ -767,12 +909,19 @@ def protein_key(name: str | None) -> str:
     return " ".join(words[:4])
 
 
-def split_rows(rows: list[dict], share: float = HELDOUT_SHARE) -> dict[int, str]:
+def split_rows(rows: list[dict], share: float = HELDOUT_SHARE, official_master: dict[str, str] | None = None,
+               uniprots: dict[str, set[str]] | None = None, max_uniprot_rows: int = 5) -> dict[int, str]:
     """Deterministic TRAIN/HELD-OUT split of the reviewed rows by row family:
-    rows that share a PDB, a family master, or a subfamily + protein stay together.
-    Families are ordered by a hash of their smallest key and filled into
-    held-out until it holds `share` of the rows."""
+    rows that share a PDB, a family master (as the row writes it, or the official
+    mpstruc master of any of its PDBs: `official_master`), a UniProt accession of
+    the main PDB (`uniprots`; accessions in more than `max_uniprot_rows` rows are
+    helpers such as G proteins and antibodies and do not count) or a subfamily +
+    protein stay together. Families are ordered by a hash of their smallest key and
+    filled into held-out until it holds `share` of the rows."""
     rev = reviewed_rows(rows)
+    official_master = official_master or {}
+    uniprots = uniprots or {}
+    acc_rows = Counter(a for r in rev for a in uniprots.get(r["mainPdb"], ()))
     parent = {}
 
     def find(x):
@@ -797,6 +946,8 @@ def split_rows(rows: list[dict], share: float = HELDOUT_SHARE) -> dict[int, str]
             keys.add(f"pdb:{r['master']}")
         if r.get("pubmed"):
             keys.add(f"pm:{r['pubmed']}")
+        keys |= {f"pdb:{official_master[k[4:]]}" for k in list(keys) if k[4:] in official_master}
+        keys |= {f"up:{a}" for a in uniprots.get(r["mainPdb"], ()) if acc_rows[a] <= max_uniprot_rows}
         pk = protein_key(e.get("name"))
         if pk:
             keys.add(f"prot:{(r.get('subfamily') or '').lower()}|{pk}")
@@ -817,6 +968,36 @@ def split_rows(rows: list[dict], share: float = HELDOUT_SHARE) -> dict[int, str]
     return out
 
 
+def split_links(rows: list[dict]) -> tuple[dict[str, str], dict[str, set[str]]]:
+    """What ties rows together beyond their own text: each PDB's official family master in the
+    mpstruc snapshot (parents, daughters and related structures) and the main PDBs' UniProt
+    accessions (cached RCSB data). Either is left empty when it cannot be read."""
+    official: dict[str, str] = {}
+    try:
+        from .model import load as load_db
+        from .report import source_xml
+        db = load_db(source_xml())
+        for g in db.groups:
+            for sg in g.subgroups:
+                for p in sg.parents:
+                    for e in [p] + list(p.daughters):
+                        master = (e.masterProteinPdbCode or p.pdbCode).upper()
+                        for code in [e.pdbCode] + [x.pdb for x in e.related]:
+                            official.setdefault(code.upper(), master)
+    except Exception as err:  # no snapshot: the row's own text only
+        print(f"template: official masters not read ({err})", file=sys.stderr)
+    ups: dict[str, set[str]] = {}
+    try:
+        from . import rcsb
+        mains = sorted({r["mainPdb"] for r in reviewed_rows(rows)})
+        for code, d in rcsb.entry_details(mains).items():
+            ups[code] = {u for e in (d or {}).get("polymer_entities") or []
+                         for u in (e.get("rcsb_polymer_entity_container_identifiers") or {}).get("uniprot_ids") or []}
+    except Exception as err:
+        print(f"template: UniProt accessions not read ({err})", file=sys.stderr)
+    return official, ups
+
+
 def load_split(rows: list[dict] | None = None, refresh: bool = False) -> dict[int, str]:
     """The frozen split (cache/template/split.json); made on first use and never changed after,
     so later rows (a newer checklist) go to TRAIN unless the split is remade with refresh=True."""
@@ -828,9 +1009,10 @@ def load_split(rows: list[dict] | None = None, refresh: bool = False) -> dict[in
                 split.setdefault(r["index"], "train")
         return split
     rows = rows if rows is not None else load_rows()
-    split = split_rows(rows)
+    official, ups = split_links(rows)
+    split = split_rows(rows, official_master=official, uniprots=ups)
     SPLIT_JSON.parent.mkdir(parents=True, exist_ok=True)
-    SPLIT_JSON.write_text(json.dumps({"share": HELDOUT_SHARE, "made": "split_rows v1",
+    SPLIT_JSON.write_text(json.dumps({"share": HELDOUT_SHARE, "made": "split_rows v2 (official masters, UniProt)",
                                       "split": {str(k): v for k, v in sorted(split.items())}}, indent=0),
                           encoding="utf-8")
     return split

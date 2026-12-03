@@ -11,9 +11,12 @@ structures are taken out of the snapshot, automation.propose places them and
 automation.add_listings writes the draft, which is scored field by field
 against the official text (template_eval.score_row).
 
-When the private checklist is present (cache/template/rows.json), its PDB IDs
-are left out of the sample, so this measure stays independent of the rows the
-checklist rules are learned from.
+The sample is frozen in guard_sample.json (public official PDB IDs only), so a
+checkout without the private checklist scores the same entries; it was drawn
+with the checklist's PDB IDs left out (cache/template/rows.json), and
+`--resample` draws it again. template_rules.py learns nothing from these
+entries (nor from their related structures), so the guard is out-of-sample for
+the learned host forms and the study-lead statistic.
 """
 from __future__ import annotations
 
@@ -72,7 +75,43 @@ def _excluded() -> set[str]:
     return out - {""}
 
 
-def sample(db: Database, n: int, years: tuple[int, int]) -> list[dict]:
+GUARD_SAMPLE = ROOT / "guard_sample.json"
+
+
+def frozen() -> dict | None:
+    try:
+        return json.loads(GUARD_SAMPLE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def guard_pdbs(db: Database | None = None) -> set[str]:
+    """The frozen guard sample's PDB IDs and their official related structures: what
+    template_rules.py must not learn from."""
+    doc = frozen() or {}
+    out = set(doc.get("pdbs") or [])
+    if db is not None and out:
+        for g in db.groups:
+            for sg in g.subgroups:
+                for p in sg.parents:
+                    for e in [p] + list(p.daughters):
+                        if e.pdbCode.upper() in out:
+                            out |= {r.pdb.upper() for r in e.related}
+    return out
+
+
+def sample(db: Database, n: int, years: tuple[int, int], resample: bool = False) -> list[dict]:
+    doc = None if resample else frozen()
+    if doc and doc.get("n") == n and tuple(doc.get("years") or ()) == tuple(years):
+        order = {p: i for i, p in enumerate(doc["pdbs"])}
+        found = {}
+        for g in db.groups:
+            for sg in g.subgroups:
+                for p in sg.parents:
+                    for e in [p] + list(p.daughters):
+                        if e.pdbCode.upper() in order:
+                            found.setdefault(e.pdbCode.upper(), (g, sg, p, e))
+        return [official_row(i, *found[c]) for i, c in enumerate(doc["pdbs"]) if c in found]
     skip = _excluded()
     picked = []
     for g in db.groups:
@@ -90,10 +129,15 @@ def sample(db: Database, n: int, years: tuple[int, int]) -> list[dict]:
     return [official_row(i, g, sg, p, e) for i, (_, g, sg, p, e) in enumerate(picked[:n])]
 
 
-def run(n: int = 150, years: tuple[int, int] = (2023, 2024), details: list | None = None) -> dict:
+def run(n: int = 150, years: tuple[int, int] = (2023, 2024), details: list | None = None,
+        resample: bool = False) -> dict:
     te._patch_caches()
     db = load(source_xml())
-    rows = sample(db, n, years)
+    rows = sample(db, n, years, resample)
+    if resample and (n, list(years)) == (150, [2023, 2024]):
+        doc = frozen() or {}
+        doc.update({"years": list(years), "n": n, "pdbs": [r["mainPdb"] for r in rows]})
+        GUARD_SAMPLE.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8")
     public = rcsb.current_entry_ids()
     S = automation._full_summaries(db)
     settings_path = ROOT / "model.json"
@@ -129,11 +173,12 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--n", type=int, default=150)
     ap.add_argument("--years", default="2023-2024")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--resample", action="store_true", help="draw the guard sample again (rewrites guard_sample.json)")
     ap.add_argument("--details", help="write per-entry drafts and scores to this JSON file")
     args = ap.parse_args(argv)
     a, _, b = args.years.partition("-")
     det: list | None = [] if args.details else None
-    res = run(args.n, (int(a), int(b or a)), det)
+    res = run(args.n, (int(a), int(b or a)), det, args.resample)
     if args.details:
         with open(args.details, "w", encoding="utf-8") as fh:
             json.dump(det, fh, ensure_ascii=False, indent=0)

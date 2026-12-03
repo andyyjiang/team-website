@@ -1539,39 +1539,81 @@ def complex_name(title: str | None, mine: list[dict], known: list[str] = ()) -> 
 
 _TITLE_LEAD = re.compile(
     r"^(?:the\s+)?(?:(?:cryo-?em|cryoem|crystal|x-ray|in situ|high-resolution|composite|consensus|"
-    r"atomic|near-atomic|single-particle)\s+)*(?:structures?|maps?|models?|reconstructions?)\s+of\s+"
+    r"atomic|near-atomic|single-particle)\s+)*(?:structures?|maps?|models?|reconstructions?|coordinates?)\s+of\s+"
     r"(?:the\s+|an?\s+)?", re.I)
 _TITLE_CUT = re.compile(r"\s+(?:from|in complex with|complexed with|with|without|bound|in|at|on|by|during|"
-                        r"reveals?|captured|solved|determined)\b|\s*[,:;(]|\s+-\s+", re.I)
+                        r"reveals?|captured|solved|determined|co-?purified|purified|isolated|reconstituted|attached|tethered|"
+                        r"solubili[sz]ed)\b|\s*[,;(]|\s+:|:\s|\s+-\s+", re.I)
 COMPLEX_WORD = re.compile(r"\b(?:complex|supercomplex|super-complex|system|apparatus|machinery|synthase|"
                           r"photosystem|respirasome|translocon|holo-?enzyme|PSI|PSII)\b", re.I)
+# Leading words that describe the sample, not the protein ('In situ', 'Wild-type', 'human').
+_TITLE_SAMPLE = re.compile(r"^(?:in situ|human|mouse|rat|bovine|porcine|yeast|bacterial|mammalian|native|endogenous|"
+                           r"full-length|intact|wild-?type|wt|apo|the)\s+", re.I)
+# A phrase that ends in one of these is a topic, not a name ('... related protein structures',
+# 'Lipid droplet biogenesis').
+_TITLE_TOPIC = re.compile(r"\b(?:structures|biogenesis|formation|assembly pathway|function|transport|"
+                          r"trafficking|signal(?:l)?ing|activation|inhibition|maturation)$", re.I)
+# What follows these in the title is a partner of the complex ('X in complex with Y', 'X complex with Y').
+_TITLE_PARTNER = re.compile(r"\b(?:in complex with|complexed with|complex with|bound to|together with)\s+"
+                            r"(?:the\s+|an?\s+)?(?P<partner>[^,;()]+)", re.I)
+
+
+def _strip_organism(t: str, species: str | None) -> str:
+    """'Escherichia coli X', 'E coli X', 'E. coli X', 'Thermus termophillus X' (misspelt epithet after
+    the genus) and the PDB's genus written differently ('Mycobacterium abscessus' for
+    'Mycobacteroides abscessus') -> 'X'."""
+    ws = re.findall(r"[A-Za-z]+", species or "")
+    if len(ws) < 1:
+        return t
+    genus, epithet = ws[0], (ws[1] if len(ws) > 1 else None)
+    g = rf"(?:{re.escape(genus)}|{re.escape(genus[0])}\.?|[A-Z][a-z]+(?=\s+{re.escape(epithet)}\b))" if epithet \
+        else re.escape(genus)
+    m = re.match(rf"^{g}(?:\s+(?P<ep>[a-z][a-z-]+))?\s+(?=\S)", t)
+    if not m:
+        return t
+    rest = t[m.end():]
+    ep = m.group("ep")
+    if ep and epithet and ep != epithet:
+        import difflib
+        if difflib.SequenceMatcher(None, ep, epithet).ratio() < 0.75:   # not a misspelling of it
+            return t if not re.match(rf"^{re.escape(genus)}\s", t) else t[len(genus):].lstrip()
+    return rest if (ep or m.group(0).strip() == genus) else t
 
 
 def title_complex_name(title: str | None, mine: list[dict], species: str | None = None) -> str | None:
     """The name of a complex of several different proteins as its PDB title gives it, the way
     curators name such entries ('Structure of cytosol-open ABCD4-LMBD1' -> 'ABCD4-LMBD1',
     'Cryo-EM structure of Chlamydomonas reinhardtii chloroplast F1Fo-ATP synthase' -> 'Chloroplast
-    F1Fo-ATP synthase'): the method lead-in, the organism, a leading state word and everything
+    F1Fo-ATP synthase'): the method lead-in, the organism, sample words ('In situ', 'Wild-type'),
+    a leading state ('Open conformation ...': the state goes to the condition) and everything
     from the first condition ('from', 'with', 'in', '(' ...) on are dropped. None unless what is
     left names the proteins (shares a word or gene with their chains) or a complex ('... complex',
-    'PSI-LHCI supercomplex')."""
-    t = _TITLE_LEAD.sub("", (title or "").strip())
-    t = re.sub(r"^(?:[\w-]+\s+)?(?:state|form|conformation)\s+of\s+(?:the\s+)?", "", t, flags=re.I)  # 'apo state of X'
+    'PSI-LHCI supercomplex'), and None when the cut drops a partner the chains name ('X in complex
+    with Y'): the chains' names then keep it."""
+    full = _TITLE_LEAD.sub("", (title or "").strip())
+    t = full
+    for _ in range(4):
+        before = t
+        t = re.sub(r"^(?:[\w-]+\s+)?(?:state|form|conformation)\s+of\s+(?:the\s+)?", "", t, flags=re.I)  # 'apo state of X'
+        t = re.sub(rf"^(?:{STATE_ADJ})\s+(?:state|form|conformation)\s+", "", t, flags=re.I)  # 'Open conformation X'
+        t = _TITLE_SAMPLE.sub("", t)
+        t = _strip_organism(t, species)
+        if t == before:
+            break
     m = _TITLE_CUT.search(t)
     t = t[:m.start()] if m else t
     t = t.strip(" .")
-    if species:  # 'Salmonella', 'Chlamydomonas reinhardtii', 'human' are not part of the name
-        for w in re.findall(r"[A-Za-z]+", species)[:2]:
-            t = re.sub(rf"^(?:{re.escape(w)}|{re.escape(w[0])}\.)\s+", "", t)
     t = re.sub(r"^(?:human|mouse|rat|bovine|porcine|yeast|bacterial|mammalian|native|endogenous|full-length|"
                r"intact|wild-type)\s+", "", t, flags=re.I)
     t = re.sub(rf"^(?:{STATE_ADJ}|[\w]+-(?:open|closed|facing|bound|free|locked))\s+", "", t, flags=re.I).strip(" .-")
-    if not t or len(t) > 60 or len(t.split()) > 6:
-        return None
-    # A sentence ('Structural basis of ...', 'Insights into ...') or a title in capitals is no name.
+    if not t or len(t) > 60 or len(t.split()) > 6 or any(len(w) > 30 and w.isalpha() for w in t.split()) or \
+            not set(re.findall(r"[a-z0-9]+", t.lower())) - _GENERIC - _EDGE:
+        return None   # a run-together typo ('Candida aurisglycosyl...') is no name
+    # A sentence ('Structural basis of ...', 'Insights into ...'), a topic or a title in capitals is no name.
     if re.match(r"(?:structural|molecular|mechanistic)\s+(?:basis|insights?|mechanism|snapshots?)|mechanisms?\b|"
-                r"insights?\b|snapshots?\b|how\b|why\b|structure\b", t, re.I) \
+                r"insights?\b|snapshots?\b|how\b|why\b|structures?\b|conformations?\b|states?\b", t, re.I) \
             or re.search(r"\b(?:catalysis|reveals?|basis|mechanism|dynamics|recognition|regulation)\b", t, re.I) \
+            or _TITLE_TOPIC.search(t) \
             or len(re.findall(r"\b[A-Z]{5,}\b", t)) >= 2:
         return None
     # A state or ligand word ends the name ('X betaine-bound open state' -> 'X').
@@ -1587,7 +1629,13 @@ def title_complex_name(title: str | None, mine: list[dict], species: str | None 
     genes = {g.lower() for e in mine for g in _genes(e)}
     if not (words & own or COMPLEX_WORD.search(t) or any(g in t.lower() for g in genes if len(g) >= 3)):
         return None
-    return _cap(t)
+    # A partner the title names after the cut, and one of the chains is ('... in complex with the
+    # LHC-like protein HliD', 'TamA complex with TamB'): the phrase would lose it.
+    for pm in _TITLE_PARTNER.finditer(full):
+        pw = {w.lower() for w in re.findall(r"[A-Za-z0-9]{3,}", pm.group("partner"))} - _GENERIC - _EDGE
+        if pw & (own | genes) and not pw & words:
+            return None
+    return t if re.match(r"[a-z]+\d", t) else _cap(t)   # 'p24 complex' keeps its lower-case gene
 
 
 def pdb_name(mine: list[dict]) -> str | None:
@@ -1735,6 +1783,18 @@ def build(det: dict | None, core: set[str], related: list[tuple[str, dict | None
     name = None
     notes: list = []
     cond = family_wording(name_condition(det, core, aliases, notes), context.get("family_names") or [])
+    if cplx and cond:
+        # A state or partner the complex's name already gives is not repeated ('PSII intermediate
+        # ..., intermediate state' -> 'PSII intermediate ...'; 'WtpA:WtpB in complex with WtpB' -> 'WtpA:WtpB').
+        low = html.unescape(re.sub(r"<[^>]+>", "", cplx)).lower()
+        has = lambda w: re.search(rf"(?<![\w-]){re.escape(w.lower())}(?![\w-])", low)
+        cond = re.sub(r",\s*([\w-]+)\s+(?:state|form|conformation)(?=,|$)",
+                      lambda m: "" if has(m.group(1)) else m.group(0), cond)
+
+        def partners(m: re.Match) -> str:
+            kept = [x for x in re.split(r",\s*|\s+and\s+", m.group(1)) if x and not has(x)]
+            return f" in complex with {_join(kept)}" if kept else ""
+        cond = re.sub(r" in complex with (.+?)(?= with bound |,|$)", partners, cond)
     if base:
         # A reused mpstruc name is already raw markup; a PDB name is plain text.
         name = (base if fam else _mp(base)) + _mp(cond)

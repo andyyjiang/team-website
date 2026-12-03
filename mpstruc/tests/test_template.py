@@ -31,12 +31,17 @@ def cell(*paras, merge=None):
     return "<w:tc>" + tcpr + "".join(paras or [para()]) + "</w:tc>"
 
 
-def make_docx(rows):
+def make_docx(rows, styles=None, comments=None):
     body = "<w:tbl>" + "".join("<w:tr>" + "".join(r) + "</w:tr>" for r in rows) + "</w:tbl>"
     xml = f'<?xml version="1.0" encoding="UTF-8"?><w:document {W_NS}><w:body>{body}</w:body></w:document>'
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
         z.writestr("word/document.xml", xml)
+        if styles:
+            z.writestr("word/styles.xml", f'<?xml version="1.0" encoding="UTF-8"?><w:styles {W_NS}>{styles}</w:styles>')
+        if comments:
+            z.writestr("word/comments.xml",
+                       f'<?xml version="1.0" encoding="UTF-8"?><w:comments {W_NS}>{comments}</w:comments>')
     buf.seek(0)
     return buf
 
@@ -76,7 +81,9 @@ def example_rows():
 def test_colour_kinds():
     assert t.colour_kind("FF0000") == "red" and t.colour_kind("990000") == "red" and t.colour_kind("980000") == "red"
     assert t.colour_kind("CCCCCC") == "gray" and t.colour_kind("d9d9d9") == "gray"
-    for c in ("000000", "222222", "333333", "262626", "505050", None, "auto", "999999", "0000FF"):
+    assert t.colour_kind("C82613") == "red"            # dark red
+    assert t.colour_kind("999999") == "gray"           # mid gray
+    for c in ("000000", "222222", "333333", "262626", "505050", None, "auto", "0000FF", "52C3C3", "FFFFFF"):
         assert t.colour_kind(c) == "normal", c
     assert t.colour_kind("000000", strike=True) == "gray"
 
@@ -193,3 +200,82 @@ def test_same_organism():
     assert te.organism("HEK293 cells") == te.organism("Homo sapiens")
     assert te.organism("Escherichia coli K-12") == te.organism("E. coli")
     assert te.organism("Mus musculus") != te.organism("Homo sapiens")
+
+
+def test_removed_gray_keeps_a_word_separator():
+    segs = [("normal", "Not unique, family master"), ("gray", ".. "), ("red", "9ZZ0")]
+    assert t._texts(segs)[0] == "Not unique, family master 9ZZ0"
+    assert t.parse_meta([t._texts(segs)[0]])["master"] == "9ZZ0"
+    assert t._texts([("normal", "with bound"), ("gray", " "), ("normal", "widgetin, 2.80 Å: 9ZZB")])[0] == \
+        "with bound widgetin, 2.80 Å: 9ZZB"
+    assert t._texts([("normal", "state"), ("gray", " 1"), ("red", "2")])[0] == "state 2"
+    # no space or punctuation at the gray text's ends: the neighbours join as written
+    assert t._texts([("normal", "Class B"), ("gray", "1"), ("red", "2")])[0] == "Class B2"
+    # the original text (red removed) keeps its separators the same way
+    assert t._texts([("normal", "pump"), ("red", " in E1 state"), ("normal", "s")])[1] == "pump s"
+
+
+def test_style_colours_and_auto():
+    styles = ('<w:style w:type="paragraph" w:styleId="Red"><w:rPr><w:color w:val="FF0000"/></w:rPr></w:style>'
+              '<w:style w:type="character" w:styleId="Gone"><w:rPr><w:color w:val="CCCCCC"/></w:rPr></w:style>')
+    red_para = ('<w:p><w:pPr><w:pStyle w:val="Red"/></w:pPr>' + run("fixed ") +
+                '<w:r><w:rPr><w:color w:val="auto"/></w:rPr><w:t xml:space="preserve">plain</w:t></w:r></w:p>')
+    gone = ('<w:p><w:r><w:rPr><w:rStyle w:val="Gone"/></w:rPr><w:t xml:space="preserve">old </w:t></w:r>' +
+            run("new", "C82613") + run(" x", "999999") + "</w:p>")
+    rows = t.read_table(make_docx([[cell(red_para), cell(gone)]], styles=styles))
+    assert rows[0]["cells"][0][0] == [("red", "fixed "), ("normal", "plain")]
+    assert rows[0]["cells"][1][0] == [("gray", "old "), ("red", "new"), ("gray", " x")]
+
+
+def test_supervisor_decisions_outside_labels():
+    assert t.decisions("let's make 9ZZA as a unique protein.", "9ZZA") == "unique"
+    assert t.decisions("make it a unique protein", "9ZZA") == "unique"
+    assert t.decisions("make 9ZZQ a unique protein", "9ZZA") is None        # about another structure
+    assert t.decisions("Not unique, family master: 9ZZ0", "9ZZA") == "9ZZ0"
+    assert t.decisions("Please upload it right after 9ZZ1 (family master: 9ZZ0)", "9ZZA") is None
+    comments = ('<w:comment w:id="3" w:author="Someone"><w:p>' + run("we need to list 9ZZE and 9ZY9 as unique "
+                "proteins.") + "</w:p></w:comment>")
+    rows = [HEADER_ROW,
+            [cell(para(run("1"))), cell(para(run("9ZZA"))),
+             cell(para(run("Widget pump: Homo sapiens  E , 3.10 Å")), para(run("cryo-EM structure"))),
+             cell(para(run("Family master: 9ZZ0 ("), run("let's make 9ZZA as a unique protein.)", "FF0000")),
+                  para(run("Ready for upload")))],
+            [cell(para(run("2"))), cell(para(run("9ZZE"))),
+             cell(para('<w:commentRangeStart w:id="3"/>' + run("Gadget: Bos taurus  E , 2.10 Å")),
+                  para(run("cryo-EM structure"))),
+             cell(para(run("Not unique, family master: 9ZZ0")), para(run("Ready for upload")))]]
+    a, b = t.parse_rows(make_docx(rows, comments=comments))
+    assert a["master"] == "unique" and a["masterLabelled"] == "9ZZ0" and a["masterOverride"] == "red"
+    assert b["master"] == "unique" and b["masterOverride"] == "comment"
+    assert b["wordComments"][0]["text"].startswith("we need to list")
+
+
+def test_entry_asides_split_related_and_main_pdb():
+    e = t.parse_entry(["Widget pump: Homo sapiens  E , 3.10 Å", "cryo-EM structure",
+                       "with bound X", ", 3.56 Å: 9ZZB",
+                       "//in a bigger complex, 1.80 Å: 9ZY1", "another note, 2.00 Å: 9ZY2//",
+                       "apo form, 3.20 Å: 9ZZC",
+                       "3.30 Å: 9ZZA",
+                       "In mpstruc-",
+                       "9ZY1: Widget complex: Homo sapiens  E , 1.80 Å", "with bound Y, 2.29 Å: 9ZY3"], "9ZZA")
+    main = e["entries"][0]
+    assert [(r["what"], r["pdb"]) for r in main["related"]] == [("with bound X", "9ZZB"), ("apo form", "9ZZC")]
+    assert len(e["entries"]) == 1
+    e = t.parse_entry(["Widget pump: Homo sapiens  E , 3.10 Å", "cryo-EM structure", "apo form, 3.20 Å: 9ZZC",
+                       "9ZY1: Widget complex: Homo sapiens  E , 1.80 Å", "cryo-EM structure",
+                       "with bound Y, 2.29 Å: 9ZY3"], "9ZZA")
+    assert [r["pdb"] for r in e["entries"][0]["related"]] == ["9ZZC"]
+    assert e["entries"][1]["pdb"] == "9ZY1" and [r["pdb"] for r in e["entries"][1]["related"]] == ["9ZY3"]
+
+
+def test_split_joins_official_masters_and_uniprot():
+    def row(i, pdb, name, sub):
+        return {"index": i, "mainPdb": pdb, "master": "unique", "subfamily": sub, "pubmed": None, "reviewed": True,
+                "text": {}, "entry": {"name": name, "related": []}, "clean": True}
+    rows = [row(i, f"9Z{i:02d}", f"Protein {i}", f"S{i}") for i in range(1, 41)]
+    official = {"9Z01": "9ZZ0", "9Z02": "9ZZ0"}                     # both listed under one official master
+    ups = {"9Z03": {"P11111"}, "9Z04": {"P11111"}}                  # same protein
+    ups.update({f"9Z{i:02d}": {"P99999"} for i in range(10, 20)})   # a helper in many rows: ignored
+    s = t.split_rows(rows, official_master=official, uniprots=ups)
+    assert s[1] == s[2] and s[3] == s[4]
+    assert len({s[i] for i in range(10, 20)}) == 2

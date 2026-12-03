@@ -113,3 +113,31 @@ def test_official_entry_read_as_a_checklist_row():
     assert r["mainPdb"] == "9ABC" and r["master"] == "8XYZ" and r["subfamily"] == "Widget pumps"
     assert r["entry"]["method"] == "cryo-EM structure" and r["entry"]["domain"] == "B"
     assert r["entry"]["related"] == [{"pdb": "9ABD", "what": "with bound X", "res": "2.90"}]
+
+
+def test_title_complex_name_rejects_topics_and_keeps_partners():
+    mine = [_ent("Widget transporter subunit A", ["wtpA"]), _ent("Widget escort protein WtpB", ["wtpB"])]
+    sp = "Widgetia fictiva"
+    # topics and sentence-like titles are no names
+    assert title_complex_name("Widget export related protein structures", mine, sp) is None
+    assert title_complex_name("Widget transporter biogenesis by the escort complex", mine, sp) is None
+    # lead-ins, sample words, the organism (also abbreviated without a dot, or misspelt) go
+    assert title_complex_name("The atomic coordinate of wtp9 complex at pH 6.8", mine, sp) == "wtp9 complex"
+    assert title_complex_name("In situ widget transporter complex, protomer 1", mine, sp) == "Widget transporter complex"
+    assert title_complex_name("Wild-type apo W fictiva widget transporter complex", mine, sp) == \
+        "Widget transporter complex"
+    assert title_complex_name("Structure of the Widgetia fictivva widget transporter", mine, sp) == "Widget transporter"
+    assert title_complex_name("Widget transporter complex co-purified with its substrate", mine, sp) == \
+        "Widget transporter complex"
+    # a leading state goes, not just its adjective
+    assert title_complex_name("Open conformation widget transporter complex in cells", mine, sp) == \
+        "Widget transporter complex"
+    # 'bcc:aa3' is one name
+    assert title_complex_name("Cryo-EM structure of the widget bcc:aa3 supercomplex", mine, sp) == \
+        "Widget bcc:aa3 supercomplex"
+    # a partner the chains name would be lost: the chains' names stay
+    assert title_complex_name("Widget transporter in complex with the escort protein WtpB", mine, sp) is None
+    assert title_complex_name("WtpA complex with WtpB in detergent", mine, sp) is None
+    # a run-together typo is no name
+    assert title_complex_name("Structure of Widgetia fictivawidgettransporterglycosylphosphatidyl complex", mine,
+                              sp) is None

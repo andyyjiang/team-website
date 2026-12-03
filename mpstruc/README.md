@@ -68,8 +68,9 @@ that file with `python3 -m mpstruc.web` whenever the XML snapshot changes. Previ
 | `mpstruc/template_style.py` | Categorises the supervisor's corrections (`reports/template_style.md`) |
 | `mpstruc/template_eval.py` | Drafts each reviewed row with the weekly job's code (own structures removed) and scores it |
 | `mpstruc/template_rules.py` | Learned writing conventions (host, species, study lead) used by the drafts; `reports/template_step2.md` |
-| `template_rules.json` | Those conventions as aggregate counts (official entries since 2020, checklist TRAIN rows) |
+| `template_rules.json` | Those conventions as aggregate counts (official entries since 2020 except the guard sample, checklist TRAIN rows) |
 | `mpstruc/listing_eval.py` | Drafts a fixed sample of official entries (2023-2024 papers) the same way and scores them |
+| `guard_sample.json` | That sample, frozen (public PDB IDs only), so every checkout scores the same entries |
 | `model.json` | Fitted likelihood model, default cut-off and per-rule confidence (from `backtest`) |
 | `../.github/workflows/mpstruc-weekly.yml` | Thursday job: refresh `../data/candidates.json` and `../data/mpstruc.json` |
 
