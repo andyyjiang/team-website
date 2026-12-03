@@ -253,6 +253,14 @@ def build_kb(db: Database, S: dict[str, dict | None], cutoff: str | None = None)
 
 # ---------------------------------------------------------------- classification
 
+# Photosystem I / II cores (InterPro: PsaA/PsaB, PSII reaction centre, PSII antenna CP43/CP47) and the
+# LHC antenna (chlorophyll a/b-binding). Listed parents/daughters with both: 22 in the supercomplex
+# subfamily, 10 in 'Photosystems' (parents 12 vs 5); with a photosystem core only: 50 vs 7.
+PHOTOSYSTEM_PFAM = {f"{t}:{x}" for t in ("ipr", "uipr") for x in ("IPR001280", "IPR000484", "IPR000932", "IPR036001")}
+LHC_PFAM = {f"{t}:{x}" for t in ("ipr", "uipr") for x in ("IPR001344", "IPR022796")}
+SUPERCOMPLEX = re.compile(r"^Photosystem\s*\+\s*Light-Harvesting Complex Supercomplex", re.I)
+
+
 def subgroup_scores(kb: KB, s: dict) -> list[tuple[str, float, list[str]]]:
     """Rank subgroups for a structure by its UniProt, Pfam, InterPro and OPM family.
 
@@ -273,6 +281,15 @@ def subgroup_scores(kb: KB, s: dict) -> list[tuple[str, float, list[str]]]:
             w = weights[f.split(":")[0]] * spec * n / total
             votes[sg] += w
             why[sg].append((-w, f))
+    feats = _features(s)
+    if feats & PHOTOSYSTEM_PFAM and feats & LHC_PFAM and votes:
+        # A photosystem solved with its LHC antenna goes in the supercomplex subfamily
+        # (20 of 30 mpstruc entries with both; photosystems without LHC are in
+        # 'Photosystems' 98 of 113 times): it ranks first.
+        sc = next((sg for sg, n in kb.sg_names.items() if SUPERCOMPLEX.search(n or "")), None)
+        if sc:
+            votes[sc] = max(votes.values()) * 1.05
+            why[sc].append((-votes[sc], "photosystem+LHC"))
     tot = sum(votes.values())
     top = sorted(votes.items(), key=lambda kv: (-kv[1], kv[0]))[:3]
     # The four features that weigh most for the subgroup (then by name).
@@ -325,7 +342,7 @@ def classify(kb: KB, pdb: str, s: dict, batch_leads: dict[str, str], conf: dict[
     #     related to the lowest ID among them (the batch lead).
     mine = protein_ids(s)
     for c in paper_keys(s):
-        members = [p for p, cr in batch_leads.get(c, []) if cr & mine]  # (in lead order, see batch_leads)
+        members = study_component(batch_leads.get(c, []), pdb, mine)  # (in lead order, see batch_leads)
         lead = members[0] if len(members) > 1 else None
         if lead and lead != pdb:
             ev.append(f"Same primary citation as {lead}, released in the same batch")
@@ -483,6 +500,25 @@ def protein_ids(s: dict) -> set:
         return bool(species) and name not in GENERIC_NAMES and "," not in name and len(name.split()) >= 3
     named = {f"name:{names[u]}" for u in s["core"] if u in names and specific(names[u])}
     return set(s["core"]) | named
+
+
+def study_component(entries: list[tuple[str, set]], pdb: str, mine: set) -> list[str]:
+    """The structures of one paper (batch_leads order) linked to `pdb` through shared
+    proteins, directly or via others ('S1+tRNA' shares S1 with 'S1+2S3', which shares
+    S3 with the lead): one study under one head, so a related line never hangs under
+    another related line (4 of 6,222 in mpstruc). In lead order."""
+    ents = list(entries)
+    if not any(p == pdb for p, _ in ents):
+        ents.append((pdb, set(mine)))
+    reach, prots, grew = {pdb}, set(mine), True
+    while grew:
+        grew = False
+        for p, cr in ents:
+            if p not in reach and cr & prots:
+                reach.add(p)
+                prots |= cr
+                grew = True
+    return [p for p, _ in ents if p in reach]
 
 
 def batch_leads(cands: dict[str, dict]) -> dict[str, list[tuple[str, set]]]:
@@ -1480,12 +1516,23 @@ def window_candidates(ids: list[str], fresh_cits: dict[str, dict | None] | None 
     while they wait, else the cached summary), and whether it is out (awaiting.py)."""
     from . import awaiting
     summ = rcsb.entry_summaries(ids)
-    out = []
+    cits, rel = {}, {}
     for p in ids:
         cit = (fresh_cits or {})[p] if p in (fresh_cits or {}) else (summ.get(p) or {}).get("rcsb_primary_citation")
-        cit = cit or {}
-        out.append({"pdb": p, "doi": cit.get("pdbx_database_id_DOI"), "pmid": cit.get("pdbx_database_id_PubMed"),
-                    "awaiting": bool(awaiting.citation_status(cit or None))})
+        cits[p] = cit or {}
+        rel[p] = ((summ.get(p) or {}).get("rcsb_accession_info") or {}).get("initial_release_date")
+    out = []
+    for p in ids:
+        cit = cits[p]
+        c = {"pdb": p, "doi": cit.get("pdbx_database_id_DOI"), "pmid": cit.get("pdbx_database_id_PubMed"),
+             "awaiting": bool(awaiting.citation_status(cit or None))}
+        if c["awaiting"]:
+            # One entry of the study already cites the journal paper: the study is out.
+            mate = awaiting.inherited_publication(cit, rel[p], {q: (cits[q], rel[q]) for q in ids if q != p})
+            if mate:
+                c["awaiting"] = False
+                c["publishedVia"] = mate
+        out.append(c)
     return out
 
 

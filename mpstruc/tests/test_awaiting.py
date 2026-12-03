@@ -161,3 +161,24 @@ def test_find_paper_needs_the_exact_title_and_year(monkeypatch, tmp_path):
     # Same words, but a 2019 paper: a placeholder title never matches an old paper.
     assert pubmed.find_paper("Membrane Protein Transporter Structure", 2026) is None
     assert pubmed.find_paper("Membrane Protein", 2026) is None  # too short to look up
+
+
+def test_a_preprint_entry_inherits_the_journal_paper_of_its_study():
+    from mpstruc import awaiting
+    pre = {"title": "A widget inhibitor of WgT2 relieves pain without side effects.", "journal_abbrev": "Biorxiv",
+           "pdbx_database_id_DOI": "10.1101/2025.04.21.000001"}
+    pub = {"title": "A widget inhibitor of WgT2 for pain without side effects.", "journal_abbrev": "Nat Widget",
+           "pdbx_database_id_DOI": "10.9999/nw.1", "pdbx_database_id_PubMed": 1}
+    other = {"title": "Cryo-EM of an unrelated sprocket.", "journal_abbrev": "Nat Widget",
+             "pdbx_database_id_DOI": "10.9999/nw.2", "pdbx_database_id_PubMed": 2}
+    assert awaiting.citation_status(pre)
+    assert awaiting.inherited_publication(pre, "2026-02-25", {"9WGB": (pub, "2026-02-25")}) == "9WGB"
+    # A different study, a mate that is itself unpublished, or one released years apart: no.
+    assert awaiting.inherited_publication(pre, "2026-02-25", {"9WGC": (other, "2026-02-25")}) is None
+    assert awaiting.inherited_publication(pre, "2026-02-25", {"9WGD": (dict(pre), "2026-02-25")}) is None
+    assert awaiting.inherited_publication(pre, "2026-02-25", {"9WGB": (pub, "2023-01-01")}) is None
+    # update() clears 'awaiting' and says which entry carried the paper.
+    cands = [{"pdb": "9WGA", "released": "2026-02-25"}, {"pdb": "9WGB", "released": "2026-02-25"}]
+    rec, stats = awaiting.update(cands, {"9WGA": pre, "9WGB": pub}, awaiting.empty(), "2026-03-01")
+    assert "awaiting" not in cands[0] and cands[0]["publishedVia"] == "9WGB"
+    assert stats["awaiting"] == 0

@@ -266,8 +266,18 @@ def test_names_from_pdb_entities_are_clean():
                        "2-monooxygenase catalytic subunit") == "Beta-2 adrenergic receptor, D(1A) dopamine receptor"
     assert _clean_name("Inositol 1,4,5-trisphosphate receptor type 1") == "Inositol 1,4,5-trisphosphate receptor type 1"
     # PDB charges become superscripts; no gene symbol before a list of fused parts.
-    e = entry("9AAG", "Structure of apo CLC-3", [entity("H(+)/Cl(-) exchange transporter 3", ["Q1"], gene="CLCN3")])
+    e = entry("9AAG", "Structure of apo CLCN3", [entity("H(+)/Cl(-) exchange transporter 3", ["Q1"], gene="CLCN3")])
     assert build(e, {"Q1"})["name"] == "CLCN3 H<sup>+</sup>/Cl<sup>-</sup> exchange transporter 3, apo form"
+    # The gene goes first as the title spells it (also after a species prefix), else the symbol the
+    # title gives in brackets (not a mutation), else the gene itself.
+    e = entry("9AAK", "Structure of apo CLC-3", [entity("H(+)/Cl(-) exchange transporter 3", ["Q1"], gene="CLCN3")])
+    assert build(e, {"Q1"})["name"] == "CLCN3 H<sup>+</sup>/Cl<sup>-</sup> exchange transporter 3, apo form"
+    e = entry("9AAL", "Widget channel 7.1 (Wdg7.1) in nanodiscs", [entity("Widget channel 13", ["Q1"], gene="WDGJ13")])
+    assert pdb_name(e["polymer_entities"], e["struct"]["title"]) == "Wdg7.1 Widget channel 13"
+    e = entry("9AAM", "Plant widget transporter AtWiT2.1", [entity("Widget transporter 2.1", ["Q1"], gene="WIT2-1")])
+    assert pdb_name(e["polymer_entities"], e["struct"]["title"]) == "WiT2.1 Widget transporter 2.1"
+    e = entry("9AAN", "Widget transporter (R477S)", [entity("Widget transporter 5", ["Q1"], gene="WDT5")])
+    assert pdb_name(e["polymer_entities"], e["struct"]["title"]) == "WDT5 Widget transporter 5"
     e = entry("9AAH", "x", [entity("Beta-2 adrenergic receptor,D(1A) dopamine receptor", ["Q1"], gene="ADRB2")])
     assert pdb_name(e["polymer_entities"]) == "Beta-2 adrenergic receptor, D(1A) dopamine receptor"
     # Two state words become one 'X, Y state'; the same position is never mutated twice.
@@ -439,7 +449,7 @@ def test_add_listings_reuses_the_name_of_entries_with_the_same_proteins(monkeypa
     mao = [e for e in db.entries() if e.pdbCode.upper() in ("1O5W", "2BXR", "2Z5X")]
     assert len(mao) == 3
     summaries = {e.pdbCode.upper(): {"core": {"P21397"}} for e in mao}
-    new = entry("9MAO", "Human monoamine oxidase A in complex with harmine",
+    new = entry("9MAO", "Human monoamine oxidase A (MAOA) in complex with harmine",
                 [entity("Amine oxidase [flavin-containing] A", ["P21397"], 527, gene="MAOA")],
                 [ligand("HRM", "7-METHOXY-1-METHYL-9H-BETA-CARBOLINE", ["harmine"])], 2.2, "X-RAY DIFFRACTION")
     monkeypatch.setattr(rcsb, "entry_details", lambda ids: {i: (new if i == "9MAO" else None) for i in ids})
@@ -558,3 +568,62 @@ def test_three_letter_substitutions_are_mutations_in_one_letter_code():
     from mpstruc.listing import title_facets
     f = title_facets("Nitric Oxide Reductase Trp718Ala variant with quino at pH 6.5 on gold grid.")
     assert f["mut"] == ["W718A"]
+
+
+def _with_host(e, host, source=None):
+    for x in e["polymer_entities"]:
+        if source:
+            x["rcsb_entity_source_organism"][0]["ncbi_scientific_name"] = source
+        x["rcsb_entity_host_organism"] = [{"ncbi_scientific_name": host}]
+    return e
+
+
+def test_host_is_blank_for_expression_in_the_source_organism():
+    from mpstruc import listing
+    # A bacterial protein made in its own species (any strain): mpstruc leaves the host blank.
+    e = _with_host(entry("9HSA", "Widget porter", [entity("Widget porter", ["Q1"])]),
+                   "Widgetella exemplaris BL21", "Widgetella exemplaris K-12")
+    assert listing.build(e, {"Q1"})["expressedInSpecies"] is None
+    # Made in another organism: the host is written.
+    e = _with_host(entry("9HSB", "Widget porter", [entity("Widget porter", ["Q1"])]),
+                   "Spodoptera frugiperda", "Widgetella exemplaris")
+    assert listing.build(e, {"Q1"})["expressedInSpecies"]
+    # Human proteins in human cells keep their host (the cell line).
+    e = _with_host(entry("9HSC", "Widget porter", [entity("Widget porter", ["Q1"])]), "Homo sapiens")
+    assert listing.build(e, {"Q1"})["expressedInSpecies"]
+
+
+def test_title_fallback_splits_glued_states_and_keeps_prepositions():
+    t = ["Widget pump in liposomes, state1", "Widget pump in liposomes, state2",
+         "Widget pump under ion gradient condition, State3A"]
+    assert _distinct_title(t, 1, "") == "liposomes, state 2"
+    assert _distinct_title(t, 2, "") == "under ion gradient condition, state 3A"
+    # A lone letter or number, or data-collection words only, is no line.
+    assert _distinct_title(["widget C complex with 3", "widget D complex with 4"], 0, "") is None
+    assert _distinct_title(["Serial synchrotron crystallography structure of a widget using a chip-based platform",
+                            "Crystal structure of a widget"], 0, "") is None
+
+
+def test_related_line_with_nothing_but_the_dataset_is_the_resolution():
+    from mpstruc.listing import _line
+    assert _line("additional structure", 2.8, "9ABC") == "2.80 &Aring;: 9ABC"
+    assert _line("with bound X", 2.8, "9ABC") == "with bound X, 2.80 &Aring;: 9ABC"
+
+
+def test_a_ligand_the_title_names_by_its_code_keeps_the_code(monkeypatch):
+    from mpstruc import ligands as ligand_rules
+    monkeypatch.setattr(ligand_rules, "decide", lambda rec, mentioned: {"decision": "named", "why": "", "name": "x"})
+    e = entry("9OAX", "Widget transporter bound with WXQ", [entity("Widget transporter", ["Q1"])],
+              [ligand("WXQ", "WIDGETOACETATE ION")])
+    assert facets(e, {"Q1"})["bound"] == ["WXQ"]
+    e = entry("9OAY", "Widget transporter bound with widgetoacetate", [entity("Widget transporter", ["Q1"])],
+              [ligand("WXQ", "WIDGETOACETATE ION")])
+    assert facets(e, {"Q1"})["bound"] == ["widgetoacetate"]
+
+
+def test_related_lines_do_not_repeat_the_leads_membrane_mimetic():
+    group = [("9LP0", entry("9LP0", "Widget pump in liposomes, state1", [entity("Widget pump", ["Q1"])])),
+             ("9LP1", entry("9LP1", "Widget pump in liposomes, state2", [entity("Widget pump", ["Q1"])])),
+             ("9LP2", entry("9LP2", "Widget pump, state3", [entity("Widget pump", ["Q1"])]))]
+    d = differences(group, {"Q1"})
+    assert "liposome" not in d["9LP1"]

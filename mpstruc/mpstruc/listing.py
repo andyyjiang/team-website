@@ -836,6 +836,10 @@ def ligands(det: dict, title: str | None = None, notes: list | None = None) -> l
             label = COMMON[cid]   # the title's 'Pi' is written out
         elif said and ((cid in COMMON_ALT and cid not in ("ALF", "BEF", "MGF")) or said.upper() != cid):
             label = said
+        elif said and said.upper() == cid and len(cid) >= 3 and cid not in CASED_ALIAS:
+            # The title names it by its code ('bound with OAA', 'Glu'): mpstruc keeps the
+            # depositors' code bare (404 of 526 lines) rather than the chemical name.
+            label = said
         elif cid in COMMON:
             label = COMMON[cid]
         else:
@@ -1257,14 +1261,26 @@ def _phrase(f: dict, method_prefix: str = "") -> str:
 # ---------------------------------------------------------------- what differs within a study
 
 def _title_words(title: str) -> list[str]:
-    # 'in situ' stays one word; '2:2' keeps its colon.
+    # 'in situ' stays one word; '2:2' keeps its colon; a glued 'state1' / 'State3A' is
+    # written 'state 1' / 'state 3A' as mpstruc does (38 of 48 such lines).
     t = re.sub(r"\b(in|ex) (situ|vivo|vitro|silico)\b", r"\1~\2", title or "", flags=re.I)
+    t = re.sub(r"\b(state|class|form|conformation)(\d+[A-Za-z]?)\b", lambda m: f"{m.group(1).lower()}~{m.group(2)}",
+               t, flags=re.I)
     return [w.replace("~", " ") for w in re.findall(r"[A-Za-z0-9α-ωΑ-Ω][\w+().'/~-]*(?::\d+)*", t)]
+
+
+def _comma_after(title: str) -> list[bool]:
+    """For each of _title_words(title): is it followed by a comma in the title?"""
+    t = re.sub(r"\b(in|ex) (situ|vivo|vitro|silico)\b", r"\1~\2", title or "", flags=re.I)
+    t = re.sub(r"\b(state|class|form|conformation)(\d+[A-Za-z]?)\b", r"\1~\2", t, flags=re.I)
+    return [bool(re.match(r"\s*,", t[m.end():])) and t[:m.end()].count("(") <= t[:m.end()].count(")")
+            for m in re.finditer(r"[A-Za-z0-9α-ωΑ-Ω][\w+().'/~-]*(?::\d+)*", t)]
 
 
 TITLE_NOISE = re.compile(r"^(?:cryo-?em|cryoem|structure|structures|of|human|the|a|an|determined|obtained|by|"
                          r"cryo-electron|microscopy|x-ray|crystal|resolution|angstrom|angstroms|å|a|map|model|"
-                         r"reconstruction|data|dataset|collected|using)$", re.I)
+                         r"reconstruction|data|dataset|collected|using|serial|synchrotron|crystallography|"
+                         r"goniometer(?:-compatible)?|chip(?:-based)?|platform|beamline|\d+-well)$", re.I)
 # Words that say nothing on their own: dropped from the ends of a run of title words.
 FILLER = re.compile(r"^(?:presence|absence|complex|complexed|state|structure|bound|form|conformation|"
                     r"basal|condition|conditions|sample|post|after|before|following)$", re.I)
@@ -1279,6 +1295,7 @@ def _distinct_title(titles: list[str], i: int, covered: str) -> str | None:
     sets = [{key(w) for w in _title_words(t)} for t in titles]
     common = set.intersection(*sets) if sets else set()
     words = _title_words(titles[i])
+    commas = _comma_after(titles[i])
     runs, run = [], []
     taken = -1
     for j, w in enumerate(words):
@@ -1299,8 +1316,9 @@ def _distinct_title(titles: list[str], i: int, covered: str) -> str | None:
             run = []
             continue
         if k not in common and (ident or (k not in STOP and not TITLE_NOISE.match(k))):
-            if not run and j and key(words[j - 1]) == "with" and w[:1].isalpha():
-                run.append("with")  # 'with HQE', not a bare 'HQE'
+            if not run and j and key(words[j - 1]) in ("with", "under", "at") and w[:1].isalpha() \
+                    and key(words[j - 1]) not in common:
+                run.append(key(words[j - 1]))  # 'with HQE', 'under pmf condition', not a bare 'HQE'
             run.append(w.strip("(),").rstrip(".") if j == len(words) - 1 else w.strip("(),"))
             if re.fullmatch(r"\d+", k) and len(run) == 1 and nxt and nxt not in STOP:
                 run.append(words[j + 1].strip("(),"))  # '2493 GW/cm2', not a bare '2493'
@@ -1311,6 +1329,9 @@ def _distinct_title(titles: list[str], i: int, covered: str) -> str | None:
             if run:
                 runs.append(run)
             run = []
+        if run and j < len(commas) and commas[j] and "," not in w:
+            runs.append(run)  # the title's comma ends the run ('under pmf condition, state 3A')
+            run = []
     if run:
         runs.append(run)
     cov = _norm(covered)
@@ -1318,17 +1339,25 @@ def _distinct_title(titles: list[str], i: int, covered: str) -> str | None:
     for r in runs:
         while r and (r[-1].lower() in STOP or (FILLER.match(r[-1]) and len(r) == 1)):
             r = r[:-1]
-        while r and (r[0].lower() in STOP or FILLER.match(r[0])) and not (r[0] == "with" and len(r) > 1):
+        while r and (r[0].lower() in STOP or FILLER.match(r[0])) and not (r[0] in ("with", "under", "at")
+                                                                           and len(r) > 1):
             r = r[1:]
         txt = " ".join(r)
         if txt and _norm(txt) not in cov and not re.fullmatch(r"[\d.]+", txt) and txt not in out:
             out.append(txt)
     s = ", ".join(out)
-    return s if 0 < len([w for w in s.split() if w != "with"]) <= 8 else None
+    # A lone letter or number ('C' from 'channel C complex with 3') tells a reader nothing.
+    if re.fullmatch(r"(?:with |under |at )?(?:[A-Za-z]|[\d.]+)", s):
+        return None
+    return s if 0 < len([w for w in s.split() if w not in ("with", "under", "at")]) <= 8 else None
 
 
 PRIMARY = ("mut", "g", "cplx", "bound", "conc", "ph", "state", "dom", "ab")  # compared with the whole group
 MINOR = ("temp", "env", "cls", "delay")  # shown only when the related structures differ among themselves
+# What a related line never repeats from the lead: the membrane mimetic (nanodisc,
+# liposome). mpstruc repeats a shared setting in 37 of 171 lines; pH, open/closed state
+# and detergents it usually does repeat, so only 'env' is dropped (guard: exact 58 -> 61).
+HEAD_KEYS = ("env",)
 
 
 def differences(group: list[tuple[str, dict | None]], core: set[str], aliases: list[str] = ()) -> dict[str, str]:
@@ -1364,6 +1393,11 @@ def differences(group: list[tuple[str, dict | None]], core: set[str], aliases: l
                 # structure of the study is a nanobody complex instead).
                 lead = {kf(x) for x in fs[0].get(k) or []}
                 common |= {x for x in lead if sum(x in {kf(y) for y in f.get(k) or []} for f in fs) * 2 > len(fs)}
+            if i > 0 and k in HEAD_KEYS:
+                # A related line names only what sets it apart from the entry it sits
+                # under: what the lead has is not repeated, even when another related
+                # structure of the study lacks it.
+                common |= {kf(x) for x in fs[0].get(k) or []}
             keep = [x for x in mine if kf(x) not in common]
             if keep:
                 own[k] = keep
@@ -1638,10 +1672,15 @@ def title_complex_name(title: str | None, mine: list[dict], species: str | None 
     return t if re.match(r"[a-z]+\d", t) else _cap(t)   # 'p24 complex' keeps its lower-case gene
 
 
-def pdb_name(mine: list[dict]) -> str | None:
+def pdb_name(mine: list[dict], title: str | None = None) -> str | None:
     """Protein name from the PDB entity names, mpstruc-style: 'SLC16A7
     Monocarboxylate transporter 2' (gene symbol first when the name does not
-    already contain it, as mpstruc does for new proteins)."""
+    already contain it).
+
+    With `title` (the PDB title), the gene symbol goes first only when the title
+    itself uses it: mpstruc's name holds the gene in 201 of 209 entries whose
+    title has it, but in only 111 of 684 whose title does not (they use the
+    title's short name, 'Kir7.1', 'GlyT2', instead)."""
     names = []
     for e in mine:
         if SEQUENCE.fullmatch(_desc(e).upper()):
@@ -1670,8 +1709,30 @@ def pdb_name(mine: list[dict]) -> str | None:
         # ('Trpm5' -> 'TRPM5', as in the approved checklist rows).
         if re.fullmatch(r"[A-Z][a-z]{2,}\d+[a-z]?\d*", gene):
             gene = gene.upper()
-        name = f"{gene} {name}"
+        if title is not None:
+            gene = _title_symbol(gene, title)
+        if gene:
+            name = f"{gene} {name}"
     return _cap(name)
+
+
+def _title_symbol(gene: str, title: str) -> str | None:
+    """The short name to put before a new protein's name, as the PDB title gives it.
+
+    The gene symbol as the title spells it, also after a species prefix
+    ('AtDiT1' -> 'DiT1' for gene DIT1); else a symbol the title gives in brackets
+    ('(Kir7.1)' for KCNJ13: mpstruc uses the title's short name, 78% in families
+    with a common nomenclature); else the gene itself."""
+    pat = re.escape(gene).replace(r"\-", "[-.]")  # 'DIT2-1' is 'DiT2.1' in the title
+    m = re.search(rf"(?<![A-Za-z0-9])(?:[A-Z][a-z]|[a-z])?({pat})(?![A-Za-z0-9])", title, re.I)
+    if m:
+        return m.group(1) if re.search(r"[A-Z]", m.group(1)) else gene
+    b = re.search(r"\(([A-Za-z][A-Za-z-]*\d[\w.]*)\)", title)
+    if b and len(b.group(1)) <= 10 and not MUTATION.fullmatch(b.group(1)):  # '(R477S)' is a mutant, not a name
+        return b.group(1)
+    # Without either, the gene stays: dropping it lowered name token F1 on the guard
+    # (0.676 -> 0.674), as mpstruc often names the gene as an alias ('(SLC12A3)').
+    return gene
 
 
 def name_condition(det: dict, core: set[str], aliases: list[str] = (), notes: list | None = None) -> str:
@@ -1730,6 +1791,38 @@ def family_wording(cond: str, family_names: list[tuple[str | None, str | None]])
 
 # ---------------------------------------------------------------- the draft
 
+def _line(phrase: str, res: float | None, pdb: str) -> str:
+    """A related line. When nothing but the dataset differs, mpstruc gives just the
+    resolution ('2.80 &Aring;: 9ABC'); it never writes 'additional structure' (0 of
+    4503 lines since 2020)."""
+    r = f"{res:.2f} &Aring;" if res else ""
+    if phrase == "additional structure" and r:
+        return f"{r}: {pdb}"
+    return f"{_mp(phrase)}{', ' + r if r else ''}: {pdb}"
+
+
+def _host(mine: list[dict]) -> str | None:
+    """'expressed in' as mpstruc writes it, from the first core entity with a host.
+
+    Blank when the protein was made in its own organism (the PDB host is the source
+    species: E. coli in E. coli, yeast in yeast, Thermus in Thermus): mpstruc leaves it
+    blank in 126 of 141 such entries since 2015. Human proteins in human cells are the
+    exception ('HEK293 cells', 364 of 379 filled)."""
+    for e in mine:
+        hs = [o.get("ncbi_scientific_name") for o in e.get("rcsb_entity_host_organism") or []
+              if o.get("ncbi_scientific_name")]
+        if not hs:
+            continue
+        srcs = [o.get("ncbi_scientific_name") for o in e.get("rcsb_entity_source_organism") or []
+                if o.get("ncbi_scientific_name")]
+        hb = (template_rules.binomial(hs[0]) or "").split()[:2]
+        if (srcs and len(hb) == 2 and hb == (template_rules.binomial(srcs[0]) or "").split()[:2]
+                and hb != ["Homo", "sapiens"]):
+            return None
+        return template_rules.host_written(hs[0])
+    return None
+
+
 def build(det: dict | None, core: set[str], related: list[tuple[str, dict | None]] = (),
           context: dict | None = None) -> dict | None:
     """Draft mpstruc fields for one structure.
@@ -1763,7 +1856,7 @@ def build(det: dict | None, core: set[str], related: list[tuple[str, dict | None
     res = _res(det)
 
     fam = family_base(context.get("family_names") or [])
-    base = fam or pdb_name(mine)
+    base = fam or pdb_name(mine, (det.get("struct") or {}).get("title") or "")
     # A complex of several proteins (or chains with only generic names) goes by the
     # complex's name in the title, not its first two chains ('Transmembrane protein /
     # Cg8 family protein' for 9I4Y, a cytochrome c oxidase).
@@ -1809,12 +1902,12 @@ def build(det: dict | None, core: set[str], related: list[tuple[str, dict | None
         diff = differences([(pdb, det)] + list(related), core, aliases)
         for rp, rd in related:
             rres = _res(rd)
-            lines.append(f"{_mp(diff[rp])}{f', {rres:.2f} &Aring;' if rres else ''}: {rp}")
+            lines.append(_line(diff[rp], rres, rp))
     related_line = None
     group = [g for g in context.get("group") or [] if g[0] != pdb]
     if group:
         diff = differences(group + [(pdb, det)], core, aliases)
-        related_line = f"{_mp(diff[pdb])}{f', {res:.2f} &Aring;' if res else ''}: {pdb}"
+        related_line = _line(diff[pdb], res, pdb)
 
     cit = det.get("rcsb_primary_citation") or {}
     pm = cit.get("pdbx_database_id_PubMed")
@@ -1825,7 +1918,7 @@ def build(det: dict | None, core: set[str], related: list[tuple[str, dict | None
         # 'HEK293 cells' / 'E. coli' / 'S. frugiperda'.
         "species": _esc(template_rules.species_written(species)) if species else None,
         "taxonomicDomain": domain,
-        "expressedInSpecies": _esc(template_rules.host_written(hosts[0])) if hosts and hosts[0] else None,
+        "expressedInSpecies": _esc(_host(mine)) if hosts and hosts[0] and _host(mine) else None,
         # Two decimals, as curators write it ('3.10'; 1142 of 1151 official entries since 2023).
         "resolution": f"{res:.2f}" if res else None,
         "description": "<br /> ".join(lines) or None,

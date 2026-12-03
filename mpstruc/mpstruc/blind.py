@@ -91,6 +91,7 @@ import datetime as dt
 import hashlib
 import json
 import math
+import os
 import re
 import subprocess
 import sys
@@ -110,7 +111,7 @@ SALT = "mpstruc-blind-v1"
 SLICE_MAX = 70
 PREFILTER_ABOVE = 350
 UNCERTAIN_SCORE = 0.5
-INCLUDE_AT = 0.5  # the automation includes a structure at this membrane likelihood or above
+INCLUDE_AT = 0.5  # fallback cut-off when model.json has no tuned 'threshold' (the weekly run's default)
 SITE_JSON = ROOT.parent / "data" / "mpstruc.json"
 BLIND_DIR = rcsb.CACHE_DIR / "blind"
 REPORT_DIR = ROOT / "reports" / "blind"
@@ -1224,8 +1225,10 @@ def run_automation(split: str, do_score: bool = True) -> Path:
             print(f"automation: curators' rules not applied ({err})")
     props.sort(key=lambda p: p["pdb"])
     automation.add_listings(props, dbx, summaries=S)
-    decisions = automation_decisions(props, ids, mem, awaiting, kb.sg_group)
-    label = f"auto-{_sha()}"
+    # The same cut-off the weekly run shows by default (model.json, chosen in backtest).
+    include_at = float(settings.get("threshold") or INCLUDE_AT)
+    decisions = automation_decisions(props, ids, mem, awaiting, kb.sg_group, include_at)
+    label = os.environ.get("MPSTRUC_BLIND_LABEL") or f"auto-{_sha()}"
     path = d / f"{label}.json"
     write_json(path, decisions)
     print(f"automation on {split}: {len(props)} placed of {len(ids)}; wrote {path}")
@@ -1264,7 +1267,7 @@ def baseline_md(scores: dict[str, dict], frozen: dict, label: str) -> str:
           "", "## How the automation is run blind", "",
           "* KB: mpstruc without the split's papers and without every entry released on or after the split's first week.",
           "* Inclusion: the membrane likelihood (`membrane.score_structures`, with the blinded mpstruc as context);",
-          f"  `include` = likelihood >= {INCLUDE_AT} and the paper is out (`window_candidates`); `include_confidence` = the likelihood.",
+          f"  `include` = likelihood >= model.json threshold (else {INCLUDE_AT}) and the paper is out (`window_candidates`); `include_confidence` = the likelihood.",
           "  Structures at the 10% floor or above (and same-protein structures of their paper) are placed and drafted,",
           "  as the weekly job does.",
           "* Placement: `automation.propose` (one batch: the weekly job re-checks 26 weeks), the curators' barrel rules,",

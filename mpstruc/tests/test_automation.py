@@ -159,7 +159,8 @@ def test_listing_in_mpstruc_style():
     assert m["name"] == "Channel X with bound Ca<sup>2+</sup>"
     assert m["species"] == "Homo sapiens" and m["taxonomicDomain"] == "Eukaryota"
     assert m["expressedInSpecies"] == "S. frugiperda" and m["resolution"] == "3.10"
-    assert m["description"] == "cryo-EM structure<br /> additional structure, 3.10 &Aring;: 9ABC"
+    # Nothing but the dataset differs: mpstruc gives just the resolution (never 'additional structure').
+    assert m["description"] == "cryo-EM structure<br /> 3.10 &Aring;: 9ABC"
     b = m["bibliography"]
     assert b["authors"] == "Wang L, &amp; Zhou M" and b["title"] == "A &lt;b&gt;title&lt;/b&gt; &amp; more"
     assert b["pubMedId"] is None and b["year"] == "2026"
@@ -179,3 +180,24 @@ def test_codes_named_only_in_mpstruc_descriptions_count_as_in_mpstruc():
     assert rows["32FD"]["as"] == "description"
     assert rows["3AAA"]["as"] == "related" and rows["3AAA"]["ownerPdb"] == "2AAA"
     assert rows["1AAA"]["as"] == "parent" and "9ZZZ" not in rows
+
+
+def test_a_papers_structures_linked_through_shared_subunits_form_one_study():
+    from mpstruc.automation import study_component
+    # 9ZA1 (A+B) leads; 9ZA2 (A+C) shares A with it; 9ZA3 (C only) shares only C with 9ZA2.
+    entries = [("9ZA1", {"A", "B"}), ("9ZA2", {"A", "C"}), ("9ZA3", {"C"}), ("9ZA4", {"D"})]
+    assert study_component(entries, "9ZA3", {"C"}) == ["9ZA1", "9ZA2", "9ZA3"]
+    assert study_component(entries, "9ZA4", {"D"}) == ["9ZA4"]
+
+
+def test_photosystem_with_lhc_antenna_ranks_the_supercomplex_subfamily_first():
+    from collections import Counter
+    from types import SimpleNamespace
+    from mpstruc import automation
+    kb = SimpleNamespace(feat_sg={"ipr:IPR001280": Counter({"S1": 9, "S2": 2}), "ipr:IPR001344": Counter({"S3": 5})},
+                         sg_names={"S1": "Photosystems", "S2": "Photosystem+Light-Harvesting Complex Supercomplex",
+                                   "S3": "Light-Harvesting Complexes"})
+    s = {"pfam": set(), "core": set(), "interpro": {"IPR001280", "IPR001344"}}
+    assert automation.subgroup_scores(kb, s)[0][0] == "S2"
+    s = {"pfam": set(), "core": set(), "interpro": {"IPR001280"}}
+    assert automation.subgroup_scores(kb, s)[0][0] == "S1"
