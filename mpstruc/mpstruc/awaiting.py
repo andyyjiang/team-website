@@ -85,7 +85,13 @@ def citation_status(cit: dict | None) -> str | None:
 
 # Words left out when two citation titles are compared (inherited_publication).
 _TITLE_STOP = {"a", "an", "the", "of", "and", "or", "in", "on", "for", "to", "with", "by", "from", "at", "as",
-               "into", "its", "their", "via", "is", "are", "be", "that", "this", "without", "within", "between"}
+               "into", "its", "their", "via", "is", "are", "be", "that", "this", "without", "within", "between",
+               # Words every structure title shares: without them 'Cryo-EM structure of human X in
+               # Y-bound state' matched an unrelated 'Cryo-EM structure of Z-bound human W'. Over the
+               # cached PDB summaries, unpublished entries whose title-mate is listed in mpstruc:
+               # 16 listed / 16 not (most unrelated studies) before, 17 / 6 with these words dropped.
+               "cryo", "em", "cryoem", "electron", "microscopy", "crystal", "x", "ray", "structure",
+               "structures", "structural", "human", "bound", "complex", "state"}
 MATE_TITLE_JACCARD = 0.5  # same study: citation titles this similar (stop words removed)...
 MATE_DAYS = 365           # ...and structures released this close together
 

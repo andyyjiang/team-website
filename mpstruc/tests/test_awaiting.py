@@ -177,6 +177,11 @@ def test_a_preprint_entry_inherits_the_journal_paper_of_its_study():
     assert awaiting.inherited_publication(pre, "2026-02-25", {"9WGC": (other, "2026-02-25")}) is None
     assert awaiting.inherited_publication(pre, "2026-02-25", {"9WGD": (dict(pre), "2026-02-25")}) is None
     assert awaiting.inherited_publication(pre, "2026-02-25", {"9WGB": (pub, "2023-01-01")}) is None
+    # Two different proteins whose titles share only the generic structure words: no.
+    a = {"title": "Cryo-EM structure of human WgtA in widget-bound state", "journal_abbrev": "Biorxiv"}
+    b = {"title": "Cryo-EM structure of sprocket-bound human WgtB.", "journal_abbrev": "Nat Widget",
+         "pdbx_database_id_DOI": "10.9999/nw.3", "pdbx_database_id_PubMed": 3}
+    assert awaiting.inherited_publication(a, "2026-02-25", {"9WGE": (b, "2026-02-25")}) is None
     # update() clears 'awaiting' and says which entry carried the paper.
     cands = [{"pdb": "9WGA", "released": "2026-02-25"}, {"pdb": "9WGB", "released": "2026-02-25"}]
     rec, stats = awaiting.update(cands, {"9WGA": pre, "9WGB": pub}, awaiting.empty(), "2026-03-01")

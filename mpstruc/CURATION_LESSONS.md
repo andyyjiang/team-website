@@ -22,9 +22,12 @@ paper*, even when it is clearly a membrane protein. It comes back when the paper
 **1.2 ...but a study is published when any of its entries cites the journal paper.** Before calling a
 structure *awaiting paper*, check the study's other PDB entries (same DOI/PubMed, or a near-identical
 citation title, released within a year). If one cites the journal paper, judge every structure of the
-study on membrane content as usual.
+study on membrane content as usual. Compare titles on their specific words: 'cryo-EM structure of human
+X bound ...' shares half its words with many unrelated papers.
 *Why:* with such a published sister entry, 13 of 20 preprint/TBP-cited entries were listed; without
-one, 16 of 6,305. *Example:* 9HUE and 9HUF cite the GlyT2 bioRxiv preprint, 9HUG the Nat Commun paper;
+one, 16 of 6,305. Over all cached PDB summaries, unpublished entries whose title-mate is listed: 16 listed
+/ 16 not (mostly unrelated studies) with only grammatical stop words, 17 / 6 once generic structure words
+(cryo-EM, crystal, structure, human, bound, complex, state) are ignored too. *Example:* 9HUE and 9HUF cite the GlyT2 bioRxiv preprint, 9HUG the Nat Commun paper;
 mpstruc lists 9HUE/9HUF as related lines under 9HUG.
 
 **1.3 The model must contain a membrane-crossing part.**
