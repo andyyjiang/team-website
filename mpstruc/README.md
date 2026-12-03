@@ -29,6 +29,8 @@ python3 -m mpstruc.automation apply-rules  # curator_rules.json on the current c
 python3 -m mpstruc.template parse          # curators' checklist (cache/template/*.docx, private) -> rows + split
 python3 -m mpstruc.template_style          # what the supervisor corrects -> reports/template_style.md
 python3 -m mpstruc.template_eval --split all --write   # drafts vs approved entries -> reports/template_baseline.md
+python3 -m mpstruc.template_rules build    # conventions learned from approved + official entries -> template_rules.json
+python3 -m mpstruc.listing_eval            # drafts vs official mpstruc entries (guard for listing changes)
 ```
 
 The curators' checklist (a Word file) is private: it lives only in the gitignored `cache/template/`, with
@@ -65,6 +67,9 @@ that file with `python3 -m mpstruc.web` whenever the XML snapshot changes. Previ
 | `mpstruc/template.py` | Reads the curators' checklist: red = supervisor's correction, gray/struck = removed; frozen train/held-out split |
 | `mpstruc/template_style.py` | Categorises the supervisor's corrections (`reports/template_style.md`) |
 | `mpstruc/template_eval.py` | Drafts each reviewed row with the weekly job's code (own structures removed) and scores it |
+| `mpstruc/template_rules.py` | Learned writing conventions (host, species, study lead) used by the drafts; `reports/template_step2.md` |
+| `template_rules.json` | Those conventions as aggregate counts (official entries since 2020, checklist TRAIN rows) |
+| `mpstruc/listing_eval.py` | Drafts a fixed sample of official entries (2023-2024 papers) the same way and scores them |
 | `model.json` | Fitted likelihood model, default cut-off and per-rule confidence (from `backtest`) |
 | `../.github/workflows/mpstruc-weekly.yml` | Thursday job: refresh `../data/candidates.json` and `../data/mpstruc.json` |
 

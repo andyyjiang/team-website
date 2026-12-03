@@ -158,7 +158,7 @@ def test_listing_in_mpstruc_style():
     # lead - here nothing does.
     assert m["name"] == "Channel X with bound Ca<sup>2+</sup>"
     assert m["species"] == "Homo sapiens" and m["taxonomicDomain"] == "Eukaryota"
-    assert m["expressedInSpecies"] == "Spodoptera frugiperda" and m["resolution"] == "3.1"
+    assert m["expressedInSpecies"] == "S. frugiperda" and m["resolution"] == "3.10"
     assert m["description"] == "cryo-EM structure<br /> additional structure, 3.10 &Aring;: 9ABC"
     b = m["bibliography"]
     assert b["authors"] == "Wang L, &amp; Zhou M" and b["title"] == "A &lt;b&gt;title&lt;/b&gt; &amp; more"

@@ -42,7 +42,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import rcsb, rules as rules_mod, siblings as siblings_mod
+from . import rcsb, rules as rules_mod, siblings as siblings_mod, template_rules
 from .model import Database, load
 from .placement import MEMBRANE_SOURCES, entity_summary
 from .report import ROOT, source_xml
@@ -492,9 +492,13 @@ def batch_leads(cands: dict[str, dict]) -> dict[str, list[tuple[str, set]]]:
     lowest PDB ID among them, in the sense of lead_key (the first deposited): in
     the snapshot the entry a paper's related structures hang under is the lowest ID
     70% of the time, the best resolution 52%.
+    An apo / ligand-free structure (by its PDB title) leads before the others: when a
+    study has one, curators list the study under it (template_rules.json, 'lead': 140
+    of 166 official studies since 2023, against 105 for the lowest ID).
     """
     by_cit: dict[str, list[tuple[str, set]]] = defaultdict(list)
-    for pdb in sorted(cands, key=lambda p: lead_key(p, cands[p])):
+    for pdb in sorted(cands, key=lambda p: (template_rules.lead_rank(cands[p].get("title")),
+                                            lead_key(p, cands[p]))):
         s = cands[pdb]
         for c in paper_keys(s):
             by_cit[c].append((pdb, protein_ids(s)))

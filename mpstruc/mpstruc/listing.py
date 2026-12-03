@@ -51,6 +51,7 @@ import time
 from collections import Counter
 
 from . import ligands as ligand_rules
+from . import template_rules
 from .markup import format_text
 
 DOMAINS = ("Eukaryota", "Bacteria", "Archaea", "Viruses")
@@ -174,7 +175,7 @@ FUSION_TAG_GENES = {"gfp", "cybc", "male", "e", "trxa", "rubr", "lyz", "sumo1", 
 BRIL_IN_NAME = re.compile(r"\s*(?:[-/,]|\band\b)?\s*(?:E\.? ?coli )?(?:soluble |apo)?cytochrome b562(?:RIL)?"
                           r"(?:\s+(?:complex|chimera|fusion(?: protein)?))?|(?<!anti)(?<!anti-)(?<!anti )-?\bBRIL\b(?:\(\w+\))?(?:\s+fusion)?", re.I)
 # Antibodies that only hold the fusion tag or another antibody (anti-BRIL Fab BAG2, anti-Fab nanobody).
-HELPER_ANTIBODY = re.compile(r"anti-?\s?bril|anti-?\s?fab|\bBAG2\b|SRP2070|scfv[-\s]?16|\bnb[-\s]?35\b|fab[-\s]?(?:cb6|16)\b",
+HELPER_ANTIBODY = re.compile(r"anti-?\s?bril|anti-?\s?fab|\bBAG2\b|SRP2070|scfv[-\s]?16|\bnb[-\s]?35\b|\bnanobody[-\s]?35\b|fab[-\s]?(?:cb6|16)\b",
                              re.I)
 
 
@@ -381,6 +382,7 @@ def _g_label(descs: list[str]) -> str:
     for d in alpha:
         m = (re.search(r"G\((s|i|o|q|t|olf|z|11|12|13)\)", d, re.I)
              or re.search(r"\bG[-\s]?alpha[-\s]?(s|i|o|q|t|olf|z|11|12|13)", d, re.I)
+             or re.search(r"\balpha\s*\((s|i|o|q|t|olf|z|11|12|13)\)", d, re.I)  # 'G subunit alpha (q)'
              or re.search(r"\bGNA(S|I|O|Q|T)", d)
              or re.search(r"subunit alpha-(1[1-6])\b", d)
              or re.search(r"(?<![A-Za-z0-9])G(s|i|o|q|t|olf)\d?(?![A-Za-z0-9])", d, re.I))
@@ -1535,6 +1537,59 @@ def complex_name(title: str | None, mine: list[dict], known: list[str] = ()) -> 
     return _cap(phrase)
 
 
+_TITLE_LEAD = re.compile(
+    r"^(?:the\s+)?(?:(?:cryo-?em|cryoem|crystal|x-ray|in situ|high-resolution|composite|consensus|"
+    r"atomic|near-atomic|single-particle)\s+)*(?:structures?|maps?|models?|reconstructions?)\s+of\s+"
+    r"(?:the\s+|an?\s+)?", re.I)
+_TITLE_CUT = re.compile(r"\s+(?:from|in complex with|complexed with|with|without|bound|in|at|on|by|during|"
+                        r"reveals?|captured|solved|determined)\b|\s*[,:;(]|\s+-\s+", re.I)
+COMPLEX_WORD = re.compile(r"\b(?:complex|supercomplex|super-complex|system|apparatus|machinery|synthase|"
+                          r"photosystem|respirasome|translocon|holo-?enzyme|PSI|PSII)\b", re.I)
+
+
+def title_complex_name(title: str | None, mine: list[dict], species: str | None = None) -> str | None:
+    """The name of a complex of several different proteins as its PDB title gives it, the way
+    curators name such entries ('Structure of cytosol-open ABCD4-LMBD1' -> 'ABCD4-LMBD1',
+    'Cryo-EM structure of Chlamydomonas reinhardtii chloroplast F1Fo-ATP synthase' -> 'Chloroplast
+    F1Fo-ATP synthase'): the method lead-in, the organism, a leading state word and everything
+    from the first condition ('from', 'with', 'in', '(' ...) on are dropped. None unless what is
+    left names the proteins (shares a word or gene with their chains) or a complex ('... complex',
+    'PSI-LHCI supercomplex')."""
+    t = _TITLE_LEAD.sub("", (title or "").strip())
+    t = re.sub(r"^(?:[\w-]+\s+)?(?:state|form|conformation)\s+of\s+(?:the\s+)?", "", t, flags=re.I)  # 'apo state of X'
+    m = _TITLE_CUT.search(t)
+    t = t[:m.start()] if m else t
+    t = t.strip(" .")
+    if species:  # 'Salmonella', 'Chlamydomonas reinhardtii', 'human' are not part of the name
+        for w in re.findall(r"[A-Za-z]+", species)[:2]:
+            t = re.sub(rf"^(?:{re.escape(w)}|{re.escape(w[0])}\.)\s+", "", t)
+    t = re.sub(r"^(?:human|mouse|rat|bovine|porcine|yeast|bacterial|mammalian|native|endogenous|full-length|"
+               r"intact|wild-type)\s+", "", t, flags=re.I)
+    t = re.sub(rf"^(?:{STATE_ADJ}|[\w]+-(?:open|closed|facing|bound|free|locked))\s+", "", t, flags=re.I).strip(" .-")
+    if not t or len(t) > 60 or len(t.split()) > 6:
+        return None
+    # A sentence ('Structural basis of ...', 'Insights into ...') or a title in capitals is no name.
+    if re.match(r"(?:structural|molecular|mechanistic)\s+(?:basis|insights?|mechanism|snapshots?)|mechanisms?\b|"
+                r"insights?\b|snapshots?\b|how\b|why\b|structure\b", t, re.I) \
+            or re.search(r"\b(?:catalysis|reveals?|basis|mechanism|dynamics|recognition|regulation)\b", t, re.I) \
+            or len(re.findall(r"\b[A-Z]{5,}\b", t)) >= 2:
+        return None
+    # A state or ligand word ends the name ('X betaine-bound open state' -> 'X').
+    m = re.search(rf"\s+(?:[\w-]+-(?:bound|free|open|closed|facing|locked)|(?:{STATE_ADJ})\s+(?:state|form|conformation))\b",
+                  t, re.I)
+    if m:
+        t = t[:m.start()].strip(" .-")
+    if not t:
+        return None
+    own = {w.lower() for e in mine for w in re.findall(r"[A-Za-z0-9]{3,}", _desc(e) + " " + " ".join(_genes(e)))}
+    own -= {"protein", "subunit", "chain", "domain", "family", "uncharacterized", "putative", "probable", "the", "and"}
+    words = {w.lower() for w in re.findall(r"[A-Za-z0-9]{3,}", t)}
+    genes = {g.lower() for e in mine for g in _genes(e)}
+    if not (words & own or COMPLEX_WORD.search(t) or any(g in t.lower() for g in genes if len(g) >= 3)):
+        return None
+    return _cap(t)
+
+
 def pdb_name(mine: list[dict]) -> str | None:
     """Protein name from the PDB entity names, mpstruc-style: 'SLC16A7
     Monocarboxylate transporter 2' (gene symbol first when the name does not
@@ -1563,6 +1618,10 @@ def pdb_name(mine: list[dict]) -> str | None:
     if gene and re.fullmatch(r"[A-Za-z][A-Za-z0-9-]{1,9}", gene) and re.search(r"\d|^[A-Z]{3,}$", gene) \
             and not re.fullmatch(r"[A-Z]{1,4}\d{3,}\w*|[a-z]{2,}\d{3,}\w*", gene) \
             and not any(_norm(g) in _norm(name).split() for g in genes):
+        # Curators write gene symbols in capitals, also for mouse and rat genes
+        # ('Trpm5' -> 'TRPM5', as in the approved checklist rows).
+        if re.fullmatch(r"[A-Z][a-z]{2,}\d+[a-z]?\d*", gene):
+            gene = gene.upper()
         name = f"{gene} {name}"
     return _cap(name)
 
@@ -1577,6 +1636,11 @@ def name_condition(det: dict, core: set[str], aliases: list[str] = (), notes: li
         notes.extend(f.get("ligandNotes") or [])
     named = f.get("named", set())
     bits = ""
+    # The setting follows the protein directly ('X in nanodiscs, apo form', 'X in nanodiscs
+    # with bound Y'): 87 of 109 settings in official names of 2023 on (and the approved
+    # checklist rows) are attached with a space and most come before the rest.
+    if f.get("env"):
+        bits += " " + " and ".join(x if x.startswith("in ") else f"in {x}" for x in f["env"])
     if f.get("mut"):
         bits += ", " + _mut_phrase(f["mut"])
     if f.get("g"):
@@ -1589,10 +1653,31 @@ def name_condition(det: dict, core: set[str], aliases: list[str] = (), notes: li
     tail = []
     if f.get("apo") and not f.get("bound"):
         tail.append("apo form" if f["apo"][0] == "apo" else f["apo"][0])
-    tail += f.get("env", []) + f.get("ph", []) + _states(f.get("state", []))
+    tail += f.get("ph", []) + _states(f.get("state", []))
     if tail:
         bits += ", " + ", ".join(tail)
     return bits
+
+
+def family_wording(cond: str, family_names: list[tuple[str | None, str | None]]) -> str:
+    """Write the condition the way the protein's mpstruc entries already do: curators keep
+    a family's wording ('apo state' in one family, 'apo form' in another; 'inward-open
+    conformation' vs '... state'). Only a wording the family uses more often than the
+    draft's is taken; with no family the draft's wording stays."""
+    if not cond or not family_names:
+        return cond
+    text = " | ".join(re.sub(r"<[^>]+>", "", n or "").lower() for n, _ in family_names)
+    def n(p: str) -> int:
+        return len(re.findall(p, text))
+    if "apo form" in cond and n(r"\bapo state\b") > n(r"\bapo form\b"):
+        cond = cond.replace("apo form", "apo state")
+    def noun(m: re.Match) -> str:
+        adj = re.escape(m.group(1).lower())
+        if n(rf"\b{adj} conformation\b") > n(rf"\b{adj} state\b"):
+            return f"{m.group(1)} conformation"
+        return m.group(0)
+    return re.sub(r"\b((?:inward|outward|cytoplasmic|periplasmic|extracellular|intracellular|lumen|cytosol)"
+                  r"[- ](?:open|facing|closed|occluded))(?: state)\b", noun, cond)
 
 
 # ---------------------------------------------------------------- the draft
@@ -1639,12 +1724,17 @@ def build(det: dict | None, core: set[str], related: list[tuple[str, dict | None
     cplx = None
     if not fam and (len(named) >= 3 or plain):
         cplx = complex_name((det.get("struct") or {}).get("title"), mine, context.get("subgroup_names") or [])
+    if not fam and not cplx and base and " / " in base:
+        # Two or more different proteins with no mpstruc name: the complex's name in the
+        # PDB title, as curators write it ('ABCD4-LMBD1 complex', 'PSI-LHCI supercomplex'),
+        # not the first two chains' names.
+        cplx = title_complex_name((det.get("struct") or {}).get("title"), mine, species)
     if cplx:
         base, fam = cplx, cplx if "<" in cplx or "&" in cplx else None
     aliases = [html.unescape(re.sub(r"<[^>]+>", "", base))] if base else []
     name = None
     notes: list = []
-    cond = name_condition(det, core, aliases, notes)
+    cond = family_wording(name_condition(det, core, aliases, notes), context.get("family_names") or [])
     if base:
         # A reused mpstruc name is already raw markup; a PDB name is plain text.
         name = (base if fam else _mp(base)) + _mp(cond)
@@ -1671,10 +1761,13 @@ def build(det: dict | None, core: set[str], related: list[tuple[str, dict | None
     pages = "-".join(dict.fromkeys(p for p in (cit.get("page_first"), cit.get("page_last")) if p)) or None
     out = {
         "name": name,
-        "species": _esc(species) if species else None,
+        # Written as curators write them (template_rules.json): no strain, and the host as
+        # 'HEK293 cells' / 'E. coli' / 'S. frugiperda'.
+        "species": _esc(template_rules.species_written(species)) if species else None,
         "taxonomicDomain": domain,
-        "expressedInSpecies": _esc(hosts[0]) if hosts and hosts[0] else None,
-        "resolution": f"{res:.2f}".rstrip("0").rstrip(".") if res else None,
+        "expressedInSpecies": _esc(template_rules.host_written(hosts[0])) if hosts and hosts[0] else None,
+        # Two decimals, as curators write it ('3.10'; 1142 of 1151 official entries since 2023).
+        "resolution": f"{res:.2f}" if res else None,
         "description": "<br /> ".join(lines) or None,
         "bibliography": {
             "pubMedId": str(pm) if pm and int(pm) > 0 else None,

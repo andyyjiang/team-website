@@ -257,6 +257,7 @@ def score_row(row: dict, d: dict, sg_names: dict[str, str], sg_group: dict[str, 
             va, vb = res_value(a), res_value(b)
             out[k] = {"exact": va is not None and vb is not None and abs(va - vb) < 0.005,
                       "asWritten": vb is not None and va is not None and f"{va:.2f}" == b,
+                      "text": a is not None and b is not None and a.strip() == b.strip(),
                       "has": b is not None}
             continue
         out[k] = {"exact": norm(a) == norm(b), "ci": norm(a).lower() == norm(b).lower(),
@@ -304,7 +305,8 @@ def summarise(scores: list[dict]) -> dict:
         have = [s for s in scores if s[k]["has"]]
         if k == "resolution":
             out[k] = {"n": len(have), "exact": sum(s[k]["exact"] for s in have),
-                      "asWritten": sum(s[k]["asWritten"] for s in have)}
+                      "asWritten": sum(s[k]["asWritten"] for s in have),
+                      "text": sum(s[k].get("text", False) for s in have)}
             continue
         out[k] = {"n": len(have), "exact": sum(s[k]["exact"] for s in have), "ci": sum(s[k]["ci"] for s in have),
                   "f1": round(sum(s[k]["f1"] for s in have) / len(have), 3) if have else None,
@@ -347,6 +349,8 @@ def report_lines(name: str, s: dict) -> list[str]:
         if k == "resolution":
             L.append(f"| resolution (value) | {v['n']} | {_pct(v['exact'], v['n'])} | | |")
             L.append(f"| resolution (as written, 2 decimals) | {v['n']} | {_pct(v['asWritten'], v['n'])} | | |")
+            if "text" in v:
+                L.append(f"| resolution (draft text = approved text) | {v['n']} | {_pct(v['text'], v['n'])} | | |")
             continue
         L.append(f"| {k} | {v['n']} | {_pct(v['exact'], v['n'])} | {_pct(v['ci'], v['n'])} | {v['f1']} |")
     for k in ("species", "host"):

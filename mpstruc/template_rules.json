@@ -1,0 +1,93 @@
+{
+ "about": "Learned by `python -m mpstruc.template_rules build` (see mpstruc/template_rules.py). Counts only: official mpstruc entries of papers from 2020 on, and the checklist's TRAIN rows (189 rows).",
+ "host": {
+  "e coli": {
+   "official": {
+    "E. coli": 290,
+    "Escherichia coli": 8,
+    "E.coli": 8,
+    "E coli": 2,
+    "E. coli BL21(DE3)": 2
+   },
+   "checklist": {
+    "E. coli": 15
+   }
+  },
+  "h sapiens": {
+   "official": {
+    "HEK293 cells": 793,
+    "Homo sapiens": 3,
+    "HEK293": 3
+   },
+   "checklist": {
+    "HEK293 cells": 48,
+    "HEK293": 3
+   }
+  },
+  "k pastoris": {
+   "official": {
+    "Komagataella pastoris": 48,
+    "K. pastoris": 3,
+    "Kmoagataella pastoris": 2
+   },
+   "checklist": {
+    "Kmoagataella pastoris": 2
+   }
+  },
+  "m smegmatis": {
+   "official": {
+    "Mycolicibacterium smegmatis": 4,
+    "Mycobacterium smegmatis": 2
+   },
+   "checklist": {}
+  },
+  "s cerevisiae": {
+   "official": {
+    "S. cerevisiae": 25,
+    "Saccharomyces cerevisiae": 20
+   },
+   "checklist": {
+    "S. cerevisiae": 3,
+    "Saccharomyces cerevisiae": 2
+   }
+  },
+  "s frugiperda": {
+   "official": {
+    "S. frugiperda": 291,
+    "Spodoptera frugiperda": 264,
+    "sf9 cells": 8,
+    "Sf9 cells": 8
+   },
+   "checklist": {
+    "S. frugiperda": 28,
+    "Spodoptera frugiperda": 11
+   }
+  },
+  "t ni": {
+   "official": {
+    "Trichoplusia ni": 83
+   },
+   "checklist": {
+    "Trichoplusia ni": 4
+   }
+  }
+ },
+ "species": {
+  "rule": "source organism without strain/subspecies/serovar; 'sp.' names and viruses as the PDB writes them",
+  "official": {
+   "as PDB": 8,
+   "binomial": 261,
+   "other": 44
+  }
+ },
+ "lead": {
+  "rule": "a study's lead is its apo / ligand-free structure when it has one, else the first deposited",
+  "official 2023+": {
+   "studies": 773,
+   "lead is lowest ID": 538,
+   "studies with an apo title": 166,
+   "... lead is an apo structure": 140,
+   "... lead is the lowest ID": 105
+  }
+ }
+}
