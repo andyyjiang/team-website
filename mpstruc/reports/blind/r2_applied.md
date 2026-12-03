@@ -129,3 +129,28 @@ names +1 exact (apo noun, 8TF2), species +1 (fusion part, 8W8B).
   naming errors); not encoded.
 * **Gene symbol dropped / title noun phrase as a new protein's base name**: r1 already showed the guard falls
   (0.676 -> 0.674) when the gene is dropped; the stronger title-phrase rule was not attempted this round.
+
+## Review (adversarial check of this round)
+
+Reproduced: full pytest (455 passed); `blind automation r2` and `r1` give exactly the tables above; the
+listing_eval guard gives exactly the 'after' column. No PDB IDs, protein names or round answers in code rules
+or json tables (IDs in the guide appear only as *Example* lines next to mpstruc-wide counts); nothing from
+the private checklist in tracked files (0 shared 8-word phrases); nothing under cache/ committed; the test
+split was not read or relabelled. LLM r2 slices: 4 of 24 names and 22 of 118 related lines match mpstruc
+exactly, all predictable wording ('with bound <ligand>', 'occluded state') or a name the r2 kb shows on a
+sibling entry; no sign of copied truth.
+
+Caveats the numbers above hide:
+* **No-UniProt floor (item 4) is measured circularly on r2.** It adds 13 included structures and 0 true
+  positives on r1 and r2 (SCREEN recall unchanged); they count as 'uncertain' only because the r2 truth was
+  relabelled by the same rule. On the frozen labels they are 13 false positives, and the pessimistic r2
+  SCREEN precision (uncertain counted as wrong) falls from 0.506 to 0.436. This is the same objection that
+  deferred the PilQ change. The rule is kept because its support is independent of r2 (12 of the 15
+  mpstruc-listed no-UniProt structures since 2024 are flagged, at a review-level 0.5 floor), but its value
+  is unproven until a split shows a listed no-UniProt structure it recovers; judge it on the test split with
+  the frozen labels.
+* **SLC tie-break (item 1):** the 80 vs 41 count is over all mammalian parents in these subgroups, most of
+  which no Pfam vote would ever send to a family subgroup. The count for the ambiguous case (Pfam shared by
+  the SLC subgroup and a family subgroup) is 42 vs 18 since 2020, still 70% SLC, so the direction holds; the
+  decision-level record (2 right, 2 wrong) is too small to confirm it.
+

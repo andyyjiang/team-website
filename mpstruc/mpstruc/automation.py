@@ -395,6 +395,9 @@ def classify(kb: KB, pdb: str, s: dict, batch_leads: dict[str, str], conf: dict[
 # subgroup (MFS, APC, NSS, CaCA, SSS, CDF, ...) is filed in the SLC superfamily subgroup more often:
 # mpstruc parents since 2020 in these subgroups, mammals 80 SLC vs 41 family (66%); prokaryotes
 # 4 vs 14 and other eukaryotes 6 vs 7 (left with the family vote).
+# Conditional count (review r2): mammalian transporter parents since 2020 whose Pfam is shared by
+# the SLC subgroup and a family subgroup (the case where the vote can go either way): 42 SLC vs 18
+# family (70%); prokaryotes 1 vs 8. Decision level on r2 + guard: 2 studies right, 2 wrong.
 SLC_NAME = re.compile(r"^Solute Carrier \(SLC\) Transporter Superfamily", re.I)
 TRANSPORTER_FAMILY = re.compile(r"\((?:MFS|APC|NSS|CaCA|SSS|CDF|NCS1|NCS2|ASBT)\)|^Amino Acid Secondary Transporters|"
                                 r"^Antiporters$|^Solute Carrier Family 4", re.I)

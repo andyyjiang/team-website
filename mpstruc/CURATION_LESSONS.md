@@ -165,7 +165,7 @@ new mammalian secondary transporter's family also has a family-level subgroup (M
 SSS, CDF ...), mpstruc files it under "Solute Carrier (SLC) Transporter Superfamily" more often; a
 prokaryotic one stays in the family subgroup. Name both as the top two. A protein already listed
 follows its parent (2.10). *(code)*
-*Why:* parents since 2020 in these subgroups: mammals 80 SLC vs 41 family; prokaryotes 4 vs 14.
+*Why:* parents since 2020 in these subgroups: mammals 80 SLC vs 41 family; prokaryotes 4 vs 14. Restricted to parents whose Pfam is shared by the SLC subgroup and a family subgroup (the ambiguous case): mammals 42 vs 18, prokaryotes 1 vs 8.
 *Example:* rat NCLX 9PS1 is in the SLC superfamily although its Pfam (CaCA) votes for CaCA.
 
 **2.12 A β-barrel with no family precedent still goes in the β-barrel group.** When no UniProt, Pfam or
