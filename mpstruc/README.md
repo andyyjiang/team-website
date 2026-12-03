@@ -34,7 +34,7 @@ python3 -m mpstruc.listing_eval            # drafts vs official mpstruc entries 
 python3 -m mpstruc.blind prepare           # blind splits r1/r2/r3/test -> cache/blind/ (dossiers, truth, blinded KB)
 python3 -m mpstruc.blind kb r1 "ABC transporter"   # search mpstruc as a blind curator of r1 may see it
 python3 -m mpstruc.blind score r1 decisions.json   # compare decisions with what mpstruc did
-python3 -m mpstruc.blind automation r1     # the weekly automation, blind, scored the same way
+python3 -m mpstruc.blind automation r1     # the weekly automation, blind, scored the same way (label: MPSTRUC_BLIND_LABEL or auto-<sha>)
 ```
 
 The curators' checklist (a Word file) is private: it lives only in the gitignored `cache/template/`, with
@@ -77,6 +77,7 @@ that file with `python3 -m mpstruc.web` whenever the XML snapshot changes. Previ
 | `guard_sample.json` | That sample, frozen (public PDB IDs only), so every checkout scores the same entries |
 | `model.json` | Fitted likelihood model, default cut-off and per-rule confidence (from `backtest`) |
 | `mpstruc/blind.py` | Blind curation harness: frozen week splits, PDB-only dossiers, blinded mpstruc search (`kb`), scoring of decisions against mpstruc, the automation run blind (`reports/blind/baseline.md`) |
+| `CURATION_LESSONS.md` | General curation rules learned in the blind rounds (inclusion, placement, naming, fields, related lines), with counts and public examples |
 | `../.github/workflows/mpstruc-weekly.yml` | Thursday job: refresh `../data/candidates.json` and `../data/mpstruc.json` |
 
 ## Design decisions
