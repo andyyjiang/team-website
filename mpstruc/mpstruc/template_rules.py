@@ -1,0 +1,261 @@
+"""Writing conventions learned from approved entries, applied to draft listings.
+
+    python -m mpstruc.template_rules build    # -> template_rules.json
+
+The curators' checklist (template.py; private, gitignored) shows how the
+supervisor wants entries written; the official mpstruc snapshot shows the
+same conventions over many more entries. The rules here are the ones both
+agree on, learned as aggregate counts (no row text is stored):
+
+* HOST: how the expression host is written for each organism. Curators write
+  the cell line for human cells ('HEK293 cells', not 'Homo sapiens'), the
+  abbreviated genus for common hosts ('E. coli', 'S. frugiperda') and never the
+  strain ('E. coli', not 'Escherichia coli BL21(DE3)'). The table keeps, per
+  organism (genus initial + epithet), how often each written form occurs in the
+  approved checklist rows (TRAIN split only) and in official entries of
+  2020 onwards; a draft takes the most common form that is a valid way of
+  writing its own host (the binomial, its abbreviation, or a cell line of that
+  organism), the checklist's when it has at least `MIN_ROWS` rows.
+* SPECIES: the source organism without strain, substrain or serovar
+  ('Escherichia coli K-12' -> 'Escherichia coli'); names with 'sp.' and
+  viruses are kept as the PDB writes them. Counted on official entries.
+* LEAD: which structure of a study is the entry its related structures are
+  listed under. Curators lead with the apo / ligand-free structure when the
+  study has one, otherwise with the first deposited (automation.batch_leads).
+
+`build` re-counts everything and writes template_rules.json; listing.py and
+automation.py read that file (they fall back to no rule when it is missing).
+"""
+from __future__ import annotations
+
+import argparse
+import functools
+import html
+import json
+import re
+import sys
+from collections import Counter, defaultdict
+
+from .report import ROOT
+
+RULES_PATH = ROOT / "template_rules.json"
+MIN_ROWS = 3        # checklist rows needed before its form wins over the official one
+MIN_OFFICIAL = 5    # official entries needed for a form to be used at all
+SINCE_YEAR = "2020"
+
+# Cell lines curators write as the host, and the organism they come from.
+CELL_LINES = {"hek293": "homo sapiens", "hek 293": "homo sapiens", "hek-293": "homo sapiens", "hek": "homo sapiens",
+              "expi293": "homo sapiens", "hela": "homo sapiens", "sf9": "spodoptera frugiperda",
+              "sf21": "spodoptera frugiperda", "high five": "trichoplusia ni", "hi5": "trichoplusia ni",
+              "cho": "cricetulus griseus", "tni": "trichoplusia ni"}
+# Words that make a source organism a virus or phage: kept as the PDB writes it.
+VIRAL = re.compile(r"virus|phage|viridae|virales", re.I)
+# Apo / ligand-free wording in a PDB title (the lead of a study, see automation.batch_leads).
+APO_TITLE = re.compile(r"\b(?:apo|apo-state|apo-form|ligand[- ]free|unliganded|substrate[- ]free|"
+                       r"nucleotide[- ]free|empty|resting)\b", re.I)
+LIGAND_OR_MUTANT_TITLE = re.compile(
+    r"\bbound\b|-bound\b|\bin complex with\b|\bcomplexed with\b|"
+    r"\bwith (?:the )?(?:inhibitor|agonist|antagonist|ligand|substrate|drug|compound)|"
+    r"\b[A-Z]\d{2,4}[A-Z]\b|\bmutant\b|\bmutation\b|\bvariant\b", re.I)
+
+
+def _plain(s: str | None) -> str:
+    s = html.unescape(re.sub(r"<[^>]+>", "", s or "")).replace(" ", " ")
+    return re.sub(r"\s+", " ", s).strip(" ,;:.")
+
+
+def organism_key(name: str | None) -> str:
+    """'e coli' for 'Escherichia coli BL21(DE3)', 'E. coli' and 'E.coli'; a cell line
+    counts as its organism ('HEK293 cells' -> 'h sapiens')."""
+    p = _plain(name).lower()
+    for cl, org in CELL_LINES.items():
+        if re.match(rf"^{re.escape(cl)}(?![a-z])", p):
+            p = org
+            break
+    w = re.findall(r"[a-z]+", p)
+    return f"{w[0][0]} {w[1]}" if len(w) >= 2 else " ".join(w)
+
+
+def binomial(name: str | None) -> str | None:
+    """The species without strain, substrain or serovar: 'Escherichia coli K-12' ->
+    'Escherichia coli', 'Mycobacteroides abscessus subsp. abscessus' -> 'Mycobacteroides
+    abscessus'. Names with 'sp.' ('Nostoc sp. PCC 7120'), viruses and names that do not
+    start with a genus and a lower-case epithet are returned unchanged."""
+    if not name:
+        return name
+    w = name.split()
+    if len(w) <= 2 or VIRAL.search(name):
+        return name
+    if not (re.fullmatch(r"[A-Z][a-z]+", w[0]) and re.fullmatch(r"[a-z][a-z-]+", w[1])) or w[1] in ("sp", "sp."):
+        return name
+    return f"{w[0]} {w[1]}"
+
+
+def _valid_form(form: str, host: str) -> bool:
+    """Is `form` a way of writing the host `host` (RCSB's name): the binomial itself,
+    its abbreviation ('E. coli') or a cell line of that organism ('HEK293 cells')?"""
+    f = _plain(form)
+    b = binomial(_plain(host)) or ""
+    if not f or not b:
+        return False
+    if f.lower() == b.lower():
+        return True
+    w = b.split()
+    if len(w) == 2 and f == f"{w[0][0]}. {w[1]}":
+        return True
+    fl = f.lower()
+    return any(re.match(rf"^{re.escape(cl)}(?![a-z])", fl) for cl in CELL_LINES) and \
+        organism_key(f) == organism_key(b) and len(f) <= 30
+
+
+@functools.lru_cache(maxsize=1)
+def load() -> dict:
+    try:
+        return json.loads(RULES_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def host_written(host: str | None, rules: dict | None = None) -> str | None:
+    """The expression host as curators write it ('Homo sapiens' -> 'HEK293 cells',
+    'Escherichia coli BL21(DE3)' -> 'E. coli'); without a learned form, the binomial."""
+    if not host:
+        return host
+    rules = load() if rules is None else rules
+    rec = (rules.get("host") or {}).get(organism_key(host))
+    if rec:
+        for source, need in (("checklist", MIN_ROWS), ("official", MIN_OFFICIAL)):
+            forms = [(n, f) for f, n in (rec.get(source) or {}).items() if _valid_form(f, host)]
+            if forms and sum(n for n, _ in forms) >= need:
+                return max(forms, key=lambda x: (x[0], x[1]))[1]
+    return binomial(host)
+
+
+def species_written(species: str | None) -> str | None:
+    return binomial(species)
+
+
+def is_apo_title(title: str | None) -> bool:
+    return bool(APO_TITLE.search(title or ""))
+
+
+def lead_rank(title: str | None) -> int:
+    """0 for an apo / ligand-free structure, 2 for one whose title names a bound ligand,
+    partner or mutation, 1 otherwise: a study is listed under its lowest rank first."""
+    if is_apo_title(title):
+        return 0
+    return 2 if LIGAND_OR_MUTANT_TITLE.search(title or "") else 1
+
+
+# ---------------------------------------------------------------- learning
+
+def _official_entries():
+    """Official entries, without the guard sample of listing_eval (guard_sample.json) and their
+    related structures: the guard scores drafts on those, so the rules must not learn from them."""
+    from .listing_eval import guard_pdbs
+    from .model import load as load_db
+    from .report import source_xml
+    db = load_db(source_xml())
+    guard = guard_pdbs(db)
+    for g in db.groups:
+        for sg in g.subgroups:
+            for p in sg.parents:
+                for e in [p] + list(p.daughters):
+                    if e.pdbCode.upper() in guard:
+                        continue
+                    yield e
+
+
+def build(write: bool = True) -> dict:
+    """Count the conventions on official entries and on the checklist's TRAIN rows."""
+    from . import rcsb
+    host: dict[str, dict[str, Counter]] = defaultdict(lambda: {"official": Counter(), "checklist": Counter()})
+    ents = [e for e in _official_entries() if (e.bibliography and (e.bibliography.year or "") >= SINCE_YEAR)]
+    from .listing_eval import frozen
+    n_guard = len((frozen() or {}).get("pdbs") or [])
+    for e in ents:
+        if e.expressedInSpecies:
+            f = _plain(e.expressedInSpecies)
+            if f and len(f) <= 40 and not f.lower().startswith("expressed"):
+                host[organism_key(f)]["official"][f] += 1
+    # species: what curators do with a strain in the PDB's source organism
+    species = Counter()
+    E = rcsb.entry_entities(sorted({e.pdbCode.upper() for e in ents}))
+    for e in ents:
+        d = E.get(e.pdbCode.upper())
+        orgs = [o.get("ncbi_scientific_name") for pe in (d or {}).get("polymer_entities") or []
+                for o in pe.get("rcsb_entity_source_organism") or [] if o.get("ncbi_scientific_name")]
+        if not orgs or not e.species:
+            continue
+        sp, off = orgs[0], _plain(e.species)
+        b = binomial(sp)
+        if b == sp:
+            continue
+        species["binomial" if off == b else "as PDB" if off == _plain(sp) else "other"] += 1
+    # lead: the official entry a study's related structures hang under
+    lead = Counter()
+    groups = [[e.pdbCode.upper()] + [r.pdb.upper() for r in e.related] for e in ents
+              if e.related and (e.bibliography.year or "") >= "2023"]
+    summ = rcsb.entry_summaries(sorted({p for g in groups for p in g}))
+    title = lambda p: ((summ.get(p) or {}).get("struct") or {}).get("title") or ""
+    for g in groups:
+        if any(not summ.get(p) for p in g):
+            continue
+        apo = [p for p in g if is_apo_title(title(p))]
+        lead["studies"] += 1
+        lead["lead is lowest ID"] += g[0] == min(g)
+        if apo:
+            lead["studies with an apo title"] += 1
+            lead["... lead is an apo structure"] += g[0] in apo
+            lead["... lead is the lowest ID"] += g[0] == min(g)
+    # checklist (TRAIN split only; private, so only counts of short generic forms are kept)
+    rows_used = 0
+    try:
+        from . import template
+        rows = template.load_rows()
+        split = template.load_split(rows)
+        for r in template.reviewed_rows(rows):
+            if not r.get("clean") or split.get(r["index"]) != "train":
+                continue
+            rows_used += 1
+            h = (r.get("entry") or {}).get("host")
+            if h and len(_plain(h)) <= 30:
+                host[organism_key(h)]["checklist"][_plain(h)] += 1
+    except Exception as err:  # no checklist here (CI, a fresh clone): official counts only
+        print(f"template_rules: checklist not read ({err})", file=sys.stderr)
+    table = {}
+    for k, v in sorted(host.items()):
+        off = {f: n for f, n in v["official"].most_common() if n >= 2}
+        chk = {f: n for f, n in v["checklist"].most_common() if n >= 2}  # forms seen once are not kept
+        if sum(off.values()) >= MIN_OFFICIAL or sum(chk.values()) >= MIN_ROWS:
+            table[k] = {"official": off, "checklist": chk}
+    out = {
+        "about": "Learned by `python -m mpstruc.template_rules build` (see mpstruc/template_rules.py). "
+                 "Counts only: official mpstruc entries of papers from %s on (the %d entries of listing_eval's "
+                 "guard sample left out), and the checklist's TRAIN rows (%d rows)." % (SINCE_YEAR, n_guard, rows_used),
+        "host": table,
+        "species": {"rule": "source organism without strain/subspecies/serovar; 'sp.' names and viruses as the PDB "
+                            "writes them", "official": dict(species)},
+        "lead": {"rule": "a study's lead is its apo / ligand-free structure when it has one, else the first deposited",
+                 "official 2023+": dict(lead)},
+    }
+    if write:
+        RULES_PATH.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        load.cache_clear()
+    return out
+
+
+def main(argv: list[str] | None = None) -> None:
+    ap = argparse.ArgumentParser(prog="python -m mpstruc.template_rules")
+    ap.add_argument("cmd", choices=("build", "show"))
+    args = ap.parse_args(argv)
+    if args.cmd == "build":
+        out = build()
+        print(f"wrote {RULES_PATH.relative_to(ROOT)}: {len(out['host'])} host organisms; species {out['species']}; "
+              f"lead {out['lead']}")
+    else:
+        print(json.dumps(load(), indent=1, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

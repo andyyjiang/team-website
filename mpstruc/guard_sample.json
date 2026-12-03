@@ -1,0 +1,22 @@
+{
+ "about": "The guard sample of `python -m mpstruc.listing_eval`: 150 official mpstruc parents and daughters of 2023-2024 papers, first by SHA-1 of the PDB ID, checklist PDBs left out. Frozen so every checkout scores the same entries (`--resample` remakes it); template_rules.py learns nothing from them.",
+ "years": [2023, 2024],
+ "n": 150,
+ "pdbs": [
+  "8FWQ", "8XR6", "8B9Z", "7UG0", "8GF8", "8E7W", "8CE1", "8BQS", "8P7W", "8HCD",
+  "8EHW", "8T2V", "9ES7", "8I41", "8GUT", "8E5S", "8OM1", "8XDG", "8TGJ", "8ZJD",
+  "8TCG", "9BRT", "8I8R", "8XLP", "9BQJ", "9B70", "8TF2", "8V6K", "8J7T", "7ZCG",
+  "8HF4", "8AT1", "7TDT", "8WC3", "9CO2", "8KGK", "8ZSB", "8T4M", "7YJK", "9AU4",
+  "8DOL", "7XJC", "8FEF", "8JBQ", "9B4E", "8PM6", "8YKV", "8I4B", "8TS2", "8GNK",
+  "8B17", "8P30", "8FMV", "8OUD", "8C3F", "9B8V", "8GTR", "8TJ3", "8TUL", "8QQM",
+  "8BHT", "8XBS", "8JHY", "8CUE", "8IMZ", "8FZQ", "7WLV", "9GRC", "8XLR", "8XZG",
+  "8ERC", "8WJG", "8GKG", "8JET", "8OUO", "8F1D", "8YN5", "8G18", "7Y24", "8XQL",
+  "8IAO", "8HCQ", "7XA9", "8ERP", "8GZ1", "9IIX", "8T3S", "8K13", "8J7F", "8FFL",
+  "8ZB0", "7XV3", "8PX9", "8CQZ", "7R41", "8YR3", "8WBY", "8W9T", "8TK8", "8XDF",
+  "8V00", "8ZFL", "8J6P", "8DDD", "8QA0", "9IY8", "7XKK", "8DWC", "8ZCJ", "8ZH8",
+  "8JIQ", "8JEV", "8W0R", "8YW5", "8C5X", "8IYX", "8SNL", "8JIS", "8QOG", "8PNL",
+  "7X6C", "8OMZ", "8U53", "8W8B", "8BGW", "7YTW", "8XVE", "8R7P", "8Z9Z", "8B6L",
+  "8K10", "8WM9", "7ZK4", "8JHB", "8T3V", "8B64", "8YUU", "8ZJG", "8RQR", "8BVR",
+  "8K7B", "8UTD", "8WPG", "8YN2", "8VPN", "8A3B", "5BKI", "8WW2", "8HSI", "8RQP"
+ ]
+}

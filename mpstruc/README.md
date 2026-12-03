@@ -26,7 +26,15 @@ python3 -m mpstruc.placement      # how curators place structures -> reports/pla
 python3 -m mpstruc.automation backtest   # fit + test the automation -> model.json, reports/backtest.md
 python3 -m mpstruc.automation run        # this week's suggestions -> ../data/candidates.json
 python3 -m mpstruc.automation apply-rules  # curator_rules.json on the current candidates, no weekly run
+python3 -m mpstruc.template parse          # curators' checklist (cache/template/*.docx, private) -> rows + split
+python3 -m mpstruc.template_style          # what the supervisor corrects -> reports/template_style.md
+python3 -m mpstruc.template_eval --split all --write   # drafts vs approved entries -> reports/template_baseline.md
+python3 -m mpstruc.template_rules build    # conventions learned from approved + official entries -> template_rules.json
+python3 -m mpstruc.listing_eval            # drafts vs official mpstruc entries (guard for listing changes)
 ```
+
+The curators' checklist (a Word file) is private: it lives only in the gitignored `cache/template/`, with
+everything parsed from it. Committed reports built from it hold aggregate numbers only.
 
 Set `MPSTRUC_XML=/path/to/newer.xml` to use a newer mpstruc export than the saved snapshot.
 
@@ -56,6 +64,13 @@ that file with `python3 -m mpstruc.web` whenever the XML snapshot changes. Previ
 | `curator_rules.json` | The curators' own placement rules, one item per subfamily (see "Curators' rules" below) |
 | `mpstruc/rules.py` | Loads and checks `curator_rules.json`; matches each rule to a subfamily by name |
 | `mpstruc/barrel.py` | Counts the strands of a membrane beta-barrel from a structure's C-alpha coordinates |
+| `mpstruc/template.py` | Reads the curators' checklist: red = supervisor's correction, gray/struck = removed; frozen train/held-out split |
+| `mpstruc/template_style.py` | Categorises the supervisor's corrections (`reports/template_style.md`) |
+| `mpstruc/template_eval.py` | Drafts each reviewed row with the weekly job's code (own structures removed) and scores it |
+| `mpstruc/template_rules.py` | Learned writing conventions (host, species, study lead) used by the drafts; `reports/template_step2.md` |
+| `template_rules.json` | Those conventions as aggregate counts (official entries since 2020 except the guard sample, checklist TRAIN rows) |
+| `mpstruc/listing_eval.py` | Drafts a fixed sample of official entries (2023-2024 papers) the same way and scores them |
+| `guard_sample.json` | That sample, frozen (public PDB IDs only), so every checkout scores the same entries |
 | `model.json` | Fitted likelihood model, default cut-off and per-rule confidence (from `backtest`) |
 | `../.github/workflows/mpstruc-weekly.yml` | Thursday job: refresh `../data/candidates.json` and `../data/mpstruc.json` |
 
