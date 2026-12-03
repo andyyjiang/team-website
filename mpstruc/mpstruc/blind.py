@@ -801,11 +801,52 @@ def merge(split: str, label: str) -> Path:
             else:
                 seen[p] = len(out)
                 out.append(x)
+    add_markup(out)
     path = d / f"{label}.json"
     write_json(path, out)
     n_slices = (load_json(d / "meta.json") or {}).get("slices") if (d / "meta.json").exists() else None
     print(f"merged {len(files)} slice files{f' (of {n_slices})' if n_slices else ''} -> {path} ({len(out)} decisions)")
+    flags = lint_decisions(out)
+    if flags:
+        write_json(d / f"lint-{label}.json", flags)
+        print(f"lint: {len(flags)} decisions to justify or change -> {d / f'lint-{label}.json'}")
     return path
+
+
+def add_markup(decisions: list[dict]) -> None:
+    """mpstruc's sub/superscripts on curator-written names and lines ('Gq' -> 'G<sub>q</sub>',
+    'A2A', 'Ca2+'): LLM curators drop them (9 names in r2). The scorer ignores markup, so this
+    changes what is shown, not the score."""
+    from .markup import format_text
+    for x in decisions:
+        if isinstance(x.get("name"), str):
+            x["name"] = format_text(x["name"]) or x["name"]
+        for r in x.get("related") or []:
+            if isinstance(r, dict) and isinstance(r.get("what"), str):
+                r["what"] = format_text(r["what"]) or r["what"]
+
+
+SECTION2_ONLY = re.compile(r"^(?:(?!\b1\.\d).)*\b2\.\d+", re.S)
+
+
+def lint_decisions(decisions: list[dict]) -> list[dict]:
+    """Inclusion decisions a curator must justify or change (lessons 1.11): included at a
+    confidence below 0.6 (r1+r2: 2 listed vs 24 not), or with a reason that cites only
+    placement lessons (2.x) and no inclusion lesson."""
+    out = []
+    for x in decisions:
+        if not x.get("include"):
+            continue
+        why = []
+        conf = x.get("include_confidence")
+        if isinstance(conf, (int, float)) and conf < 0.6:
+            why.append(f"included at confidence {conf:.2f} (< 0.6)")
+        reason = str(x.get("reason") or "")
+        if SECTION2_ONLY.search(reason) and not re.search(r"\b1\.\d", reason):
+            why.append("inclusion reason cites only placement lessons (2.x)")
+        if why:
+            out.append({"pdb": x.get("pdb"), "why": why})
+    return out
 
 
 def _sg_names(db: Database) -> dict[str, str]:
@@ -1003,9 +1044,38 @@ def _uncertain_labels(ids: list[str], db: Database) -> tuple[dict[str, list[str]
         print(f"prepare: OPM unavailable ({err})")
     sc = membrane.score_structures(ids, db)
     for p, v in sc.items():
-        if v["p"] >= UNCERTAIN_SCORE:
+        if v.get("noUniprotSegments"):
+            # No live UniProt: the model sees no TM features, so the sequence decides (r2 review).
+            out[p].append(f"no UniProt; {v['noUniprotSegments']} hydrophobic segments predicted from sequence")
+        elif v["p"] >= UNCERTAIN_SCORE:
             out[p].append(f"membrane model {v['p']:.2f}")
     return dict(out), {p: v["p"] for p, v in sc.items()}
+
+
+def relabel_no_uniprot(split: str) -> list[str]:
+    """Mark unlisted structures with no live UniProt entry and a chain of 3 or more
+    hydrophobic segments 'uncertain' in an already prepared split (prepare() now does this
+    itself). Only adds 'uncertain'; never touches listed structures. Refuses the held-out
+    'test' split, which is scored once as it was frozen."""
+    from . import membrane
+    if split == "test":
+        raise SystemExit("relabel: the held-out test split is not relabelled")
+    path = split_dir(split) / "truth.json"
+    truth = load_json(path)
+    cand = [p for p, r in truth.items() if r["inclusion"] == "not" and not r["placements"]]
+    seg = membrane.no_uniprot_segments(cand)
+    changed = sorted(p for p, n in seg.items() if n >= membrane.NO_UNIPROT_MIN_SEGMENTS)
+    if changed:
+        backup = path.with_name("truth.before-relabel.json")
+        if not backup.exists():
+            write_json(backup, truth)
+        for p in changed:
+            truth[p]["inclusion"] = "uncertain"
+            truth[p]["uncertainWhy"] = list(truth[p].get("uncertainWhy") or []) + \
+                [f"no UniProt; {seg[p]} hydrophobic segments predicted from sequence"]
+        write_json(path, truth)
+    print(f"relabel {split}: {len(changed)} structures now 'uncertain' ({', '.join(changed)})")
+    return changed
 
 
 def truth_record(pdb: str, roles: list[str], placements: list[dict], inclusion: str, why: list[str],
@@ -1182,7 +1252,8 @@ def automation_decisions(props: list[dict], ids: list[str], mem: dict[str, dict]
                       "name": mp.get("name"), "species": mp.get("species"),
                       "domain": DOMAIN_LETTER.get(mp.get("taxonomicDomain") or "") or mp.get("taxonomicDomain"),
                       "host": mp.get("expressedInSpecies"), "resolution": mp.get("resolution"), "method": method,
-                      "related": related, "rule": p.get("rule"), "placementRaw": p["placement"]})
+                      "related": related, "rule": p.get("rule"), "placementRaw": p["placement"],
+                      "placement_confidence": p.get("confidence"), "alt_heads": p.get("altHeads") or []})
         out.append(d)
     return out
 
@@ -1347,6 +1418,8 @@ def main(argv: list[str] | None = None) -> None:
     au = sub.add_parser("automation")
     au.add_argument("split")
     au.add_argument("--no-score", action="store_true")
+    rl = sub.add_parser("relabel", help="mark unlisted no-UniProt structures with 3+ hydrophobic segments 'uncertain'")
+    rl.add_argument("split", choices=[s for s in SPLITS if s != "test"])
     rp = sub.add_parser("report", help="write reports/blind/baseline.md from the auto-<sha> scores")
     rp.add_argument("--label", help="decisions label (default: auto-<current short sha>)")
     a = ap.parse_args(argv)
@@ -1372,6 +1445,8 @@ def main(argv: list[str] | None = None) -> None:
         run_score(a.split, a.decisions, a.label, a.out == "json")
     elif a.cmd == "merge":
         merge(a.split, a.label)
+    elif a.cmd == "relabel":
+        relabel_no_uniprot(a.split)
     elif a.cmd == "automation":
         run_automation(a.split, not a.no_score)
     elif a.cmd == "report":

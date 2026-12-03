@@ -141,3 +141,9 @@ def test_title_complex_name_rejects_topics_and_keeps_partners():
     # a run-together typo is no name
     assert title_complex_name("Structure of Widgetia fictivawidgettransporterglycosylphosphatidyl complex", mine,
                               sp) is None
+
+
+def test_a_genus_only_spodoptera_host_is_frugiperda():
+    from mpstruc.template_rules import host_written
+    rules = {"host": {}}
+    assert host_written("Spodoptera", rules) == host_written("Spodoptera frugiperda", rules)

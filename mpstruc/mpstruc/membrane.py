@@ -1516,12 +1516,81 @@ def _scored(ids: list[str], db=None, model: dict | None = None):
 
 def score_structures(ids: list[str], db=None, model: dict | None = None) -> dict[str, dict]:
     """{pdb: {"p": probability, "why": [reasons], "tmTable": tm_table rows, and "barrel": the
-    barrel counted in it when that is what the score rests on}} for new structures."""
+    barrel counted in it when that is what the score rests on}} for new structures.
+
+    A structure none of whose proteins has a live UniProt entry (deleted, or not mapped
+    yet) gives the model no transmembrane features; when one of its chains has
+    NO_UNIPROT_MIN_SEGMENTS or more hydrophobic segments it is floored at
+    NO_UNIPROT_FLOOR (review), see sequence_tm_segments."""
     model = model or load_model()
     if not model:
         return {}
-    return {pdb: {"p": round(p, 3), "why": why, "tmTable": table, **({"barrel": f["barrel_found"]} if f.get("barrel_found") else {})}
-            for pdb, p, why, table, f in _scored(ids, db, model)}
+    out = {pdb: {"p": round(p, 3), "why": why, "tmTable": table, **({"barrel": f["barrel_found"]} if f.get("barrel_found") else {})}
+           for pdb, p, why, table, f in _scored(ids, db, model)}
+    low = [p for p, v in out.items() if v["p"] < NO_UNIPROT_FLOOR]
+    for pdb, n in no_uniprot_segments(low).items():
+        if n >= NO_UNIPROT_MIN_SEGMENTS:
+            v = out[pdb]
+            v["p"] = NO_UNIPROT_FLOOR
+            v["noUniprotSegments"] = n
+            v["why"] = [f"no live UniProt entry for its proteins; {n} hydrophobic (membrane-crossing) segments "
+                        "predicted from the sequence of one chain, so a curator should check it"] + list(v.get("why") or [])
+    return out
+
+
+# Kyte-Doolittle hydropathy, 19-residue window, mean >= 1.6: a transmembrane helix.
+KD = dict(A=1.8, R=-4.5, N=-3.5, D=-3.5, C=2.5, Q=-3.5, E=-3.5, G=-0.4, H=-3.2, I=4.5, L=3.8, K=-3.9, M=1.9,
+          F=2.8, P=-1.6, S=-0.8, T=-0.7, W=-0.9, Y=-1.3, V=4.2)
+# On r1+r2 structures that do have UniProt, >= 3 segments in one chain flags 178 of 190 listed and
+# 38 of 973 unlisted structures; among structures with no live UniProt it flags real membrane
+# proteins about 3 times in 4 (the rest designed proteins), hence a review floor, not TM_FLOOR.
+NO_UNIPROT_MIN_SEGMENTS = 3
+NO_UNIPROT_FLOOR = 0.5
+
+
+def sequence_tm_segments(seq: str, window: int = 19, cut: float = 1.6) -> int:
+    """Hydrophobic segments in a protein sequence: runs of windows with mean KD hydropathy
+    >= cut; a run longer than 40 residues counts one segment per 30 residues."""
+    s = [KD.get(c, 0.0) for c in (seq or "").upper()]
+    if len(s) < window:
+        return 0
+    run = sum(s[:window])
+    hits = [run / window >= cut]
+    for i in range(1, len(s) - window + 1):
+        run += s[i + window - 1] - s[i - 1]
+        hits.append(run / window >= cut)
+    n, i = 0, 0
+    while i < len(hits):
+        if hits[i]:
+            j = i
+            while j < len(hits) and hits[j]:
+                j += 1
+            length = j - i + window
+            n += max(1, round(length / 30)) if length > 40 else 1
+            i = j
+        else:
+            i += 1
+    return n
+
+
+def no_uniprot_segments(ids: list[str]) -> dict[str, int]:
+    """{pdb: most hydrophobic segments in one protein chain} for structures none of whose
+    protein chains links a live UniProt entry (fusion tags aside)."""
+    if not ids:
+        return {}
+    chains = rcsb.entry_chains(ids)
+    accs = sorted({u for ents in chains.values() for e in ents or [] for u in e.get("align") or {}} - FUSION_UNIPROT)
+    try:
+        live = {a for a, v in uniprot.entries(accs).items() if v} if accs else set()
+    except Exception:
+        return {}
+    out = {}
+    for pdb, ents in chains.items():
+        ents = [e for e in ents or [] if e.get("seq") and not re.fullmatch(r"[ACGTUN]+", e["seq"])]
+        if not ents or any(set(e.get("align") or {}) & live for e in ents):
+            continue
+        out[pdb] = max(sequence_tm_segments(e["seq"]) for e in ents)
+    return out
 
 
 def barrel_effect(write: bool = True) -> dict:

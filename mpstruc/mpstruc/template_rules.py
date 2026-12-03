@@ -121,6 +121,9 @@ def host_written(host: str | None, rules: dict | None = None) -> str | None:
     'Escherichia coli BL21(DE3)' -> 'E. coli'); without a learned form, the binomial."""
     if not host:
         return host
+    if host.strip() == "Spodoptera":
+        # Genus only in the PDB: Sf9/Sf21 cells (mpstruc names frugiperda in 6 of 7 such entries).
+        host = "Spodoptera frugiperda"
     rules = load() if rules is None else rules
     rec = (rules.get("host") or {}).get(organism_key(host))
     if rec:

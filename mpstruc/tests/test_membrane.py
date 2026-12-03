@@ -652,3 +652,14 @@ def test_backfill_replaces_the_score_where_a_barrel_was_counted(tmp_path, monkey
     assert [c["pdb"] for c in out] == ["9PXG", "9TOP", "9LOW"]  # the weekly run's order: highest score first
     assert out[0]["membrane"] == 0.931 and out[0]["membraneWhy"] == ["a 16-strand beta-barrel"] and out[0]["placement"] == "parent"
     assert out[2]["membrane"] == 0.2 and out[2]["membraneWhy"] == ["b"]  # no counted barrel: the stored score stands
+
+
+def test_hydrophobic_segments_are_counted_from_the_sequence():
+    from mpstruc.membrane import sequence_tm_segments
+    helix = "LLIVALLFAVLIGLVLAAL"  # 19 hydrophobic residues
+    loop = "KDESRKNQEDGTPRKSE"
+    assert sequence_tm_segments(loop * 6) == 0
+    assert sequence_tm_segments(loop + helix + loop) == 1
+    assert sequence_tm_segments(loop + (helix + loop) * 4) == 4
+    # A run longer than 40 residues counts one segment per 30 residues.
+    assert sequence_tm_segments(loop + "L" * 70 + loop) == 3

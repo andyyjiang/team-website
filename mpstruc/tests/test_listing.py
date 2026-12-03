@@ -427,7 +427,7 @@ def test_bril_and_its_antibodies_are_never_partners():
 def test_g_protein_coupled_receptor_is_not_a_g_protein():
     rec = entity("G-protein coupled receptor 3", ["P46089"], gene="GPR3")
     e = entry("9XXX", "Orphan G protein-coupled receptor GPR3 in the apo state", [rec])
-    assert build(e, {"P46089"})["name"] == "GPR3 G-protein coupled receptor 3, apo form"
+    assert build(e, {"P46089"})["name"] == "GPR3 G-protein coupled receptor 3, apo state"  # the title's noun
     partner = entity("G-protein coupled receptor 55", [], 400)  # a non-core GPCR chain
     e = entry("9XXY", "GPR55 with partner", [rec, partner])
     assert facets(e, {"P46089"})["g"] == []
@@ -627,3 +627,78 @@ def test_related_lines_do_not_repeat_the_leads_membrane_mimetic():
              ("9LP2", entry("9LP2", "Widget pump, state3", [entity("Widget pump", ["Q1"])]))]
     d = differences(group, {"Q1"})
     assert "liposome" not in d["9LP1"]
+
+
+def test_glued_antibody_names_are_antibodies_and_helpers_are_left_out():
+    from mpstruc.listing import _is_antibody, partners
+    assert _is_antibody("Nanobody35") and _is_antibody("Fab30L heavy chain") and _is_antibody("Megabody25")
+    assert not _is_antibody("NDUFAB1-alpha") and not _is_antibody("Fatty acid-binding protein FABP4")
+    e = entry("9AB1", "Widget receptor-Gq complex", [entity("Widget receptor", ["Q1"]), entity("Nanobody35", length=130)])
+    assert partners(e, {"Q1"})["antibodies"] == [] or all(not s for _, s in partners(e, {"Q1"})["antibodies"])
+    assert facets(e, {"Q1"})["cplx"] == []
+
+
+def test_an_antibody_is_said_by_its_clone_name_once_for_both_chains():
+    e = entry("9AB2", "Widget porin bound to MAB-77X Fab", [entity("Widget porin", ["Q1"]),
+                                                            entity("MAB-77X Fab light chain", length=214),
+                                                            entity("MAB-77X Fab heavy chain", length=220)])
+    assert facets(e, {"Q1"})["ab"] == ["MAB-77X Fab"]
+
+
+def test_title_case_chemical_names_are_lower_case():
+    from mpstruc.listing import _lower_name
+    assert _lower_name("Succinic Acid") == "succinic acid"
+    assert _lower_name("Paxilline") == "paxilline"
+    assert _lower_name("ATP") == "ATP" and _lower_name("Widgetin B12") == "widgetin B12"
+
+
+def test_related_lines_do_not_repeat_the_leads_g_protein(monkeypatch):
+    from mpstruc import ligands as ligand_rules
+    monkeypatch.setattr(ligand_rules, "decide", lambda rec, mentioned: {"decision": "named", "why": "", "name": "x"})
+    gq = entity("Guanine nucleotide-binding protein G(q) subunit alpha", length=350)
+    rec = lambda: entity("Widget receptor", ["Q1"])
+    group = [("9GQ0", entry("9GQ0", "Widget receptor-Gq complex with widgetol", [rec(), gq], [ligand("WG1", "WIDGETOL")])),
+             ("9GQ1", entry("9GQ1", "Widget receptor-Gq complex with widgetamine", [rec(), gq], [ligand("WG2", "WIDGETAMINE")])),
+             ("9GQ2", entry("9GQ2", "Widget receptor with widgetol, local refinement", [rec()], [ligand("WG1", "WIDGETOL")]))]
+    d = differences(group, {"Q1"})
+    assert "G<sub>q</sub>" not in d["9GQ1"] and "complex" not in d["9GQ1"]
+
+
+def test_construct_codes_become_words():
+    from mpstruc.listing import construct_phrase
+    assert construct_phrase("Cryo-EM structure of WidR(del2-25)-Gq") == "N-terminal (2-25) truncated"
+    assert construct_phrase("Cryo-EM structure of WidR(FL)-Gq") == "full length"
+    assert construct_phrase("Widget Δ30-45 mutant") == "Δ(30-45)"
+    assert construct_phrase("Cryo-EM structure of a widget model 2-3") is None
+
+
+def test_species_is_the_target_proteins_not_a_fusion_tags():
+    from mpstruc.listing import _species
+    e = entity("Soluble cytochrome b562,Widget receptor,LgBiT tag", ["Q1"])
+    e["rcsb_entity_source_organism"] = [{"ncbi_scientific_name": n}
+                                        for n in ("Escherichia coli", "Homo sapiens", "synthetic construct")]
+    assert _species([e]) == "Homo sapiens"
+    assert _species([entity("Widget receptor", ["Q1"])]) == "Homo sapiens"
+
+
+def test_apo_noun_follows_the_title():
+    e = lambda t: entry("9AP0", t, [entity("Widget transporter", ["Q1"])])
+    assert facets(e("Widget transporter in the apo state"), {"Q1"})["apo_noun"] == "apo state"
+    assert facets(e("Widget transporter, apo"), {"Q1"})["apo_noun"] == "apo form"
+
+
+def test_a_systematic_ligand_takes_the_name_before_bound_in_the_title(monkeypatch):
+    from mpstruc import ligands as ligand_rules
+    monkeypatch.setattr(ligand_rules, "decide", lambda rec, mentioned: {"decision": "named", "why": "", "name": "x"})
+    e = entry("9SY1", "Cryo-EM structure of Widgetonic acid bound WIDR1-Gq complex",
+              [entity("Widget receptor 1", ["Q1"], gene="WIDR1")], [ligand("WZQ", "2-methylidenewidgetdioic acid")])
+    assert facets(e, {"Q1"})["bound"] == ["widgetonic acid"]
+
+
+def test_same_title_different_unnamed_compound_names_its_chemical_id(monkeypatch):
+    from mpstruc import ligands as ligand_rules
+    monkeypatch.setattr(ligand_rules, "decide", lambda rec, mentioned: {"decision": "named", "why": "", "name": "x"})
+    group = [("9CI0", entry("9CI0", "Widget receptor complex", [entity("Widget receptor", ["Q1"])], [ligand("A1AA1", "WX")])),
+             ("9CI1", entry("9CI1", "Widget receptor complex", [entity("Widget receptor", ["Q1"])], [ligand("A1AA2", "WY")]))]
+    d = differences(group, {"Q1"})
+    assert d["9CI1"] != "additional structure"

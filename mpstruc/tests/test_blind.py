@@ -228,3 +228,23 @@ def test_paper_groups_join_doi_pubmed_and_mpstruc_entries():
     assert r["9A04"] == "pdb:9A04" and r["9A05"] == "doi:10.1/other"
     assert blind.citation_keys({"pdbx_database_id_DOI": "10.1/X", "pdbx_database_id_PubMed": 5}) == ["doi:10.1/x", "pmid:5"]
     assert blind.citation_keys(None, [("10.1/y", None)]) == ["doi:10.1/y"]
+
+
+def test_the_held_out_split_is_never_relabelled():
+    with pytest.raises(SystemExit):
+        blind.relabel_no_uniprot("test")
+
+
+def test_merge_lint_flags_unsure_inclusions_and_placement_only_reasons():
+    decs = [{"pdb": "9AA1", "include": True, "include_confidence": 0.45, "reason": "lesson 1.3: TM resolved"},
+            {"pdb": "9AA2", "include": True, "include_confidence": 0.9, "reason": "orthologue, lesson 2.7"},
+            {"pdb": "9AA3", "include": True, "include_confidence": 0.9, "reason": "lessons 1.1 and 2.7"},
+            {"pdb": "9AA4", "include": False, "include_confidence": 0.3, "reason": "1.3a"}]
+    flags = {f["pdb"]: f["why"] for f in blind.lint_decisions(decs)}
+    assert set(flags) == {"9AA1", "9AA2"}
+
+
+def test_merge_adds_mpstruc_markup_to_names_and_lines():
+    decs = [{"pdb": "9AA1", "name": "Widget receptor - Gq complex", "related": [{"pdb": "9AA2", "what": "with bound Ca2+"}]}]
+    blind.add_markup(decs)
+    assert "G<sub>q</sub>" in decs[0]["name"] and "Ca<sup>2+</sup>" in decs[0]["related"][0]["what"]

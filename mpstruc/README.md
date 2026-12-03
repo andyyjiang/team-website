@@ -35,6 +35,8 @@ python3 -m mpstruc.blind prepare           # blind splits r1/r2/r3/test -> cache
 python3 -m mpstruc.blind kb r1 "ABC transporter"   # search mpstruc as a blind curator of r1 may see it
 python3 -m mpstruc.blind score r1 decisions.json   # compare decisions with what mpstruc did
 python3 -m mpstruc.blind automation r1     # the weekly automation, blind, scored the same way (label: MPSTRUC_BLIND_LABEL or auto-<sha>)
+python3 -m mpstruc.blind merge r1 llm      # merge curator slices (adds mpstruc markup; lint-llm.json lists inclusions to justify)
+python3 -m mpstruc.blind relabel r1        # no-UniProt structures with 3+ predicted TM segments -> 'uncertain' (never 'test')
 ```
 
 The curators' checklist (a Word file) is private: it lives only in the gitignored `cache/template/`, with

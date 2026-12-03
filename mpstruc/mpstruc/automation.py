@@ -371,11 +371,82 @@ def classify(kb: KB, pdb: str, s: dict, batch_leads: dict[str, str], conf: dict[
 
     # 3. New protein: new parent in the best-scoring subgroup.
     if sgs:
+        c = conf.get("parent", 0.8) * min(1.0, sgs[0][1] / 0.5)
+        slc = _slc_first(kb, s, sgs, lambda: _lineage(pdb, s))
+        if slc:
+            sgs = [slc] + [x for x in sgs if x[0] != slc[0]]
+            alts = [{"subgroup": sg, "name": kb.sg_names[sg], "score": round(v, 3), "evidence": w} for sg, v, w in sgs]
+            c = min(c, SLC_CONFIDENCE)
+            ev.append("A new mammalian solute carrier: mpstruc files these in the SLC Transporter Superfamily about "
+                      f"two times in three (alternative: {kb.sg_names[sgs[1][0]]})")
         ev.append(f"No known entry shares its protein; subfamily from {', '.join(sgs[0][2])}")
-        return Proposal(pdb, "parent", sgs[0][0], alts, None, None,
-                        conf.get("parent", 0.8) * min(1.0, sgs[0][1] / 0.5), "new-protein", ev)
+        return Proposal(pdb, "parent", sgs[0][0], alts, None, None, c, "new-protein", ev)
+    barrel = _keyword_barrel(kb, s, lambda: _lineage(pdb, s))
+    if barrel:
+        ev.append(f"No family links it to a subfamily; UniProt keywords ({', '.join(sorted(s['keywords'] & BARREL_KEYWORDS))}) "
+                  "make it an outer-membrane beta-barrel")
+        alts = [{"subgroup": barrel, "name": kb.sg_names[barrel], "score": 1.0, "evidence": ["UniProt keywords"]}]
+        return Proposal(pdb, "parent", barrel, alts, None, None, conf.get("keyword-barrel", 0.6), "keyword-barrel", ev)
     ev.append("No UniProt, Pfam, InterPro or OPM family links it to any subfamily")
     return Proposal(pdb, "review", None, alts, None, None, 0.0, "no-evidence", ev)
+
+
+# A new mammalian solute carrier whose top-voted subgroup is a family-level secondary-transporter
+# subgroup (MFS, APC, NSS, CaCA, SSS, CDF, ...) is filed in the SLC superfamily subgroup more often:
+# mpstruc parents since 2020 in these subgroups, mammals 80 SLC vs 41 family (66%); prokaryotes
+# 4 vs 14 and other eukaryotes 6 vs 7 (left with the family vote).
+SLC_NAME = re.compile(r"^Solute Carrier \(SLC\) Transporter Superfamily", re.I)
+TRANSPORTER_FAMILY = re.compile(r"\((?:MFS|APC|NSS|CaCA|SSS|CDF|NCS1|NCS2|ASBT)\)|^Amino Acid Secondary Transporters|"
+                                r"^Antiporters$|^Solute Carrier Family 4", re.I)
+SLC_CONFIDENCE = 0.66
+
+
+def _lineage(pdb: str, s: dict) -> set[str]:
+    """Taxonomy lineage names of the core protein's source organism (PDB entry details)."""
+    try:
+        det = rcsb.entry_details([pdb]).get(pdb) or {}
+    except Exception:
+        return set()
+    core = s.get("core") or set()
+    out = set()
+    for e in det.get("polymer_entities") or []:
+        ups = set((e.get("rcsb_polymer_entity_container_identifiers") or {}).get("uniprot_ids") or [])
+        if core and not ups & core:
+            continue
+        out |= {l.get("name") for o in e.get("rcsb_entity_source_organism") or []
+                for l in o.get("taxonomy_lineage") or [] if l.get("name")}
+    return out
+
+
+def _slc_first(kb: KB, s: dict, sgs: list, lineage) -> tuple | None:
+    """The SLC superfamily subgroup, to rank first for a new mammalian protein whose
+    top-voted subgroup is a family-level secondary-transporter subgroup. `lineage`
+    gives the protein's taxonomy names when called (looked up only when needed)."""
+    if not sgs or not TRANSPORTER_FAMILY.search(kb.sg_names.get(sgs[0][0]) or "") or "Mammalia" not in lineage():
+        return None
+    slc = next((sg for sg, n in kb.sg_names.items() if SLC_NAME.search(n or "")), None)
+    if not slc:
+        return None
+    return next((x for x in sgs if x[0] == slc), None) or (slc, 0.0, ["mammalian solute carrier"])
+
+
+# UniProt keywords of outer-membrane beta-barrels: Transmembrane beta strand (KW-1134) is in the
+# beta-barrel group 278 of 288 listed entries; Porin (KW-0626) 110 of 114.
+BARREL_KEYWORDS = {"KW-1134", "KW-0626"}
+PORINS = re.compile(r"^Beta-Barrel Membrane Proteins: Porins and Relatives", re.I)
+MITO_BARREL = re.compile(r"^Mitochondrial Outer Membrane Beta Barrel", re.I)
+MONOMERIC_BARREL = re.compile(r"^Beta-Barrel Membrane Proteins: Monomeric/Dimeric", re.I)
+
+
+def _keyword_barrel(kb: KB, s: dict, lineage) -> str | None:
+    """A subgroup for a beta-barrel no family links to mpstruc: mitochondrial for a
+    eukaryote, 'Porins and Relatives' for a bacterial porin (57 of 84 single-protein
+    Porin-keyword entries outside mitochondria), else 'Monomeric/Dimeric'."""
+    kw = s.get("keywords") or set()
+    if not kw & BARREL_KEYWORDS:
+        return None
+    pat = MITO_BARREL if "Eukaryota" in lineage() else PORINS if "KW-0626" in kw else MONOMERIC_BARREL
+    return next((sg for sg, n in kb.sg_names.items() if pat.search(n or "")), None)
 
 
 def _parent_pdb(kb: KB, parent_key: str) -> str | None:
@@ -620,8 +691,50 @@ def propose(kb: KB, ids: list[str], conf: dict[str, float], model: dict | None =
             "confidence": round(p.confidence, 2), "rule": p.rule, "evidence": p.evidence,
             "alternatives": p.alternatives,
         })
+    calibrate_heads(out)
     stats["candidates"] = len(out)
     return out, dict(stats)
+
+
+# How often the lowest-ID (first-deposited) member is mpstruc's head of a new study with no apo
+# title, by study size (mpstruc studies of 2020+ papers: 2 members 432/555, 3-4 408/593,
+# 5-9 209/313, 10+ 34/58). No other PDB feature did better (best resolution 41%, highest ID 17%).
+HEAD_ACCURACY = ((10, 0.59), (5, 0.67), (3, 0.69), (2, 0.78))
+
+
+def head_accuracy(n: int) -> float:
+    return next((a for k, a in HEAD_ACCURACY if n >= k), 1.0)
+
+
+def calibrate_heads(props: list[dict]) -> None:
+    """A same-paper study's head is a guess about a quarter of the time: cap the confidence
+    of the head and its related structures at the head accuracy for the study's size, and
+    name the best-resolution (and highest-ID) member as an alternative head ('altHeads'), so a reviewer
+    can re-head the whole study in one action. Not when the head's title says apo
+    (lesson 2.1a), which is a real signal."""
+    by = {p["pdb"]: p for p in props}
+    studies: dict[str, list[dict]] = defaultdict(list)
+    for p in props:
+        if p.get("rule") == "same-paper-batch" and p.get("ownerPdb") in by:
+            studies[p["ownerPdb"]].append(p)
+    for head, rest in studies.items():
+        lead = by[head]
+        if template_rules.is_apo_title(lead.get("title")):
+            continue
+        members = [lead] + rest
+        cap = head_accuracy(len(members))
+        alts = []
+        best = min((m for m in members if m.get("res")), key=lambda m: (m["res"], m["pdb"]), default=None)
+        if best and best["pdb"] != head:
+            alts.append({"alt_head": best["pdb"], "why": "best resolution"})
+        high = max(members, key=lambda m: lead_key(m["pdb"], m))
+        if high["pdb"] != head and high["pdb"] not in {a["alt_head"] for a in alts}:
+            alts.append({"alt_head": high["pdb"], "why": "highest ID (last deposited)"})
+        for m in members:
+            m["confidence"] = round(min(m.get("confidence") or 0.0, cap), 2)
+            m["headAccuracy"] = cap
+            if alts:
+                m["altHeads"] = alts
 
 
 # ---------------------------------------------------------------- backtest
@@ -750,7 +863,7 @@ def confidences(result: dict) -> dict[str, float]:
     (type, subfamily and parent/owner) in the tuning period."""
     out = {}
     names = {"same-paper": "related", "same-paper-batch": "related-batch", "same-protein": "daughter",
-             "partial-protein": "partial", "new-protein": "parent"}
+             "partial-protein": "partial", "new-protein": "parent", "keyword-barrel": "keyword-barrel"}
     for rule, r in result["by_rule"].items():
         if rule in names and r["full"]["n"]:
             out[names[rule]] = round(r["full"]["correct"] / r["full"]["n"], 3)
