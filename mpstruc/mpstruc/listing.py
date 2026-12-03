@@ -51,7 +51,7 @@ import time
 from collections import Counter
 
 from . import ligands as ligand_rules
-from . import template_rules
+from . import template_rules, uniprot
 from .markup import format_text
 
 DOMAINS = ("Eukaryota", "Bacteria", "Archaea", "Viruses")
@@ -104,6 +104,9 @@ COMMON_ALT = {"ANP": ["AMPPNP", "AMP-PNP", "AppNHp", "ANP"], "ACP": ["AMPPCP", "
               "SRO": ["5-HT", "serotonin"], "I3P": ["IP3", "InsP3"], "PIO": ["PIP2", "PI(4,5)P2"],
               "CMP": ["cAMP"], "PCG": ["cGMP"], "GLU": ["glutamate", "L-glutamate", "Glu"]}
 # Short names that mean the ligand only as written ('Pi-bound' is phosphate; 'PI', 'pi-helix' are not).
+# Components mpstruc names by a word even when the title gives the formula (titles with VO4:
+# 'vanadate' 14, VO<sub>4</sub> 1, VO4 1). A data table, not a rule for every anion (PO4 stays).
+COMMON_WORD = {"VO4": "vanadate"}
 CASED_ALIAS = {"PO4": r"(?<![A-Za-z0-9])Pi(?![A-Za-z0-9(])"}
 # Glued numbers and chain letters count too ('Nanobody35', 'Megabody25', 'Fab30L', 'mFab90': 129 of 2068
 # antibody-like PDB entity names in the cache were missed without them); the left word boundary keeps
@@ -489,6 +492,8 @@ def partners(det: dict, core: set[str], title: str | None = None, own: str = "")
             if (said or desc) not in (x for x, _ in out["antibodies"]):  # heavy and light chain: one Fab
                 out["antibodies"].append((said or desc, bool(said)))
             continue
+        if re.match(r"mix of\b", desc, re.I):
+            continue  # 'Mix of ... gamma subunits': a database description, never a line (lesson 4.4)
         tarp = re.match(r"voltage-dependent calcium channel gamma-([2-8]) subunit", desc, re.I)
         if tarp:  # mpstruc: 'TARP-γ2'
             said, lab = _in_title(["TARP"], title), f"TARP-γ{tarp[1]}"
@@ -605,8 +610,50 @@ def ligand_said(n: dict, title: str) -> str | None:
     named = [w for w in [*COMMON_ALT.get(cid, []), COMMON.get(cid), pdesc, name, *syn, *drug] if w]
     if cid in CASED_ALIAS and re.search(CASED_ALIAS[cid], title):
         return re.search(CASED_ALIAS[cid], title)[0]
-    return _in_title([v for w in named for v in _variants(re.sub(r"<[^>]+>|&\w+;", "", w)) if _readable(v)] +
-                     ([cid] if len(cid) >= 3 and not cid.isdigit() else []), title, ligand=True)
+    names = [v for w in named for v in _variants(re.sub(r"<[^>]+>|&\w+;", "", w)) if _readable(v)]
+    return _in_title(names + ([cid] if len(cid) >= 3 and not cid.isdigit() else []), title, ligand=True) or \
+        _near_in_title(names, title)
+
+
+def _edits(a: str, b: str, most: int = 2) -> int:
+    """Levenshtein distance, cut off above `most`."""
+    if abs(len(a) - len(b)) > most:
+        return most + 1
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i] + [0] * len(b)
+        for j, cb in enumerate(b, 1):
+            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb))
+        if min(cur) > most:
+            return most + 1
+        prev = cur
+    return prev[-1]
+
+
+def _near_in_title(names: list[str], title: str) -> str | None:
+    """The title's own spelling of a ligand it names slightly differently from the PDB
+    (lesson 4.2: mpstruc follows the title 21 times vs the PDB name 2 when they are within
+    two edits, title typos included): a run of title words of 7+ letters within 2 edits of
+    a chemical name ('Pseudoindoxil' for 'pseudoindoxyl'), or a code without its short
+    suffix ('YK01' for 'YK01-b')."""
+    words = re.findall(r"[A-Za-z0-9][\w-]*", title or "")
+    for w in names:
+        w = w.strip()
+        base = re.sub(r"-[A-Za-z0-9]{1,2}$", "", w)
+        if base != w and re.search(r"\d", base) and len(base) >= 3:
+            m = re.search(rf"(?<![A-Za-z0-9-]){re.escape(base)}(?![A-Za-z0-9-])", title or "")
+            if m:
+                return m[0]
+        n = len(w.split())
+        if len(w) < 7 or n > 3:
+            continue
+        for i in range(len(words) - n + 1):
+            cand = " ".join(words[i:i + n])
+            if len(cand) >= 7 and cand.lower() not in (w.lower(), w.lower() + "s", w.lower() + "es") and \
+                    _edits(cand.lower(), w.lower()) <= 2 and \
+                    cand[:1].lower() == w[:1].lower():
+                return cand
+    return None
 
 
 # Detergents and membrane mimetics a title names as the setting ('in LMNG'), not as a compound.
@@ -819,10 +866,14 @@ def ligands(det: dict, title: str | None = None, notes: list | None = None) -> l
     apo = ligand_rules.APO_TITLE.search(title)
     spelling: dict = {}
     in_title = ligands_in_title(det, title, spelling)
+    # A nucleotide the title gives only as a state adjective ('GTP-bound', 'GTP-unbound') is
+    # said by the state (NUCLEOTIDE_STATE), not again as 'with bound GTP'.
+    adj_only = {c for c, w in (("GTP", "GTP"), ("GDP", "GDP"), ("GSP", "GTPγS"))
+                if re.search(rf"{w}-(?:bound|unbound)", title, re.I)}
     out: list[tuple[str, str, str]] = []
     for n in det.get("nonpolymer_entities") or []:
         cid, name, syn, pdesc, drug = _ligand_names(n)
-        if not cid or cid in ligand_rules.HARD_EXCLUDE:
+        if not cid or cid in ligand_rules.HARD_EXCLUDE or cid in adj_only:
             continue
         said = ligand_said(n, title)
         mentioned = in_title.get(cid)
@@ -866,6 +917,10 @@ def ligands(det: dict, title: str | None = None, notes: list | None = None) -> l
                 label = _chem_case(nice[0])
             else:
                 label, how = cid, "id"
+        if cid in COMMON_WORD:  # 'vanadate' for the title's VO4 (14 vs 2)
+            label = COMMON_WORD[cid]
+        elif title.isupper() and label == said and re.fullmatch(r"[A-Z]{5,}", label or ""):
+            label = label.lower()  # 'BIXAFEN' from an all-caps title: written in normal case (6 of 6)
         label = _lower_name(label)
         if label not in (l for _, l, _ in out):
             out.append((cid, label, how))
@@ -960,7 +1015,8 @@ _SIDE = r"(?:inward|outward|cytoplasmic|periplasmic|extracellular|intracellular|
 _DEGREE = r"(?:(?:partially|fully)[- ])?(?:open|closed|occluded)"
 STATE_ADJ = (r"apo|unliganded|open|closed|active|inactive|inactivated|deactive|desensiti[sz]ed|resting|latent|primed|engaged|"
              r"unlatched|latched|pre-?active|pre-?open|pre-?fusion|"
-             r"intermediate|occluded|inhibited|auto-?inhibited|ligand-free|nucleotide-free|substrate-free|"
+             r"intermediate|occluded|inhibited|auto-?inhibited|ligand-free|nucleotide[- ]free|substrate-free|"
+             r"G[TD]P(?:γS|gammaS)?-(?:bound|unbound)|"
              rf"{_SIDE}[- ](?:facing(?:[- ]{_DEGREE})?|{_DEGREE})|"
              r"(?:partially|fully)[- ](?:open|closed|occluded)|conductive|non-?conductive|post-?translocation|"
              r"pre-?translocation|"
@@ -977,7 +1033,7 @@ FACETS = [
     # 'inward facing partially open 2 conformation' -> 'inward facing partially open state 2'
     ("state", re.compile(rf"(?<![\w-])((?:{STATE_MOD}\s+)?(?:{STATE_ADJ}))"
                          r"(?:\s+(\d)(?=[\s-]+(?:state|conformation|form)\b|\s*[,;)]|\s*$))?"
-                         r"(?:[\s-]+(?:state|conformation|form|conformational state)(?:\s+(\d|I{1,3}|IV)(?![\w.]))?)?"
+                         r"(?:[\s-]+(?P<noun>state|conformation|form|conformational state)(?:\s+(\d|I{1,3}|IV)(?![\w.]))?)?"
                          r"(?![\w-])",
                          re.I), lambda m: _state_phrase(m)),
     ("cls", re.compile(r"\b((?i:state|class|conformation|conformer|form|model|type))(?:\s+(\d{1,2}[a-z]?|[A-D]|I{1,3}[ab]?|IV)|"
@@ -995,10 +1051,11 @@ FACETS = [
      lambda m: m[1] if m[1].isupper() or "-T" in m[1] else m[1].lower()),
     ("conc", re.compile(r"\b(\d+(?:\.\d+)?)\s?([mµμnu]M)\s+([A-Za-z][\w+-]*)"),
      lambda m: f"{m[1]} {m[2].replace('u', 'µ')} {m[3]}"),
-    ("env", re.compile(r"\b(?:in\s+)?(?:(?:lipid|MSP\w*|saposin)\s+)?(nanodiscs?|amphipols?|(?:proteo)?liposomes?|"
+    ("env", re.compile(r"\b(?:in\s+((?:(?:[A-Z][A-Z0-9]{3,}|MSP\w*|lipid|copolymer|saposin|DMPC|POPC|POPE|POPG|"
+                       r"brain[- ]lipid|soy[- ]lipid)\s+){0,3})|(?:(?:lipid|MSP\w*|saposin)\s+)?)(nanodiscs?|amphipols?|(?:proteo)?liposomes?|"
                        r"peptidiscs?|SMALPs?|digitonin|LMNG|DDM|GDN|UDM|detergent|bicelles?|"
                        r"native membranes?|membrane vesicles?)\b", re.I),
-     lambda m: _env_phrase(m[1])),
+     lambda m: _env_phrase(m[2], m[1])),
     ("cls", re.compile(r"\b(consensus(?: map| refinement)?|composite(?: map| model)?|focused(?: refinement| map)?|"
                        r"local(?:ly)?[- ]refine(?:d|ment)(?: map)?|focus(?:ed)?[- ]refined|(?:gating[- ]ring )?masked|"
                        r"monomer|dimer|trimer|tetramer|pentamer|hexamer|heptamer|octamer|protomer)\b", re.I),
@@ -1014,9 +1071,23 @@ ONE_LETTER = {"Ala": "A", "Arg": "R", "Asn": "N", "Asp": "D", "Cys": "C", "Gln":
 MUTATION3 = re.compile(r"(?<![A-Za-z0-9])(" + "|".join(ONE_LETTER) + r")(\d{1,4})(" + "|".join(ONE_LETTER) + r")(?![A-Za-z0-9])")
 
 
+# A nucleotide state the title gives as an adjective is copied as written ('GTP-bound',
+# 'nucleotide free'): GTP/GDP written 'X-bound' 7 times since 2015, 'with bound GTP/GDP' 0;
+# 'nucleotide-free' titles keep it in the name 11 of 14.
+NUCLEOTIDE_STATE = re.compile(r"G[TD]P(?:γS|gammaS)?-(?:bound|unbound)|nucleotide[- ]free", re.I)
+
+
 def _state_phrase(m: re.Match) -> str:
-    adj, num = m[1], (m[2] or m[3]) if m.lastindex and m.lastindex >= 2 else None
+    adj, num = m[1], (m[2] or m[4]) if m.lastindex and m.lastindex >= 2 else None
     num = f" {num}" if num else ""
+    # The title's own noun: '<adj> conformation' is written 'conformation' (240 vs 19 'state'
+    # since 2018), '<adj> form' 'form' (98 vs 1); 'state' otherwise.
+    noun = (m["noun"] or "").lower()
+    noun = noun if noun in ("conformation", "form") else "state"
+    if NUCLEOTIDE_STATE.fullmatch(adj):
+        g = re.match(r"(G[TD]P(?:γS|gammaS)?)-(\w+)", adj, re.I)
+        nuc = f"{g[1][:3].upper()}{g[1][3:]}-{g[2].lower()}" if g else re.sub(r"\s+", " ", adj.lower())
+        return f"{nuc} {noun}{num}" if m["noun"] else nuc
     if re.fullmatch(r"apo|unliganded", adj, re.I):
         return adj.lower()  # curators keep the title's own word ('unliganded' for 13 of 15 such titles)
     if re.fullmatch(r"(?:mono|di|tri|tetra|penta|hexa)meric", adj, re.I):
@@ -1024,12 +1095,17 @@ def _state_phrase(m: re.Match) -> str:
     if re.fullmatch(STATE_MOD, adj, re.I):  # '(holo, asymmetric)': curators write just 'asymmetric'
         return adj.lower()
     if re.fullmatch(r"E\w.*", adj) or re.match(r"(?:Ca|Na|K|Zn|Mg|Cu)\b", adj):
-        return f"{adj} state{num}"  # 'E2P state', 'Ca2+-bound state'
-    return f"{adj.lower()} state{num}"
+        return f"{adj} {noun}{num}"  # 'E2P state', 'Ca2+-bound state'
+    return f"{adj.lower()} {noun}{num}"
 
 
-def _env_phrase(w: str) -> str:
+def _env_phrase(w: str, qual: str = "") -> str:
     w = w if w.isupper() else w.lower()
+    qual = " ".join(q if re.search(r"[A-Z]{2}|\d", q) else q.lower() for q in (qual or "").split())
+    if qual and re.match(r"nanodisc|peptidisc|liposome|bicelle", w, re.I):
+        # The title's qualified phrase as written ('in MSP2N2 lipid nanodisc'): qualifier kept
+        # in 53 of 75 names and lines, the title's number in 55 of 75.
+        return f"in {qual} {w}"
     if re.match(r"nanodisc|amphipol|liposome|proteoliposome|peptidisc|bicelle|smalp", w, re.I):
         return "in " + (w if w.endswith("s") else w + "s")
     return f"in {w}"
@@ -1334,7 +1410,59 @@ FILLER = re.compile(r"^(?:presence|absence|complex|complexed|state|structure|bou
 NUMBER_UNIT = re.compile(r"^(?:kev|ev|å|a|angstroms?|kda|da|mm|µm|μm|nm|k)$", re.I)
 
 
-def _distinct_title(titles: list[str], i: int, covered: str) -> str | None:
+def _sentence_case(title: str, all_caps: bool) -> str:
+    """A Title Case or ALL CAPS PDB title in the case mpstruc writes lines: plain capitalised
+    words lower case (lines under Title Case titles are mostly lower case 57 of 64, under
+    ALL CAPS titles 3 of 3); acronyms, codes with digits and gene symbols keep theirs."""
+    words = re.findall(r"\b[A-Za-z][a-z]{3,}\b|\b[A-Z]{4,}\b", title)
+    caps = re.findall(r"\b[A-Z][a-z]{3,}\b", title)
+    if not (all_caps or (words and len(caps) / len(words) > 0.6)):
+        return title
+    t = re.sub(r"(?<![\w/-])[A-Z][a-z]+(?![\w/<])", lambda m: m[0].lower(), title)
+    if all_caps:
+        t = re.sub(r"\b[A-Z]{4,}\b", lambda m: m[0].lower(), t)
+    return t
+
+
+# Title words a related line never repeats (lesson 4.1/4.4): sample words, helper antibodies
+# and a slash-joined depositor code ('MOR/Gi/Lofentanil', already said by the facets).
+LINE_SAMPLE = re.compile(r"^(?:native|endogenous|bovine|porcine|human|mouse|rat|murine|yeast|bacterial|mammalian|"
+                         r"megabody|megabodies|mb\d+|nanobody|nb\d+|fab|sybody|scfv\d*)$", re.I)
+DEPOSITOR_CODE = re.compile(r"[A-Za-z][\w-]*(?:/[\w-]+){2,}")
+
+
+def _line_drop(aliases) -> set[str]:
+    """Words of the entry's own protein name (aliases) that a line under it never repeats
+    (a related title holding the entry name's first word omits it 773 vs 59)."""
+    out = set()
+    for a in aliases or ():
+        for w in re.findall(r"[A-Za-z][\w-]{3,}", a or ""):
+            if not GENERIC_WORD.match(w) and not re.search(r"\d", w):
+                out.add(w.lower())
+    return out
+
+
+def _distinct_title(titles: list[str], i: int, covered: str, drop: set[str] = frozenset()) -> str | None:
+    """_distinct_title_words on the titles in sentence case (_sentence_case), keeping the
+    title's own connective before a run ('with bound EGTA', 'in MSP2N2 lipid nanodisc'):
+    one-word lines are 64 of 4,060 since 2018, nearly all oligomer or state words.
+    `drop`: words of the entry's own name, never repeated (_line_drop)."""
+    ts = [_sentence_case(t, titles[i].isupper()) for t in titles]
+    out = _distinct_title_words(ts, i, covered, drop)
+    if out and not re.match(r"(?:with|in|under|at|bound)\b", out):
+        first = out.split(",")[0].split()[0]
+        m = re.search(r"\b(with|in)\s+" + re.escape(first), ts[i], re.I)
+        if m and m.group(1).lower() == "with":
+            # A compound code after the title's 'with' is a bound ligand ('with bound F12', lesson 4.3).
+            compound = (re.search(r"\d", first) and re.search(r"[A-Za-z]", first)) or re.fullmatch(r"[A-Z]{3,}", first)
+            out = ("with bound " if compound else "with ") + out
+        elif m and re.search(r"nanodisc|MSP|lipid|detergent|LMNG|DDM|GDN|liposome|amphipol|micelle|digitonin|"
+                             r"saposin|peptidisc|bicelle|membrane", out.split(",")[0], re.I):
+            out = "in " + out  # a setting keeps its 'in' ('in MSP2N2 lipid nanodisc')
+    return out
+
+
+def _distinct_title_words(titles: list[str], i: int, covered: str, drop: set[str] = frozenset()) -> str | None:
     """Fallback: the run(s) of words in title i that the other titles lack.
     Decimal numbers (resolutions, '9.5 keV'), numbers with units and filler words
     are left out; whole numbers that name a class or state ('visible 2') stay."""
@@ -1358,6 +1486,11 @@ def _distinct_title(titles: list[str], i: int, covered: str) -> str | None:
             continue
         ident = j > 0 and re.fullmatch(r"[A-Z]", w)  # 'chain A', 'form B'
         if k == "ph" and re.fullmatch(r"\d+(?:\.\d+)?", nxt):  # the pH is a facet of its own
+            if run:
+                runs.append(run)
+            run = []
+            continue
+        if LINE_SAMPLE.match(k) or k in drop or DEPOSITOR_CODE.fullmatch(w.strip("(),")):
             if run:
                 runs.append(run)
             run = []
@@ -1406,7 +1539,10 @@ MINOR = ("temp", "env", "cls", "delay")  # shown only when the related structure
 # and detergents it usually does repeat, so only 'env' is dropped (guard: exact 58 -> 61).
 # The lead's G protein and named antibodies are not repeated either: under entries whose name
 # has a G protein, 271 lines name none and 29 repeat it (a line still names a different one).
-HEAD_KEYS = ("env", "g", "ab")
+# A partner chain the lead also has is not repeated either ('in complex with calmodulin' under a
+# calmodulin complex): a token the head's title shares appears in 13.5% of lines, one only the
+# related title has in 56%.
+HEAD_KEYS = ("env", "g", "ab", "cplx")
 
 
 def differences(group: list[tuple[str, dict | None]], core: set[str], aliases: list[str] = ()) -> dict[str, str]:
@@ -1457,7 +1593,7 @@ def differences(group: list[tuple[str, dict | None]], core: set[str], aliases: l
             prefix = methods[i].replace(" structure", "") + ": "
         phrase = _phrase(own, prefix)
         if not phrase or phrase == prefix.rstrip(": "):
-            rest = _distinct_title(titles, i, phrase)
+            rest = _distinct_title(titles, i, phrase, _line_drop(aliases))
             if not rest and i > 0 and set(fs[i].get("bound") or []) != set(fs[0].get("bound") or []):
                 # It only lacks a ligand the lead has: say what it does have.
                 rest = _phrase({"bound": fs[i]["bound"]} if fs[i].get("bound") else {"apo": fs[i].get("apo") or ["apo"]})
@@ -1758,6 +1894,18 @@ def pdb_name(mine: list[dict], title: str | None = None) -> str | None:
     # which curators do not write, and it scored no better against their names.
     genes = _genes(mine[0]) if len(names) == 1 and ", " not in name else []
     gene = genes[0] if genes and genes[0].lower() not in FUSION_TAG_GENES else None
+    if title and len(names) == 1 and SYSTEMATIC.search(name):
+        short = _title_short_name(title)
+        if short:
+            # A systematic entity name ('Potassium channel subfamily K member 6', 'Probable
+            # G-protein coupled receptor 75') is never mpstruc's name (copied 1 of 72): the
+            # title's short name with the entity's class noun, the gene as an alias.
+            nouns = re.findall(r"\b(receptor|channel|transporter|exchanger|pump|protein|[a-z]{4,}ase)s?\b", name, re.I)
+            noun = nouns[-1].lower() if nouns else ""
+            noun = "" if not noun or noun in short.lower() else f" {noun}"
+            alias = f" ({gene.upper()})" if gene and _norm(gene) != _norm(short) and \
+                re.fullmatch(r"[A-Za-z][A-Za-z0-9-]{1,9}", gene) else ""
+            return f"{short}{noun}{alias}"
     if gene and re.fullmatch(r"[A-Za-z][A-Za-z0-9-]{1,9}", gene) and re.search(r"\d|^[A-Z]{3,}$", gene) \
             and not re.fullmatch(r"[A-Z]{1,4}\d{3,}\w*|[a-z]{2,}\d{3,}\w*", gene) \
             and not any(_norm(g) in _norm(name).split() for g in genes):
@@ -1770,6 +1918,37 @@ def pdb_name(mine: list[dict], title: str | None = None) -> str | None:
         if gene:
             name = f"{gene} {name}"
     return _cap(name)
+
+
+# UniProt/PDB names in a systematic form, which mpstruc rewrites (pdb_name).
+SYSTEMATIC = re.compile(r"\bmember \d|\bsubfamily\b|^probable |^putative |^uncharacteri[sz]ed|^transmembrane protein \d|"
+                        r"family protein\b|domain-containing protein|^g-protein coupled receptor \d", re.I)
+_NOT_SHORT = re.compile(r"^(?:cryo-?em|em|x-ray|xfel|gpcr|bril|fab\w*|nb\d*|scfv\d*|mb\d+|dna|rna|atp|adp|gtp|gdp|"
+                        r"(?:mini-?)?g[soqi]?\d*|g\d+|apo|wt|[A-Z][a-z]?\d?[+-]|pH\d.*|\d.*|[ivx]+)$", re.I)
+
+
+def _title_short_name(title: str) -> str | None:
+    """The first short protein name in a PDB title: a word with a digit or two capitals
+    ('TWIK-2', 'V1aR', 'TMEM164', 'GPR75'), not a method, G protein, helper, ion or point
+    mutation; of a compound 'ADGRG6-Gs' or 'TMEM164-substrate' its first part."""
+    for m in re.finditer(r"[A-Za-z0-9][\w.+-]*[\w+]|[A-Za-z0-9]", title or ""):
+        w = m[0].strip(".-")
+        before, after = title[:m.start()].lower().split()[-1:], title[m.end():].lower().split()[:1]
+        if before in (["with"], ["bound"], ["to"], ["and"]) or after in (["bound"], ["-bound"]) or \
+                re.match(r"-bound", title[m.end():], re.I) or "_" in w or \
+                re.search(r"-(?:bound|free|loaded|treated|activated)$", w, re.I):
+            continue  # a ligand ('AZD-3 bound', 'with QO-58') or a depositor's map code ('Wza_C1')
+        parts = w.split("-")
+        if len(parts) > 1 and re.match(r"[A-Za-z]", parts[1]) and (re.search(r"\d", parts[0]) or
+                                                                    sum(c.isupper() for c in parts[0]) >= 2):
+            w = parts[0]  # 'ADGRG6-Gs', 'Nav1.5-E1784K'; 'TWIK-2' stays whole
+        if len(w) < 3 or len(w) > 12 or _NOT_SHORT.match(w) or MUTATION.fullmatch(w) or _is_antibody(w) or \
+                ("-" in w and not re.search(r"\d", w)):  # 'Pore-Forming' is Title Case, not a name
+            continue
+        if re.search(r"\d", w) and re.search(r"[A-Za-z]{2}", w) or sum(c.isupper() for c in w) >= 2 and \
+                not w.isupper() or re.fullmatch(r"[A-Z]{3,}\d+[A-Z]?\d*", w):
+            return w
+    return None
 
 
 def _title_symbol(gene: str, title: str) -> str | None:
@@ -1819,6 +1998,8 @@ def name_condition(det: dict, core: set[str], aliases: list[str] = (), notes: li
     if f.get("apo") and not f.get("bound"):
         tail.append(f.get("apo_noun") or "apo form" if f["apo"][0] == "apo" else f["apo"][0])
     tail += f.get("ph", []) + _states(f.get("state", []))
+    # 'class 2' stays in the name (11 of 11 titles that give one; lines 94 of 102).
+    tail += [c for c in f.get("cls", []) if re.fullmatch(r"class \S+", c)]
     if tail:
         bits += ", " + ", ".join(tail)
     return bits
@@ -1882,25 +2063,58 @@ def _host(mine: list[dict]) -> str | None:
 TAG_PART = re.compile(r"lgbit|hibit|smbit|\btag$|^synthetic construct$", re.I)
 
 
-def _species(mine: list[dict]) -> str | None:
+def _soluble_parts(e: dict) -> set[str]:
+    """Normalised UniProt names of the soluble (no TM segment) proteins fused into an entity
+    that also holds a membrane protein: the carriers of a chimera (a xylanase, sialidase or
+    GFP fragment as well as BRIL and T4L)."""
+    us = list((e.get("rcsb_polymer_entity_container_identifiers") or {}).get("uniprot_ids") or [])
+    if len(us) < 2:
+        return set()
+    try:
+        feats, ents = uniprot.membrane_features(us), uniprot.entries(us)
+    except Exception:
+        return set()
+    tm = {u for u in us if (feats.get(u) or {}).get("tm")}
+    if not tm:
+        return set()
+    return {_part_key((ents.get(u) or {}).get("name") or "") for u in us if u not in tm and ents.get(u)} - {""}
+
+
+def _part_key(s: str) -> str:
+    return re.sub(r"\(fragment\)|[^a-z0-9]", "", (s or "").lower())
+
+
+def _species(mine: list[dict], everything: list[dict] = ()) -> str | None:
     """The organism of the target protein, never of a fusion part: for a chimera
     ('Soluble cytochrome b562,Proto-oncogene Mas,LgBiT tag', organisms E. coli, human,
-    synthetic) the name parts are matched with the source organisms and tag parts
-    skipped (on mpstruc entries since 2015 with a multi-organism first entity: 48 fixed,
-    0 broken). Otherwise the first organism that is not 'synthetic construct'."""
+    synthetic) the name parts are matched with the source organisms and carrier parts
+    skipped: fusion tags, and the soluble UniProt proteins fused to a membrane one
+    ('Endo-1,4-beta-xylanase,GPR139'; a comma between digits is a chemical locant, not a
+    part break). If parts and organisms do not pair up, the most frequent non-tag organism,
+    a tie broken by the organisms of all the structure's protein entities (`everything`).
+    On mpstruc entries since 2015 with a multi-organism entity: 48 + 15 fixed, 0 broken."""
     for e in mine:
         orgs = [o.get("ncbi_scientific_name") for o in e.get("rcsb_entity_source_organism") or []
                 if o.get("ncbi_scientific_name")]
-        parts = [x.strip() for x in _desc(e).split(",")]
+        parts = [x.strip() for x in re.split(r"(?<=\D),|,(?=\D)", _desc(e))]
         if len(orgs) > 1 and len(parts) == len(orgs):
+            soluble = _soluble_parts(e)
             for part, org in zip(parts, orgs):
                 if FUSION_NAME.match(part) or BRIL_IN_NAME.fullmatch(part) or TAG_PART.search(part) \
-                        or TAG_PART.search(org):
+                        or TAG_PART.search(org) or _part_key(part) in soluble:
                     continue
                 return org
-        real = [o for o in orgs if not TAG_PART.search(o)]
-        if real or orgs:
-            return (real or orgs)[0]
+        real = [o for o in orgs if not TAG_PART.search(o)] or orgs
+        if real:
+            key = lambda o: " ".join(o.split()[:2]).lower()
+            c = Counter(key(o) for o in real)
+            tied = [o for o in real if c[key(o)] == max(c.values())]
+            if len({key(o) for o in tied}) > 1 and everything:
+                w = Counter(key(o.get("ncbi_scientific_name") or "") for x in everything
+                            for o in x.get("rcsb_entity_source_organism") or [])
+                best = max(w[key(o)] for o in tied)
+                tied = [o for o in tied if w[key(o)] == best]
+            return tied[0]
     return None
 
 
@@ -1931,7 +2145,7 @@ def build(det: dict | None, core: set[str], related: list[tuple[str, dict | None
     mine = mine or [e for e in ents if not _is_antibody(_desc(e))] or ents
     orgs = [o for e in mine for o in e.get("rcsb_entity_source_organism") or []]
     hosts = [o.get("ncbi_scientific_name") for e in mine for o in e.get("rcsb_entity_host_organism") or []]
-    species = _species(mine)
+    species = _species(mine, _protein_entities(det))
     lineage = {l.get("name") for o in orgs for l in o.get("taxonomy_lineage") or []}
     domain = next((d for d in DOMAINS if d in lineage), None)
     res = _res(det)

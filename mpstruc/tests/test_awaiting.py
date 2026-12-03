@@ -15,6 +15,11 @@ def test_citation_status_preprints():
     assert citation_status({"journal_abbrev": None, "pdbx_database_id_DOI": "10.1101/2025.03.04.641234"}) == PREPRINT_ONLY
     # bioRxiv's newer DOI prefix.
     assert citation_status({"journal_abbrev": None, "pdbx_database_id_DOI": "10.64898/2026.06.13.732081"}) == PREPRINT_ONLY
+    # A preprint DOI under a journal name the server list does not know is still a preprint.
+    assert citation_status({"journal_abbrev": "preprintarchive", "pdbx_database_id_DOI": "10.1101/2025.01.02.600001",
+                            "pdbx_database_id_PubMed": 1}) == PREPRINT_ONLY
+    assert citation_status({"journal_abbrev": "Some Archive", "pdbx_database_id_DOI": "10.1101/2025.01.02.600001"}) \
+        == PREPRINT_ONLY
 
 
 def test_citation_status_published():

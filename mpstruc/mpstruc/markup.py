@@ -437,7 +437,10 @@ def format_text(s: str | None, lexicon: dict | None = None) -> str | None:
         if _CODE_CHAIN.search(masked[max(0, i - 40):i]):
             continue
         c = CATION_RE.fullmatch(tok)
-        if c:
+        k2p = re.fullmatch(r"K2P(\d*)", tok)
+        if k2p:  # any two-pore channel number, 'K2P6.1' too (K<sub>2P</sub> 10 vs plain 2)
+            rep = f"K<sub>2P</sub>{k2p[1]}"
+        elif c:
             rep = f"{c[1]}<sup>{c[2]}</sup>"
         else:
             rep = _formula_markup(tok)

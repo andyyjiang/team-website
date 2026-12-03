@@ -68,9 +68,11 @@ def citation_status(cit: dict | None) -> str | None:
     if any(squashed.startswith(p) for p in _PREPRINT):
         return PREPRINT_ONLY
     doi = str(cit.get("pdbx_database_id_DOI") or "").strip()
+    # A preprint DOI is a preprint whatever the journal field says ('bioarchive'): 429 of the
+    # 430 cached entries with one were caught by the journal name, 1 was not.
+    if doi and _PREPRINT_DOI.match(doi):
+        return PREPRINT_ONLY
     if not journal:
-        if doi and _PREPRINT_DOI.match(doi):
-            return PREPRINT_ONLY
         if not doi and not cit.get("pdbx_database_id_PubMed"):
             return TO_BE_PUBLISHED
     # A journal name alone is what the PDB shows once a paper is accepted, and

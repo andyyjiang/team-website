@@ -5,7 +5,7 @@ General rules for deciding whether and how a new PDB structure goes into mpstruc
 Examples are PDB/mpstruc entries and are public. Rules are added after each blind round only when the
 counts across mpstruc support them; single-round idiosyncrasies are listed at the end as **not rules**.
 
-Started after blind round 1 (r1), revised after round 2 (r2). Counts come from `data/mpstruc.json`
+Started after blind round 1 (r1), revised after rounds 2 (r2) and 3 (r3). Counts come from `data/mpstruc.json`
 (mpstruc as of 25 Nov 2026) and the cached PDB data; the scripts are under `cache/blind/r*/analysis-*/`
 (local). Rules marked *(code)* are also applied by the weekly automation.
 
@@ -26,6 +26,9 @@ that has a PubMed ID is still a preprint.
 31 still carry a non-journal citation, and each sits under an entry whose paper is published. Preprints
 with a PMID and a resolved TM part in r1+r2: 5 listed (one TRPV1 study) vs 6 unlisted plus 27 more;
 only 4 of 4,373 mpstruc entries cite a preprint.
+A bioRxiv/medRxiv (10.1101/YYYY.MM.DD...), Research Square or similar preprint DOI means preprint
+whatever the journal field says ('bioarchive', 'Preprint archive'): 429 of 430 cached entries with such
+a DOI also had a preprint journal name; the one that did not was counted as published by mistake. *(code)*
 
 **1.2 ...but a study is published when any of its entries cites the journal paper.** Before calling a
 structure *awaiting paper*, check the study's other PDB entries (same DOI/PubMed, or a near-identical
@@ -36,16 +39,27 @@ X bound ...' shares half its words with many unrelated papers. *(code)*
 one, 16 of 6,305. *Example:* 9HUE and 9HUF cite the GlyT2 bioRxiv preprint, 9HUG the Nat Commun paper;
 mpstruc lists 9HUE/9HUF as related lines under 9HUG.
 
-**1.3 The model must contain a membrane-crossing part.**
-- (a) Every TM segment is absent from the construct (ectodomain, ATD, VFT, cytosolic domain,
-  TM-deleted construct): exclude, even when the study is listed. *(0 of 996 listed.)*
-- (b) No protein in the model has a TM segment (isolated soluble sector, G-protein-only map, soluble
-  toxin monomer): exclude by default. *(6 of 4,512 listed; 3 of 39 with a listed TM-resolved mate.)*
-- (c) The full-length protein was in the sample but only an outer part was modelled (local/focused
-  refinement): include only together with the same study's TM-resolved structures, as a related line.
-  *(7 of 10 listed when such a mate is listed, 0 of 19 when it is not.)*
-*Example:* the soluble V1 maps of the V/A-ATPase study (9U6F and its siblings) are not listed; its
-Vo-domain maps are (9U6G under 3J0J).
+**1.3 The model must contain a membrane-crossing part, or be a part-map of a study that has one.**
+- (a) Every TM segment is absent from the construct (ectodomain, ATD/NTD or VFT expressed alone,
+  cytosolic domain, TM-deleted construct): exclude, even when the study is listed. *(NO_TM_IN_CONSTRUCT
+  without a TM-resolved mate: 0 of 955 listed in the Apr-Sep 2025 pool.)*
+- (b) **Study part-maps** are listed with their study, as related lines under its head, when a
+  published structure of the same paper has its TM part resolved and is included, and either
+  - the TM protein was in the sample but its TM part is not modelled (local or focused refinement of
+    the NTD/LBD, the F1/stalk map of an intact ATP synthase, a disordered TM), or
+  - every protein in the map is also in that TM-resolved mate (a G-protein-only local refinement of a
+    receptor-G protein complex, the F1 head of a map that also has Fo).
+  Include it at no more confidence than the mate (0.6 at most). It is never a reason to include on its
+  own: no included TM-resolved mate means exclude. *(code: study_part_rescue)*
+  *Why:* studies released 2023-2025 that mpstruc lists, with a listed TM-resolved member: such maps are
+  listed 45 of 48 (unmodelled-TM maps 36 of 40, G-protein-only subsets 17 of 17); when the TM-resolved
+  mate is not listed, 0 of 17 (they share its backlog fate). The old rule "exclude a G-protein-only or
+  soluble map by default" counted unlisted (backlog) mates in its denominator and was wrong: r3 lost 4
+  listed G-protein maps to it.
+- (c) A soluble sector whose subunits are in no TM-resolved map of the study stays excluded.
+*Examples:* the MOR-G<sub>i</sub> G-protein local maps 9ODH/9ODI are lines under 9ODE; the F-ATP
+synthase state maps 9VKP-9VKR (TM not modelled) are listed with the c-ring map 9VKS. Not listed: the
+V/A-ATPase V1 maps (9U6F and siblings; V1 subunits are not in the Vo map 9U6G).
 
 **1.4 Old precedent is not current practice.** Soluble rotary-ATPase parts listed in 2009-2015
 entries do not mean a soluble sector is listed today (10 recent V/A V1 maps were not), and one 2021
@@ -54,7 +68,7 @@ flagellar LP-ring entry does not make every flagellar ring listable (see 1.6).
 **1.5 Judge each structure of a study on its own proteins.** A study-level call carries over to a
 sibling only if the sibling has the same membrane proteins with the same TM content. Maps with a
 different subunit set (soluble sector, G-protein-only local map, ring or rod of a machine) are judged
-separately. *Why:* one wrong call copied to the whole study made 20 of 28 LLM false positives in r1
+separately, by 1.3: a part-map comes along only under 1.3(b). *Why:* one wrong call copied to the whole study made 20 of 28 LLM false positives in r1
 and 13 of 27 in r2.
 
 **1.6 Sub-assemblies of membrane machines.** A ring, rod, hook, C-ring or periplasmic scaffold of a
@@ -66,10 +80,14 @@ exclude the whole study. A lipoprotein anchor is not a TM part.
 (two studies); TM-containing stator/export/intact-motor maps: 15 of 34 (the usual backlog rate).
 *Example:* the V. cholerae flagellar LP/H/T-ring and rod-hook maps of r2 (no resolved TM) are not listed.
 
-**1.7 No live UniProt entry: judge the structure itself.** If UniProt has no entry (deleted, or the
-chains are not mapped yet), "UniProt lists no TM" means nothing. Count hydrophobic helices in the
-sequence or the model: a published structure with 3 or more predicted TM helices in one chain is a
-membrane protein (then apply 1.1 and 1.9). *(code: such structures are floored at 0.5, review.)*
+**1.7 No live UniProt entry: judge that chain itself.** If a chain has no UniProt entry (deleted, or
+not mapped yet), "UniProt lists no TM" means nothing for it, even when its partners (G protein, Fab,
+nanobody) do have entries. Count hydrophobic helices in that chain's sequence or model: a published
+structure with 3 or more predicted TM helices in such a chain is a membrane protein (then apply 1.1
+and 1.9). Consensus or designed versions of a receptor family mpstruc lists count like the natural
+ones (every olfactory-receptor structure before 2026: 13 of 13 listed). *(code: floored at 0.5,
+review; judged per chain since r3, which on r1-r3 flags no non-membrane structure once rRNA chains with
+modified bases are recognised as RNA.)*
 *Why:* the 15 mpstruc-listed structures released since 2024 without a live UniProt entry all scored
 <= 0.12 on the UniProt-based model; a 3-segment hydropathy test (19-residue window, mean >= 1.6) flags
 12 of them, 178 of 190 listed r1+r2 structures that do have UniProt, and 38 of 973 unlisted ones. Among
@@ -99,6 +117,16 @@ published paper (1.1/1.2). Placement lessons (section 2, e.g. 2.7 "an orthologue
 are never an inclusion reason. *Why:* LLM inclusions below 0.6 confidence in r1+r2: 2 listed vs 24 not.
 
 ---
+**1.12 Viral envelope and spike glycoproteins are not listed**, nor virions, virus-like particles or
+their receptor-bound complexes, even with the TM anchor modelled. Viral ion channels (influenza M2,
+BM2) and viral GPCRs, transporters or enzymes are listed. A complex that also holds a host membrane
+protein with a resolved TM is judged on that protein. *(code: capped at 0.2 when every UniProt protein
+with the Transmembrane keyword is a viral envelope protein, KW-0261.)*
+*Why:* such structures, Apr-Sep 2025 pool 0 of 285 listed (0 of 15 at likelihood >= 0.41); r1-r3 truth
+0 of 68; all cached entries since 2015, 21 of 820 (2018-2020 spike/HA entries). An alphavirus
+polyprotein also carries the ion-channel keyword (its 6K part): 0 of 59 listed, so that is no exception.
+*Example:* the Semliki Forest virus E1/E2 trimer with an ApoER2 domain (9RBR) is not listed.
+
 
 ## 2. Placement: family, subfamily, parent / daughter / related
 
@@ -123,20 +151,37 @@ every line of the study wrong. *(code: confidence capped, `altHeads` lists best-
 highest-ID members.)* *Example:* the NTSR1-G protein study is headed by the GTP-bound 9P81, not the
 "apo" 9P7Z; the A2A fragment-screen study is headed by its highest ID, 7IO0.
 
-**2.3 Choose the head only among structures you list.** A soluble domain or partner that is not listed
-can never head the study (r1: one excluded V1 map made 10 masters wrong).
+**2.3 Choose the head among all the study's structures you list, by 2.1, and only those.** A soluble
+domain or partner that is not listed can never head the study (r1: one excluded V1 map made 10 masters
+wrong). Part-maps you list under 1.3(b) count as members, and TM resolution is not a head criterion:
+never prefer a member because it is "the only TM-resolved one" or a TMD map. A focused, local or
+sub-part map (c-ring, F1, stalk, NTD/LBD/TMD) rarely heads when an intact-complex map exists (5 of 36
+studies since 2020). *Example:* the intact F-ATP synthase map 9VKP heads its study, not the c-ring map
+9VKS (r3: 8 LLM errors from the "TM-resolved head" choice).
 
 **2.4 Group a paper's structures by protein, not by paper.** Each protein in a paper (no shared
 membrane UniProt) gets its own entry; structures of the same protein are its related lines.
 *Why:* a structure sharing no core UniProt with the paper's other entries gets its own entry 322 times
 vs 131 as a related line (71%); a structure of the same protein in the same paper is a related line
 4,223 times vs 74 own entries (98%). *Example:* FKS2 9WZT is its own parent beside FKS1 9WY1.
+Paralogs of one paper get their own entries about 4 times in 5 (since 2020: together 228 vs 734).
+**Orthologues** of one protein in one paper (pig and rabbit RyR1; human and rat) are a coin flip
+(together 98 vs 108 since 2020): decide by this rule but name the other choice and keep the
+placement confidence at or below 0.55.
 
 **2.5 Structures linked through shared subunits form one study under one head.** A related line always
 hangs under a parent or daughter, never under another related line (4 of 6,222). A paper-mate that adds
 a subunit to the head's protein is a related line under the head, even when that exact complex already
 has its own entry (48 vs 2). *Example:* 9M7U (SLAH1 + tRNA) shares SLAH1 with 9M7S (SLAH1 + SLAH3),
 which shares SLAH3 with the head 9M7R: all three are one study under 9M7R. *(code)*
+- A structure whose PDB entry has **no paper linked yet**, from the same first and last depositor, of
+  the same protein and released within a week of a cited study, belongs to that study (7,254 vs 58
+  pairs, 99%). Two structures that cite *different* papers stay apart even when the depositors match
+  (2 vs 12). *(code: batch_paper_keys)* *Example:* the uncited MOR maps 9ODM/9ODN are lines under 9ODE.
+- A structure with **no UniProt mapping** in a paper whose other structures form one study is a line
+  of that study when its title names the same protein (17 vs 6 per structure); give it its own entry
+  only when the title names another organism or a designed variant. *(code: join_unmapped)*
+  *Example:* "pentameric Nanchung" 9NVS (no UniProt mapping) is a line under 9NVN.
 
 **2.6 Related lines are only for the same paper.** 99% of related lines come from the same publication
 as their entry. A new paper on a listed protein makes a daughter of that protein's parent, never a
@@ -158,7 +203,8 @@ in Photosystems 50 vs 7). *(code)* *Example:* PSI-LHCI 9LUU.
 
 **2.10 Several parents of the same protein: keep the one with the most structures** (69 of 93). The
 subfamily follows the parent chosen. Name the runner-up when it is close. Some choices are not
-learnable (SERT 9PNS under 6DZW rather than 5I6X).
+learnable (SERT 9PNS under 6DZW rather than 5I6X). If the PDB's UniProt species disagrees with the
+paper's construct (the title or abstract says human), follow the paper for species and parent, and say so.
 
 **2.11 New mammalian solute carriers: SLC superfamily first (tie-break, about two in three).** When a
 new mammalian secondary transporter's family also has a family-level subgroup (MFS, APC, NSS, CaCA,
@@ -175,6 +221,17 @@ Proteins" for a eukaryote, else "Monomeric/Dimeric". *(code)*
 *Why:* listed entries with KW-1134: β-barrel group 278 of 288; with KW-0626 (Porin): 110 of 114,
 "Porins and Relatives" the plurality (57 of 84 outside mitochondria). *Example:* Chlamydia MOMP 9OQ7.
 
+**2.13 A paper never gets two entries under the same parent** (1,396 of 1,401 papers since 2020). If
+two proteins of one paper both map to one existing parent (a paralog filed there earlier, e.g. Cx50
+under a Cx46 parent), make ONE daughter with one head (2.1) and put the other protein's structures
+under it as related lines. *(code: merge_same_parent)* *Example:* the sheep connexin-46/-50 study is one
+daughter of 6MHQ (headed by 9Z9B), not two.
+
+**2.14 "Novel Membrane Proteins" is for proteins of unknown function** (15 parents since 2020, none
+named as an enzyme). A protein with a known reaction goes to its enzyme subfamily (TMEM164, a lipid
+acyltransferase, 9LW1). For a complex that shares only one auxiliary subunit with a listed complex
+of another function, check the catalytic subunits' family before inheriting its subfamily.
+
 ---
 
 ## 3. Entry names
@@ -186,12 +243,22 @@ uses it, and never leave a bare acronym ("NCC with bound ..." is wrong). *Why:* 
 title, mpstruc's name has it 201 of 209 times; without, 111 of 684. When title and PDB entity name
 disagree, mpstruc's name is closer to the title 298 vs 172. *Example:* 9YGZ "Green cone opsin (GCO)",
 not "OPN1MW Medium-wave-sensitive opsin 1".
+Never write "GENE Official-UniProt-name", and never copy a **systematic** entity name ("... subfamily
+K member 6", "Probable ...", "Putative ...", "Transmembrane protein 164", "... domain-containing
+protein"): mpstruc rewrote such names 71 of 72 times. Use the title's short name (TWIK-2, V1aR,
+TMEM164, GPR75) with a class noun, and the gene as an alias in brackets. *(code)*
+*Example:* 9E94 is "Two-Pore Domain Potassium Channel K<sub>2P</sub>6.1 (TWIK-2; KCNK6)", not "KCNK6
+Potassium channel subfamily K member 6"; 9XB1 "Vasopressin receptor 1a (V1aR)".
 
 **3.2 Never name a complex by listing its chains** when the title names the complex
 ("PstSCAB phosphate transporter", not "PstA / PstC").
 
-**3.3 For a daughter, start with the parent's protein name exactly as mpstruc writes it**, then this
-structure's conditions (86% of daughters since 2020). For a new parent in a covered subfamily, copy the
+**3.3 For a daughter, start with the parent's protein name exactly as mpstruc writes it** (its protein
+base, without the parent's own conditions), then this structure's conditions (86% of daughters since
+2020; 2024-25: 291 of 384 start with the parent's base). For a new parent copy the title's protein
+phrase in the title's order. Add no state, class noun or alias that neither the title nor mpstruc's
+sibling names give ("ligand-free state (opsin)", "homomeric channel"), and no species or tissue word
+inside the name ("pig RyR1", "Cerebellar ..."). For a new parent in a covered subfamily, copy the
 subfamily's naming pattern ("AQP3 aquaporin water channel", "Photosystem I-LHCI dimer supercomplex").
 A name is never condition-only.
 
@@ -200,6 +267,13 @@ ligand (under the title's code), partner, domain or construct, state (any "<adje
 kept), setting, and descriptive phrases ("spermine-blocked", "<X>-activated": kept 17, rewritten as
 "with bound X" 0; nanodisc singular/plural as the title: 147 of 197). Change only markup, method words
 and the connective "with bound". *Example:* 9PR5 "Kir7.1 ..., extended state".
+- Keep the title's **state noun**: "<adj> conformation" stays "conformation" (240 vs 19 "state" since
+  2018), "<adj> form" stays "form" (98 vs 1). *(code)* *Example:* 9OL4 "... open conformation".
+- Keep **"class N"** (11 of 11 names; 94 of 102 lines). *(code)*
+- Copy a **membrane-mimetic phrase** as written, qualifier and number included, after "in"
+  ("in MSP2N2 lipid nanodisc"; qualifier kept 53 of 75, number 55 of 75). *(code)* *Example:* 9SMK.
+- A title compound "Protein-Partner" or "Protein/Partner" means "in complex with Partner" (partner
+  named 27 of 29), never "with bound Partner".
 
 **3.5 Leave out what the title does not support:** stabilising helpers in any spelling (BRIL and other
 fusions, anti-BRIL Fab, anti-Fab nanobody, scFv16, Nb35/Nanobody35, megabodies), a peptide partner the
@@ -213,11 +287,17 @@ a bare "apo"; 2023+: 42 vs 20 and 24 vs 5). *(code)* *Example:* 23PH "ABCB7 ...,
 
 **3.7 Markup always:** G<sub>q</sub>/G<sub>i</sub>/G<sub>s</sub>/G<sub>o</sub>, A<sub>2A</sub>,
 CB<sub>1</sub>, β<sub>2</sub>/α<sub>2A</sub> adrenergic, AMY<sub>1</sub>R, Ca<sup>2+</sup>,
-Na<sup>+</sup>, F<sub>1</sub>F<sub>o</sub>, ba<sub>3</sub>. mpstruc is 95-100% consistent on these
+Na<sup>+</sup>, F<sub>1</sub>F<sub>o</sub>, ba<sub>3</sub>, K<sub>2P</sub>n.m (10 vs 2; "K<sub>2P</sub>6.1"). mpstruc is 95-100% consistent on these
 (G-α subtypes 393 of 406, Greek+digit before "adrenergic" 46 of 46, ions 504 of 504). Leave "β2 subunit"
 plain (53 of 60) and do not add markup to Q10 or Vo by rule.
 
 ---
+**3.8 A nucleotide state given as an adjective is copied as the adjective:** "GTP-bound", "GDP-bound",
+"GTP-unbound", "nucleotide free", never turned into "with bound GTP" (G-nucleotides since 2015: "X-bound"
+7, "with bound GTP/GDP" 0; "nucleotide-free" titles keep it 11 of 14). "with bound X" stays the default
+for drugs and substrates; for ATP/ADP the two forms are close (49 vs 38), so follow the title. *(code)*
+*Example:* 9ODE "μ-opioid receptor-G<sub>i</sub> complex with bound lofentanil, nucleotide free".
+
 
 ## 4. Related lines
 
@@ -227,10 +307,23 @@ differs from the entry's. *Why:* a shared nanodisc is repeated in 37 of 164 line
 a G protein in the name, 271 lines name none, 29 repeat it, 61 name a different one. *(code)*
 **But keep** pH, open/closed state and detergent words when the title gives them: mpstruc repeats them
 (pH 15 of 24, open/closed 37 of 40, detergent 56 of 72).
+Never repeat the entry's own protein name, its oligomer or construct word when the head shares it
+(pentameric, homomeric, TMD), a partner or tool antibody the head also has, sample words (native,
+bovine) or a setting every structure of the study shares (a related title holding the entry name's
+first word omits it 773 times vs 59; a token the head's title shares appears in 13.5% of lines, one
+only the related title has in 56%). Check: delete each word of your line that is also in the entry
+name; what remains is the line. Whether to repeat a ligand the head also has is a coin flip (71 vs 116
+omitted, close per study type), so follow the title. *(code)* *Example:* under rhodopsin 9NNZ, 9NYX is
+"dark state" and 9NOZ "photoactivated", not "native bovine rhodopsin, Mb7, dark state".
 
 **4.2 Copy the ligand as the title writes it** (OAA, 2-OG, Glu, α-KG, AZ-GS, itaconic acid): no
 "Full name (ABBR)", never a chemical-dictionary or IUPAC name, and common chemical words in lower case
 ("succinic acid", never "succinic Acid"). In "<X> bound <protein>" titles, X is the ligand.
+The title's spelling wins even when it differs slightly from the PDB name (variant spelling, a typo, a
+code without its "-b" suffix: title spelling 21 vs PDB name 2), the code goes alone ("RGLS4326", not
+"anti-miR 17 oligonucleotide RGLS4326"), and a word from an all-caps title is written in normal case
+("bixafen", 6 of 6). Write "vanadate" for the title's VO4 (14 vs 2; PO4 does not follow: PO<sub>4</sub>
+3 of 3). *(code)* *Example:* 9L0S "with bound vanadate"; 9VVO "with bound YK01" (PDB: YK01-b).
 *Why:* title codes kept bare in 404 of 526 lines; systematic-looking names in 16 of 978 lines whose
 ligand has one; Title-case acid names written all lower case 6 of 6. *(code)* *Example:* 9MCS
 "with bound OAA"; 9M1S "with bound itaconic acid" (PDB name 2-methylidenebutanedioic acid).
@@ -239,13 +332,20 @@ ligand has one; Title-case acid names written all lower case 6 of 6. *(code)* *E
 inward-open state", 85%), the title's order for nanobodies/Fabs ("E6 nanobody", 33 of 35), glued state
 labels spaced ("state1" -> "state 1", 79%; not compound codes like "Compound50"). Keep the title's
 preposition ("under pmf condition"). For a G-protein partner write "- G<sub>i</sub> complex", not
-"in complex with Gi1 hetero trimer" (195 vs 1 since 2020).
+"in complex with Gi1 hetero trimer" (195 vs 1 since 2020). Join two ligands with "and", three as
+"X, Y and Z", even when the title uses commas (after "with bound": "A and B" 107 vs "A, B" 8). Write
+temperatures as "37ºC", never "degrees Celsius" (16 vs 0).
 
 **4.4 Never copy depositor strings, codes, species names or a lone letter/number.** "NADH-active-DDM" is
 "with bound DDM"; a construct code becomes words ("(del2-25)" -> "N-terminal (2-25) truncated", "(FL)"
 -> "full length"; mpstruc: Δ 53, truncated 17, full length 71, "del" codes 0); an antibody is
 "in complex with <clone> Fab", never "Mus musculus MAB-18B Fab" (organism names in 0 of 3,860 lines).
-*(code)*
+Never use a database description ("Mix of ... gamma subunits", "Uncharacterized protein") or a
+slash-joined depositor code ("MOR/Gi/Lofentanil") as line text: use the title's own phrase for
+partners ("3 TARPs and 1 CNIH"). A line is a phrase in sentence case (a word capitalised only because
+the title is in Title Case or ALL CAPS is lower case: 57 of 64), never a single bare word other than an
+oligomer or "X-bound" word (64 of 4,060 one-word lines): keep the title's connective ("with bound EGTA",
+"in MSP2N2 lipid nanodisc"). *(code)*
 
 **4.5 Identical titles do not mean nothing differs.** When the two structures carry different
 compounds, name the related structure's ligand (the paper's code; the PDB compound ID as a flagged last
@@ -274,10 +374,13 @@ protein. A genus-only PDB host "Spodoptera" is S. frugiperda (6 of 7). *(code)*
 
 **5.3 Method:** "x-ray structure" (57 vs 3 "X-ray diffraction structure" since 2023), "cryo-EM structure".
 
-**5.4 Species is the target protein's organism**, never a fusion tag's (BRIL/b562, T4 lysozyme, GFP,
-LgBiT) or "synthetic construct". *Why:* matching a chimera's name parts with its source organisms and
-skipping tags fixes 48 mpstruc entries and breaks none. *(code)* *Example:* MasR 25IK is Homo sapiens,
-although its first source organism (the BRIL part) is E. coli.
+**5.4 Species is the target protein's organism**, never a fusion carrier's (BRIL/b562, T4 lysozyme, GFP,
+LgBiT, and any soluble enzyme or fluorescent protein fused into the membrane protein: a xylanase,
+sialidase, endoglucanase) or "synthetic construct". Take species and host from the structure's own PDB
+entry, never from the master you file it under (the PDB is right 95% of the time when they differ). *Why:* matching a chimera's name parts with its source organisms and
+skipping tags fixes 48 mpstruc entries and breaks none. *(code)* Carriers recognised from UniProt (a soluble protein fused to a TM one) fix 15 more and break 0 of 334
+multi-organism entities. *Example:* MasR 25IK is Homo sapiens, although its first source organism (the
+BRIL part) is E. coli; GPR139 9M42 is Homo sapiens, not the xylanase's Niallia circulans.
 
 ---
 
@@ -302,5 +405,22 @@ although its first source organism (the BRIL part) is E. coli.
 - "Orphan GPRnn class A receptor" naming (16 of 44 GPR parents); "serial synchrotron x-ray structure" /
   "XFEL structure" method lines (about 10 of 39).
 - PstSCAB under MFS, ba3 under caa3: single mpstruc choices, not subfamily rules.
+- Shared-subunit splits against 2.5: the TRPC5 homomer beside the TRPC1/TRPC5 heteromer (about 1 in 30
+  such cases) and GluA2/4 vs GluA1/4 (overlapping sets: one study 207 vs 39). The SK2+SK4 paralogs
+  kept in one study against 2.4 (paralogs together 1 in 5). Do not re-split or re-group for these.
+- SPFH oligomers without a TM (Erlin1/2 listed in r3, HflK/C unlisted in r1) and archaellum or pilus
+  filaments (PDB archaellum filaments 1 of 10 listed, "flagellar filament" titles 0 of 46): include
+  only below the threshold, i.e. exclude with the reason stated (1.11).
+- Head of a new study by "control/DMSO", wild type, composite map or "gated state": none beats the
+  lowest ID over 1,459 studies (2.1, 2.2 stand; about 29% of heads stay unpredictable).
+- Paper-only details: mutations named only in the PDB entity record (1 of 10), miniG<sub>x</sub> when
+  the title says G<sub>x</sub> (4 of 36), adding "state" after a bare title state word (18 add vs 55
+  keep), "full length" in names (24 vs 24), naming a megabody (4 of 10), tissue words (17 of 31),
+  bare chelators (7 vs 9).
+- Host minority conventions: host from a recombinant partner of a native protein (6 vs 7), blank host
+  for human-in-human (14 vs 346 written), host written for yeast-in-yeast (10 vs 93 blank).
+- mpstruc ID typos: a line whose PDB entry is unrelated to its study (9ZRT, a Shigella IpaD-Fab entry,
+  listed as "KCa3.1_II, with bound SKA31"; the same paper's 9ZPT has that title; 7W14, a Coxsackievirus
+  entry under FtsH-HflKC) is a data error: report it, do not learn from it.
 - mpstruc typos and study-private notation ("Cagrilitide", "Sphingosine-2-phosphate", "G<sub>0</sub>",
   "MasR1", "aureobasidine", the NTSR1 study's "GDP8s, C1 state" shorthand).

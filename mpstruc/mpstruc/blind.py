@@ -820,10 +820,49 @@ def add_markup(decisions: list[dict]) -> None:
     from .markup import format_text
     for x in decisions:
         if isinstance(x.get("name"), str):
-            x["name"] = format_text(x["name"]) or x["name"]
+            x["name"] = ligand_and(format_text(x["name"]) or x["name"])
         for r in x.get("related") or []:
             if isinstance(r, dict) and isinstance(r.get("what"), str):
-                r["what"] = format_text(r["what"]) or r["what"]
+                r["what"] = ligand_and(format_text(r["what"]) or r["what"])
+
+
+_NOT_LIGAND_ITEM = re.compile(r"\b(?:state|form|conformation|mutant|pH|class|map|refinement|complex|dimer|monomer|"
+                              r"tetramer|in|at|from|ºC|°C)\b", re.I)
+
+
+def ligand_and(text: str) -> str:
+    """'with bound A, B' -> 'with bound A and B', 'with bound A, B, C' -> 'A, B and C'
+    (after 'with bound': 'A and B' 107 vs 'A, B' 8). Only plain compound items are joined;
+    a state or setting after the comma ('with bound A, open state') is left alone."""
+    m = re.search(r"(with bound )([^,;]+(?:, [^,;]+)+)$", text or "")
+    if not m or " and " in m[2]:
+        return text
+    items = m[2].split(", ")
+    if any(_NOT_LIGAND_ITEM.search(i) or len(i.split()) > 3 for i in items[1:]):
+        return text
+    return text[:m.start(2)] + ", ".join(items[:-1]) + " and " + items[-1]
+
+
+_BARE_OK = re.compile(r"^(?:monomer|dimer|trimer|tetramer|pentamer|hexamer|heptamer|octamer|[\w-]+-bound|apo)$", re.I)
+
+
+def line_lint(x: dict) -> list[str]:
+    """Related lines that break lessons 4.1/4.4: a line repeating the entry name's first word
+    (omitted 773 vs 59 when the related title has it), 'degrees Celsius' (mpstruc writes ºC,
+    16 vs 0), or a single bare word that is not an oligomer or '-bound' word (64 of 4,060 lines)."""
+    out = []
+    first = re.sub(r"<[^>]+>", "", str(x.get("name") or "")).split()[:1]
+    for r in x.get("related") or []:
+        what = re.sub(r"<[^>]+>", "", str((r or {}).get("what") or "")).strip() if isinstance(r, dict) else ""
+        if not what:
+            continue
+        if first and len(first[0]) >= 4 and re.search(rf"(?<![\w-]){re.escape(first[0])}(?![\w-])", what, re.I):
+            out.append(f"line for {r.get('pdb')} repeats the entry's protein word '{first[0]}'")
+        if re.search(r"degrees? celsius", what, re.I):
+            out.append(f"line for {r.get('pdb')} writes 'degrees Celsius' (mpstruc: ºC)")
+        if len(what.split()) == 1 and not _BARE_OK.match(what):
+            out.append(f"line for {r.get('pdb')} is a bare word '{what}'")
+    return out
 
 
 SECTION2_ONLY = re.compile(r"^(?:(?!\b1\.\d).)*\b2\.\d+", re.S)
@@ -844,6 +883,7 @@ def lint_decisions(decisions: list[dict]) -> list[dict]:
         reason = str(x.get("reason") or "")
         if SECTION2_ONLY.search(reason) and not re.search(r"\b1\.\d", reason):
             why.append("inclusion reason cites only placement lessons (2.x)")
+        why += line_lint(x)
         if why:
             out.append({"pdb": x.get("pdb"), "why": why})
     return out
@@ -1277,6 +1317,9 @@ def run_automation(split: str, do_score: bool = True) -> Path:
     awaiting = {p: c["awaiting"] for p, c in wc.items()}
     # The weekly run: structures at the membrane floor or above are placed, and a paper's
     # structures with exactly the proteins of a kept one come along (siblings.keep).
+    # The same cut-off the weekly run shows by default (model.json, chosen in backtest).
+    include_at = float(settings.get("threshold") or INCLUDE_AT)
+    parts = automation.study_part_rescue(mem, list(wc.values()), include_at)
     keep = {p for p, v in mem.items() if v["p"] >= automation.MEMBRANE_FLOOR}
     by_paper: dict[str, list[str]] = defaultdict(list)
     for p in ids:
@@ -1284,7 +1327,7 @@ def run_automation(split: str, do_score: bool = True) -> Path:
     rest = {p: {"with": sorted(set(by_paper[truth[p]["paper"]]) - {p})} for p in ids if p not in keep}
     cores = automation._cores(ids)
     keep |= set(siblings.keep(rest, {p: v["p"] for p, v in mem.items()}, 1.01, cores, keep))
-    props, stats = automation.propose(kb, ids, conf, model, keep=keep)
+    props, stats = automation.propose(kb, ids, conf, model, keep=keep, parts=parts)
     for p in props:
         p["membrane"] = (mem.get(p["pdb"]) or {}).get("p", 0.0)
     ruled = automation.strand_rules(kb)
@@ -1296,8 +1339,6 @@ def run_automation(split: str, do_score: bool = True) -> Path:
             print(f"automation: curators' rules not applied ({err})")
     props.sort(key=lambda p: p["pdb"])
     automation.add_listings(props, dbx, summaries=S)
-    # The same cut-off the weekly run shows by default (model.json, chosen in backtest).
-    include_at = float(settings.get("threshold") or INCLUDE_AT)
     decisions = automation_decisions(props, ids, mem, awaiting, kb.sg_group, include_at)
     label = os.environ.get("MPSTRUC_BLIND_LABEL") or f"auto-{_sha()}"
     path = d / f"{label}.json"

@@ -215,8 +215,14 @@ def test_siblings_never_share_a_line_when_their_titles_differ():
 
 
 def test_state_words_numbered_conformations_and_time_points():
+    # The title's noun is kept: 'conformation' stays 'conformation' (240 vs 19), 'form' stays 'form'.
     assert title_facets("hOCT1 in inward facing partially open 2 conformation")["state"] == \
-        ["inward facing partially open state 2"]
+        ["inward facing partially open conformation 2"]
+    assert title_facets("Transporter Y in the inward-open form")["state"] == ["inward-open form"]
+    assert title_facets("Channel Z in Closed Conformation")["state"] == ["closed conformation"]
+    # A nucleotide state given as an adjective is copied as written, never 'with bound GTP'.
+    assert title_facets("Receptor-Gi Complex, Nucleotide Free")["state"] == ["nucleotide free"]
+    assert title_facets("Receptor-Gi complex, GTP-Bound, G-ACT-2")["state"] == ["GTP-bound"]
     assert title_facets("Primed-state naloxone-mu opioid receptor-Gi complex")["state"] == ["primed state"]
     for word in ("latent", "unlatched", "engaged", "inactivated"):
         assert title_facets(f"Receptor X in the {word} state")["state"] == [f"{word} state"]
@@ -234,7 +240,7 @@ def test_title_word_fallback_drops_measurements_and_filler():
     assert _distinct_title(t, 0, "") == "dark-stable 0F S1, conventional"
     assert _distinct_title(t, 1, "") == "one-flash 1F S2, anomalous"
     assert _distinct_title(["Flagellar motor in situ, inner ring", "Flagellar motor in situ, outer ring"], 0, "") == "inner"
-    assert _distinct_title(["KCNQ2/3 with 2:2 stoichiometry", "KCNQ2/3 with 3:1 stoichiometry"], 0, "") == "2:2"
+    assert _distinct_title(["KCNQ2/3 with 2:2 stoichiometry", "KCNQ2/3 with 3:1 stoichiometry"], 0, "") == "with 2:2"
     assert _distinct_title(["ABCB4 in presence of elacridar", "ABCB4 in presence of zosuquidar"], 0, "") == "elacridar"
     assert _distinct_title(["BR light dataset at 2493 GW/cm2", "BR light dataset at 342 GW/cm2"], 0, "") == "2493 GW/cm2"
 
@@ -340,7 +346,7 @@ def test_g_protein_subtype_spelling_is_not_a_difference():
                    "Guanine nucleotide-binding protein G(i) subunit alpha-1"))
            for p, s in (("9PXW", "Latent"), ("9PXX", "Unlatched"), ("9PXY", "Primed"))]
     d = differences([("9PXV", lead)] + rel, {"P35372"})
-    assert d == {"9PXV": "nucleotide-free state", "9PXW": "latent state", "9PXX": "unlatched state",
+    assert d == {"9PXV": "nucleotide-free", "9PXW": "latent state", "9PXX": "unlatched state",
                  "9PXY": "primed state"}
 
 
@@ -406,7 +412,8 @@ def test_bril_and_its_antibodies_are_never_partners():
               [ligand("A1D2X", "GLPG1205")])
     f = facets(e, {"Q9NQS5"})
     assert f["cplx"] == [] and f["ab"] == [] and f["g"] == []
-    assert build(e, {"Q9NQS5"})["name"] == "GPR84 G-protein coupled receptor 84 with bound GLPG1205"
+    # A systematic entity name is rewritten from the title's short name (SYSTEMATIC).
+    assert build(e, {"Q9NQS5"})["name"] == "GPR84 receptor with bound GLPG1205"
     # BRIL fused into the protein's own chain is dropped from its name.
     assert _clean_name("Adenosine receptor A2a/Soluble cytochrome b562/Adenosine receptor A2a chimera") == \
         "Adenosine receptor A2a"
@@ -427,7 +434,7 @@ def test_bril_and_its_antibodies_are_never_partners():
 def test_g_protein_coupled_receptor_is_not_a_g_protein():
     rec = entity("G-protein coupled receptor 3", ["P46089"], gene="GPR3")
     e = entry("9XXX", "Orphan G protein-coupled receptor GPR3 in the apo state", [rec])
-    assert build(e, {"P46089"})["name"] == "GPR3 G-protein coupled receptor 3, apo state"  # the title's noun
+    assert build(e, {"P46089"})["name"] == "GPR3 receptor, apo state"  # the title's short name and noun
     partner = entity("G-protein coupled receptor 55", [], 400)  # a non-core GPCR chain
     e = entry("9XXY", "GPR55 with partner", [rec, partner])
     assert facets(e, {"P46089"})["g"] == []
@@ -596,7 +603,7 @@ def test_host_is_blank_for_expression_in_the_source_organism():
 def test_title_fallback_splits_glued_states_and_keeps_prepositions():
     t = ["Widget pump in liposomes, state1", "Widget pump in liposomes, state2",
          "Widget pump under ion gradient condition, State3A"]
-    assert _distinct_title(t, 1, "") == "liposomes, state 2"
+    assert _distinct_title(t, 1, "") == "in liposomes, state 2"  # a setting keeps its connective
     assert _distinct_title(t, 2, "") == "under ion gradient condition, state 3A"
     # A lone letter or number, or data-collection words only, is no line.
     assert _distinct_title(["widget C complex with 3", "widget D complex with 4"], 0, "") is None

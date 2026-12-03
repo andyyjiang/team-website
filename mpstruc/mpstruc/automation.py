@@ -315,7 +315,8 @@ class Proposal:
     batch_lead: str | None = None
 
 
-def classify(kb: KB, pdb: str, s: dict, batch_leads: dict[str, str], conf: dict[str, float]) -> Proposal:
+def classify(kb: KB, pdb: str, s: dict, batch_leads: dict[str, str], conf: dict[str, float],
+             pkeys: set[str] | None = None) -> Proposal:
     ev: list[str] = []
     core = s["core"]
     sgs = subgroup_scores(kb, s)
@@ -341,7 +342,7 @@ def classify(kb: KB, pdb: str, s: dict, batch_leads: dict[str, str], conf: dict[
     # 1b. Same paper and a shared protein with other new structures this week:
     #     related to the lowest ID among them (the batch lead).
     mine = protein_ids(s)
-    for c in paper_keys(s):
+    for c in sorted(pkeys if pkeys is not None else paper_keys(s)):
         members = study_component(batch_leads.get(c, []), pdb, mine)  # (in lead order, see batch_leads)
         lead = members[0] if len(members) > 1 else None
         if lead and lead != pdb:
@@ -350,7 +351,7 @@ def classify(kb: KB, pdb: str, s: dict, batch_leads: dict[str, str], conf: dict[
                             "same-paper-batch", ev, batch_lead=lead)
 
     # 2. Same protein(s) as an earlier entry: daughter of that entry's parent.
-    prior = [k for u in core for k in kb.by_uniprot.get(u, [])]
+    prior = [k for u in sorted(core) for k in kb.by_uniprot.get(u, [])]
     exact = [k for k in prior if k.s and k.s["core"] == core]
     if exact:
         # The parent that already holds the most structures of this protein (then the earliest).
@@ -595,7 +596,40 @@ def study_component(entries: list[tuple[str, set]], pdb: str, mine: set) -> list
     return [p for p, _ in ents if p in reach]
 
 
-def batch_leads(cands: dict[str, dict]) -> dict[str, list[tuple[str, set]]]:
+BATCH_DAYS = 7  # an uncited structure joins a cited same-author study released this close
+
+
+def _days_apart(a: str | None, b: str | None) -> int | None:
+    import datetime as dt
+    try:
+        return abs((dt.date.fromisoformat(a[:10]) - dt.date.fromisoformat(b[:10])).days)
+    except (TypeError, ValueError):
+        return None
+
+
+def batch_paper_keys(cands: dict[str, dict]) -> dict[str, set[str]]:
+    """{pdb: its paper keys} for a batch. A structure the PDB links no paper to yet takes
+    the citation of the cited structures with the same first and last depositor, a shared
+    protein and a release within BATCH_DAYS: such a pair is in one mpstruc study 7,254 vs
+    58 times (99%). Two different citations are never merged (same study 2 vs 12)."""
+    out = {}
+    for p, s in cands.items():
+        if s.get("citation"):
+            out[p] = set(s["citation"])
+            continue
+        ak, mine = s.get("authors_key"), protein_ids(s)
+        keys = set()
+        if ak:
+            for q, t in cands.items():
+                if q != p and t.get("citation") and t.get("authors_key") == ak and protein_ids(t) & mine:
+                    d = _days_apart(s.get("released"), t.get("released"))
+                    if d is not None and d <= BATCH_DAYS:
+                        keys |= set(t["citation"])
+        out[p] = keys or ({ak} if ak else set())
+    return out
+
+
+def batch_leads(cands: dict[str, dict], keys: dict[str, set[str]] | None = None) -> dict[str, list[tuple[str, set]]]:
     """New structures grouped by paper: {citation: [(pdb, proteins), ...]}, in lead order.
 
     A paper's structures that share a protein (protein_ids) are listed under the
@@ -610,7 +644,7 @@ def batch_leads(cands: dict[str, dict]) -> dict[str, list[tuple[str, set]]]:
     for pdb in sorted(cands, key=lambda p: (template_rules.lead_rank(cands[p].get("title")),
                                             lead_key(p, cands[p]))):
         s = cands[pdb]
-        for c in paper_keys(s):
+        for c in (keys[pdb] if keys is not None and pdb in keys else paper_keys(s)):
             by_cit[c].append((pdb, protein_ids(s)))
     return {c: v for c, v in by_cit.items() if len(v) > 1}
 
@@ -626,8 +660,77 @@ def _reasons(sig: dict[str, float], model: dict | None, n: int = 4) -> list[list
     return [[label(k), round(w, 2)] for k, w in contrib[:n]]
 
 
+# Words that do not tie two titles to one protein (join_unmapped).
+_GENERIC_TITLE = {"cryo", "cryoem", "crystal", "structure", "structures", "complex", "state", "bound",
+                  "with", "from", "human", "mouse", "protein", "receptor", "channel", "transporter", "nanodisc",
+                  "nanodiscs", "detergent", "map", "local", "refinement", "apo", "open", "closed", "inactive",
+                  "active", "conformation", "form", "full", "length", "wild", "type", "mutant", "focused", "complexed", "structural"}
+
+
+def _specific_words(title: str | None) -> set[str]:
+    import re
+    return {w for w in re.findall(r"[a-z][a-z0-9]{3,}", (title or "").lower()) if w not in _GENERIC_TITLE}
+
+
+def join_unmapped(pdb: str, s: dict, p: Proposal, leads: dict, pkeys: set[str], cands: dict[str, dict],
+                  conf: dict[str, float]) -> Proposal:
+    """A structure with no UniProt mapping (protein_ids empty) in a paper whose other new
+    structures form one study is a related line of that study's head when its title shares
+    a specific word with the head's (no-UniProt paper-mates of a single-study paper are in
+    that study 17 vs 6 per structure; the rest are other organisms or designed variants,
+    whose titles name them). Otherwise the proposal stands."""
+    for c in sorted(pkeys):
+        ents = [(q, pr) for q, pr in leads.get(c, []) if q != pdb and pr]
+        if not ents:
+            continue
+        comp = study_component(ents, ents[0][0], ents[0][1])
+        if len(comp) != len(ents):  # the paper has two or more studies: which one is unclear
+            continue
+        lead = comp[0]
+        shared = _specific_words(s.get("title")) & _specific_words((cands.get(lead) or {}).get("title"))
+        if shared:
+            return Proposal(pdb, "related", None, p.alternatives, lead, None,
+                            min(conf.get("related-batch", 0.85), 0.7), "same-paper-batch",
+                            [f"No UniProt mapping; same primary citation as {lead}, whose study is the paper's only "
+                             f"one, and its title shares '{sorted(shared)[0]}'"], batch_lead=lead)
+    return p
+
+
+def merge_same_parent(props: list[dict], pkeys: dict[str, set[str]], cands: dict[str, dict]) -> None:
+    """A paper never gets two entries under the same parent (1,396 of 1,401 papers since
+    2020): when two of a paper's new studies are daughters of one parent (a paralog filed
+    there earlier, or a paper-mate not linked by protein), the first in lead order stays
+    the daughter and the others, with what hangs under them, become its related lines."""
+    by = {p["pdb"]: p for p in props}
+    groups: dict[tuple, list[dict]] = defaultdict(list)
+    for p in props:
+        if p["placement"] == "daughter" and p.get("ownerKey"):
+            for c in pkeys.get(p["pdb"]) or ():
+                groups[(c, p["ownerKey"])].append(p)
+    done = set()
+    for _, ms in sorted(groups.items()):
+        ms = [m for m in ms if m["pdb"] not in done and m["placement"] == "daughter"]
+        if len(ms) < 2:
+            continue
+        ms.sort(key=lambda m: (template_rules.lead_rank(m.get("title")), lead_key(m["pdb"], cands.get(m["pdb"]))))
+        keep = ms[0]
+        for m in ms[1:]:
+            old = m["pdb"]
+            m.update({"placement": "related", "ownerPdb": keep["pdb"], "ownerKey": None, "rule": "same-paper-batch",
+                      "subgroup": keep.get("subgroup"), "subgroupName": keep.get("subgroupName"),
+                      "group": keep.get("group"),
+                      "evidence": [f"Same paper as {keep['pdb']}, a daughter of the same parent: one entry per paper "
+                                   "under a parent"] + list(m.get("evidence") or [])})
+            for q in props:
+                if q.get("ownerPdb") == old and q["placement"] == "related":
+                    q["ownerPdb"] = keep["pdb"]
+            done.add(old)
+        done.add(keep["pdb"])
+
+
 def propose(kb: KB, ids: list[str], conf: dict[str, float], model: dict | None = None,
-            release_time: bool = False, keep: set[str] | None = None) -> tuple[list[dict], dict]:
+            release_time: bool = False, keep: set[str] | None = None,
+            parts: dict[str, str] | None = None) -> tuple[list[dict], dict]:
     """Proposals for the given releases. release_time=True shows each structure
     as it looked in its release week (see as_at_release), for the backtest.
     keep: place exactly these structures (e.g. those likely to be membrane
@@ -675,12 +778,15 @@ def propose(kb: KB, ids: list[str], conf: dict[str, float], model: dict | None =
         sig = signals(kb, s, batch_papers)
         if (pdb in keep) if keep is not None else in_pool(sig):
             cands[pdb], sigs[pdb], scores[pdb] = s, sig, score(sig, model)
-    leads = batch_leads(cands)
+    pkeys = batch_paper_keys(cands)
+    leads = batch_leads(cands, pkeys)
     out = []
     for pdb, s in sorted(cands.items()):
-        p = classify(kb, pdb, s, leads, conf)
+        p = classify(kb, pdb, s, leads, conf, pkeys.get(pdb))
+        if p.rule == "no-evidence" and not protein_ids(s):
+            p = join_unmapped(pdb, s, p, leads, pkeys.get(pdb) or set(), cands, conf)
         if p.batch_lead and p.batch_lead in cands and p.batch_lead != pdb:
-            lead = classify(kb, p.batch_lead, cands[p.batch_lead], {}, conf)
+            lead = classify(kb, p.batch_lead, cands[p.batch_lead], {}, conf, pkeys.get(p.batch_lead))
             p.subgroup = lead.subgroup
         out.append({
             "pdb": pdb, "title": s["title"], "method": s["method"], "res": s["res"], "released": s["released"],
@@ -694,6 +800,9 @@ def propose(kb: KB, ids: list[str], conf: dict[str, float], model: dict | None =
             "confidence": round(p.confidence, 2), "rule": p.rule, "evidence": p.evidence,
             "alternatives": p.alternatives,
         })
+    merge_same_parent(out, pkeys, cands)
+    if parts:
+        attach_study_parts(out, parts)
     calibrate_heads(out)
     stats["candidates"] = len(out)
     return out, dict(stats)
@@ -718,7 +827,7 @@ def calibrate_heads(props: list[dict]) -> None:
     by = {p["pdb"]: p for p in props}
     studies: dict[str, list[dict]] = defaultdict(list)
     for p in props:
-        if p.get("rule") == "same-paper-batch" and p.get("ownerPdb") in by:
+        if p.get("rule") in ("same-paper-batch", "study-part") and p.get("ownerPdb") in by:
             studies[p["ownerPdb"]].append(p)
     for head, rest in studies.items():
         lead = by[head]
@@ -1624,6 +1733,103 @@ def _cores(ids: list[str]) -> dict[str, set]:
         if s:
             out[p] = set(s["core"])
     return out
+
+
+STUDY_PART_CONFIDENCE = 0.6  # never above the TM-resolved mate's own likelihood
+
+
+def study_part_rescue(mem: dict[str, dict], cands: list[dict], threshold: float,
+                      classes: dict[str, str] | None = None,
+                      proteins: dict[str, set] | None = None) -> dict[str, str]:
+    """Maps of a published study whose TM part is not modelled, listed with the study
+    (lesson 1.3b): {pdb: TM-resolved mate} for the structures lifted, and mem updated.
+
+    A structure under `threshold` whose paper (DOI/PMID, published: not 'awaiting') has a
+    structure at or above it with a resolved TM part (membrane.construct_class RESOLVED)
+    is lifted to min(that mate's likelihood, STUDY_PART_CONFIDENCE) when
+      * it is UNMODELLED (the TM protein was in the sample, its TM not modelled: a local
+        or focused refinement, the F1/stalk map of an intact ATP synthase), or
+      * it is NO_TM_PROTEIN and every protein in it is in the mate (a G-protein-only map,
+        the F1 head of a map that also has Fo).
+    A construct without its TM segments (NO_TM_IN_CONSTRUCT) never is (1.3a), nor a map
+    whose proteins are not all in a TM-resolved mate (a V1 sector beside a Vo map).
+    Counts (studies released 2023-2025 that mpstruc lists, with a listed TM-resolved
+    member): such maps listed 45 of 48; with the mate unlisted 0 of 17 (shared backlog).
+
+    cands: window_candidates() rows; classes / proteins stand in for construct_class and
+    the PDB's UniProt sets in the tests."""
+    from . import membrane
+    from .siblings import paper_key
+    by_paper: dict[str, list[str]] = defaultdict(list)
+    rows = {c["pdb"]: c for c in cands}
+    for c in cands:
+        # An entry with no paper linked yet, published through a study mate (lesson 1.2), is of the mate's paper.
+        via = rows.get(c.get("publishedVia") or "") or c
+        k = paper_key(c.get("doi"), c.get("pmid")) or paper_key(via.get("doi"), via.get("pmid"))
+        if k and not c.get("awaiting") and c["pdb"] in mem:
+            by_paper[k].append(c["pdb"])
+    todo = {k: v for k, v in by_paper.items()
+            if any(mem[p]["p"] >= threshold for p in v) and any(mem[p]["p"] < threshold for p in v)}
+    if not todo:
+        return {}
+    ids = sorted({p for v in todo.values() for p in v})
+    if classes is None:
+        classes = membrane.construct_class(ids)
+    if proteins is None:
+        ch = rcsb.entry_chains(ids)
+        proteins = {p: {a for e in ch.get(p) or [] for a in (e.get("align") or {})} - FUSION_UNIPROT for p in ids}
+    out = {}
+    for v in todo.values():
+        mates = sorted((q for q in v if mem[q]["p"] >= threshold and classes.get(q) == "RESOLVED"),
+                       key=lambda q: (-mem[q]["p"], q))
+        for p in sorted(v):
+            if mem[p]["p"] >= threshold or p in out:
+                continue
+            mine, cls = proteins.get(p) or set(), classes.get(p)
+            if cls == "UNMODELLED":  # any protein in common first, else any TM-resolved mate (36 of 40)
+                mate = next((q for q in mates if mine & (proteins.get(q) or set())), mates[0] if mates else None)
+            elif cls == "NO_TM_PROTEIN" and mine:
+                mate = next((q for q in mates if mine <= (proteins.get(q) or set())), None)
+            else:
+                mate = None
+            if not mate:
+                continue
+            m = mem[p]
+            m["p"] = round(max(m["p"], min(mem[mate]["p"], STUDY_PART_CONFIDENCE)), 3)
+            m["studyPart"] = mate
+            what = "its membrane protein's TM part is in the sample but not modelled" if cls == "UNMODELLED" \
+                else "every protein in it is also in"
+            m["why"] = [f"map of the same published study as {mate} (TM part resolved); {what}"
+                        + (f" {mate}" if cls != "UNMODELLED" else "") + ": mpstruc lists such maps with the study"] \
+                + list(m.get("why") or [])
+            out[p] = mate
+    return out
+
+
+def attach_study_parts(props: list[dict], parts: dict[str, str]) -> None:
+    """A lifted study part (study_part_rescue) that no same-paper rule placed becomes a
+    related line of its TM-resolved mate's study head, in the mate's subfamily."""
+    by = {p["pdb"]: p for p in props}
+    for pdb, mate in sorted(parts.items()):
+        p, m = by.get(pdb), by.get(mate)
+        if not p or not m or p.get("rule") == "same-paper":
+            continue
+        if p.get("rule") == "same-paper-batch" and p.get("ownerPdb") not in parts:
+            continue  # already in the TM-resolved members' study
+        related = m["placement"] == "related"
+        head = m.get("ownerPdb") if related else m["pdb"]
+        if not head or head == pdb or head in parts:
+            continue
+        p.update({"placement": "related", "ownerPdb": head, "ownerKey": m.get("ownerKey") if related else None,
+                  "subgroup": m.get("subgroup"), "subgroupName": m.get("subgroupName"), "group": m.get("group"),
+                  "confidence": round(min(m.get("confidence") or 0.0, STUDY_PART_CONFIDENCE), 2),
+                  "rule": "study-part",
+                  "evidence": [f"Map of the same study as {mate} without a modelled TM part: a related line "
+                               f"under the study's head {head}"] + list(p.get("evidence") or [])})
+        for q in props:  # what hung under this map moves with it
+            if q is not p and q.get("ownerPdb") == pdb and q["placement"] == "related":
+                q.update({"ownerPdb": head, "ownerKey": p["ownerKey"], "subgroup": p["subgroup"],
+                          "subgroupName": p["subgroupName"], "group": p["group"]})
 
 
 def window_candidates(ids: list[str], fresh_cits: dict[str, dict | None] | None = None) -> list[dict]:
