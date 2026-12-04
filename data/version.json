@@ -1,7 +1,7 @@
 {
- "version": "1.14",
- "pr": 14,
- "title": "Awaiting papers: a journal name alone is not \"published\"",
- "mergedAt": "2026-11-19T22:52:38Z",
- "sha": "10a2788c34092c167d15f16b98d4411ad6e6f1fe"
+ "version": "1.22",
+ "pr": 22,
+ "title": "Editing step (Automation → Editing → Approved) and fix for edits not saving",
+ "mergedAt": "2026-12-04T05:57:47Z",
+ "sha": "ef151c33f52ade29b808ff1c444cd4dfbd36e020"
 }

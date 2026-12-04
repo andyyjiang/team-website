@@ -317,8 +317,10 @@ def judge(pdb: str, src: Sources) -> tuple[str, list[dict], float, str]:
     ev: list[dict] = []
     verdict, conf, by = None, 0.0, "none"
     c = src.curation.get(pdb) or {}
-    if c.get("status") == "approved":
-        ev.append({"source": "curators", "text": "Our curators approved it for mpstruc"})
+    if c.get("status") in ("approved", "editing"):
+        # "editing": confirmed as a membrane protein on the Automation tab, listing still being edited.
+        ev.append({"source": "curators", "text": "Our curators approved it for mpstruc" if c.get("status") == "approved"
+                   else "Our curators confirmed it as a membrane protein for mpstruc (its listing is being edited)"})
         verdict, conf, by = MEMBRANE, 3.0, "curators"
     elif c.get("status") == "rejected":
         reason = c.get("reason") or c.get("reasonCode") or "no reason given"
@@ -373,7 +375,7 @@ def decided_without_model(pdb: str, src: Sources) -> bool:
     facts that come with it (the official mpstruc listing and MemProtMD are checked against
     those facts, so they need a score)."""
     c = src.curation.get(pdb) or {}
-    return (c.get("status") == "approved" or (c.get("status") == "rejected" and c.get("reasonCode") == "not_membrane")
+    return (c.get("status") in ("approved", "editing") or (c.get("status") == "rejected" and c.get("reasonCode") == "not_membrane")
             or pdb in src.pdbtm or src.opm.get(pdb) == "transmembrane")
 
 

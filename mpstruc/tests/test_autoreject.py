@@ -457,3 +457,46 @@ def test_publish_commits_new_vercel_files_through_a_conflict_retry(repos):
     assert (check / "data" / "vercel_snapshot.json").read_text() == '{"entries": {}}'
     assert (check / "data" / "vercel_compare.json").read_text() == '{"weeks": []}'
     assert set(json.loads((check / "data" / "curation.json").read_text())["entries"]) == {"23JK", "35YU", "22XQ"}
+
+
+# ---- "editing": confirmed as a membrane protein, listing being edited (Decisions > Editing) ----
+
+def _editing(**kw):
+    e = {"status": "editing", "placement": "related", "subgroup": "G03-S084", "owner": "22XP",
+         "by": "andyyjiang", "byName": "andyyjiang", "at": "2026-12-03T10:00:00.000Z",
+         "title": "structure of a permease", "released": "2026-11-04", "mp": {"name": "permease"}}
+    e.update(kw)
+    return e
+
+
+def test_editing_is_decided_so_never_suggested_again():
+    cur = _raw({"5EDT": _editing(), "6APP": {"status": "approved", "placement": "parent"},
+                "7UNP": _curator_reject("Not published yet", "unpublished")})
+    assert decided_ids(cur) == {"5EDT", "6APP"}
+    assert autoreject.is_confirmed(cur["entries"]["5EDT"]) and autoreject.is_confirmed(cur["entries"]["6APP"])
+    assert not autoreject.is_confirmed(cur["entries"]["7UNP"]) and not autoreject.is_confirmed(None)
+    assert set(autoreject.CONFIRMED) <= set(autoreject.STATUSES)
+
+
+def test_editing_is_never_auto_rejected_or_tracked():
+    ents = {"5EDT": _editing(), "5EDU": _editing(placement="review", subgroup="", owner="")}
+    raw = _raw(copy.deepcopy(ents))
+    # Still waiting for its paper: a curator confirmed it, so the automation leaves it alone.
+    cands = [_cand(p, awaiting=TBP) for p in ents]
+    assert update_curation(raw, cands, _rec(list(ents)), AT) == {"rejected": [], "unrejected": []}
+    cands = [_cand(p, publishedOn="2026-11-12") for p in ents]
+    assert update_curation(raw, cands, _rec([], {p: {"on": "2026-11-12"} for p in ents}), AT) == {"rejected": [], "unrejected": []}
+    assert raw == _raw(ents)
+    rec, added = track_unpublished(_rec(), raw, "2026-12-04")
+    assert added == [] and rec["awaiting"] == {}
+    cands = [_cand("5EDT", autoRejected=True)]
+    mark_candidates(cands, raw)
+    assert "autoRejected" not in cands[0]
+
+
+def test_update_text_keeps_editing_entries_byte_for_byte():
+    raw = _raw({"5EDT": _editing(mpEdited={"name": "Permease <i>X</i>", "related": ["5EDU"]}, note="check the species")},
+               [{"at": "2026-12-03T10:00:00.000Z", "by": "andyyjiang", "action": "confirm", "pdb": "5EDT"}])
+    text = autoreject.dumps(raw)
+    new, parsed, counts = update_text(text, [_cand("5EDT", awaiting=TBP)], _rec(["5EDT"]), AT)
+    assert new == text and counts == {"rejected": [], "unrejected": []}

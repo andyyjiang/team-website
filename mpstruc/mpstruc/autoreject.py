@@ -18,8 +18,9 @@ sees the paper appear, so the structure returns to "To decide" with its
 is lifted only if the run saw the structure still waiting after the
 curator's decision and the paper appeared later (so a curator who rejects a
 structure whose PDB entry already names a journal, e.g. one without page
-numbers yet, is not overruled every week). Approved entries, deleted ones
-(tombstones) and rejections for any other reason are never touched, and a
+numbers yet, is not overruled every week). Structures curators confirmed
+("editing") or approved, deleted ones (tombstones) and rejections for any
+other reason are never touched, and a
 structure a curator moved back to "To decide" (unarchive, restore from
 Deleted, or undo) is not rejected again.
 
@@ -88,6 +89,26 @@ def _why_phrase(why: str | None) -> str:
     return "not published yet (PDB lists it as 'To be published')"
 
 
+# The statuses the site writes in entries[PDB]["status"]:
+#   "editing"  - Approve on the Automation tab: a curator confirmed it is a membrane
+#                protein mpstruc should list; its listing is being edited in
+#                Decisions > Editing (not approved yet, so never pushed or exported)
+#   "approved" - edited and approved there; waits in Decisions > Approved until a
+#                curator pushes it to the database ("pushed": {...})
+#   "rejected" - with a reasonCode ("unpublished" ones are this module's business)
+#   "deleted"  - a tombstone: never suggested again
+# Every one of them keeps the structure out of the weekly suggestions (decided_ids),
+# except "unpublished" rejections, which are re-checked every week.
+EDITING, APPROVED = "editing", "approved"
+STATUSES = (EDITING, APPROVED, "rejected", "deleted")
+CONFIRMED = (EDITING, APPROVED)
+
+
+def is_confirmed(e) -> bool:
+    """A curator said it is a membrane protein for mpstruc (being edited, or approved)."""
+    return isinstance(e, dict) and e.get("status") in CONFIRMED
+
+
 def is_unpublished_rejection(e) -> bool:
     return isinstance(e, dict) and e.get("status") == "rejected" and e.get("reasonCode") == UNPUBLISHED
 
@@ -100,8 +121,9 @@ def unpublished_rejections(curation: dict | None) -> dict[str, dict]:
 
 def decided_ids(curation: dict | None) -> set[str]:
     """Structures the run must not suggest or score: everything in
-    data/curation.json except rejections waiting for a paper, which are
-    still checked every week so they can come back when it is out."""
+    data/curation.json (in Editing, approved, rejected, deleted, or any status
+    a later site version writes) except rejections waiting for a paper, which
+    are still checked every week so they can come back when it is out."""
     ents = (curation or {}).get("entries") or {}
     if not isinstance(ents, dict):
         return set()
