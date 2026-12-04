@@ -12,7 +12,10 @@ All data here is public PDB and mpstruc data. The rules we learned are in the
 * We ran three learning rounds. After each round we compared the decisions with what mpstruc did, found the
   recurring mistakes, and wrote general rules. A rule was kept only if counts over many mpstruc entries
   supported it, not just the round that exposed it.
-* Then we scored a **held-out test split** once. Nobody had looked at it while making the rules.
+* Then we scored a **held-out test split** once. No rule was made from it: no test structure, decision or
+  error list was read during the learning rounds. One caveat: at setup (before round 1) the baseline
+  automation was also run on test, and its aggregate scores and placement counts are in
+  [baseline](blind/baseline.md), so those totals were visible while the rules were made.
 * **AI curator, without vs with the lessons guide:** the guide helped on almost every measure. With it the AI
   curator placed structures under the right parent entry more often (52% to 61%) and wrote far better fields
   (resolution 69% to 96%, species 77% to 93%). It also stopped including every borderline structure (49 of 49
