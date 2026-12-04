@@ -4133,6 +4133,10 @@ links.addEventListener("click", (event) => {
     keepToken(d.token, persist, "password");
     adm.users = null;
     adm.link = null;
+    adm.resetFor = null;
+    Object.assign(nameForm, { open: false, note: "", ok: false, busy: false });
+    Object.assign(finish, { note: "", busy: false });
+    Object.assign(acct, { open: false, note: "", ok: false, busy: false });
     try { await loadRemote(); } catch (e) { toast(`Signed in, but could not read the shared record. ${explain(e)}`, { kind: "error" }); }
     refreshView();
   }
@@ -4150,6 +4154,9 @@ links.addEventListener("click", (event) => {
     adm.users = null;
     adm.resetFor = null;
     adm.link = null;
+    Object.assign(nameForm, { open: false, note: "", ok: false, busy: false });
+    Object.assign(finish, { note: "", busy: false });
+    Object.assign(acct, { open: false, note: "", ok: false, busy: false });
     if (expired && byPassword) {
       toast("Your sign-in has ended, so you have been signed out. Sign in again on the Curators tab.", { kind: "error" });
       expired = "shown";
@@ -4172,10 +4179,14 @@ links.addEventListener("click", (event) => {
       if (!x.by) continue;
       const r = by.get(x.by) || { name: x.byName || x.by, n: 0, last: "" };
       r.n++;
-      if (String(x.at) > r.last) r.last = String(x.at);
+      // The name from the newest decision: people can change their display name.
+      if (String(x.at) >= r.last) { r.last = String(x.at); r.name = x.byName || x.by; }
       by.set(x.by, r);
     }
     if (!by.size) return '<p class="mp-summary">No curator has saved a decision yet.</p>';
+    // The signed-in person's own row shows their name as it is now.
+    const me = cur.mode === "password" && cur.user ? by.get(cur.user.login) : null;
+    if (me && cur.user.name) me.name = cur.user.name;
     const rows = [...by].sort((a, b) => b[1].last.localeCompare(a[1].last)).map(([login, r]) =>
       `<tr><td>${esc(r.name)} <span class="mp-of">${esc(login)}</span></td><td>${r.n}</td><td>${esc(fmtDate(r.last))}</td></tr>`).join("");
     return `<div class="mp-table-wrap"><table class="mp-table"><thead><tr><th>Curator</th><th>Changes</th><th>Last active</th></tr></thead>
@@ -4188,7 +4199,7 @@ links.addEventListener("click", (event) => {
   // ---- Curators tab: password accounts (login service) ----
   // adm: the administrator's list of accounts; acct: the change-password form.
   // adm.link: the invite link just made, shown once in that account's row ({ username, url, expires }).
-  const adm = { users: null, loading: false, error: "", busy: "", resetFor: null, addNote: "", resetNote: "", addOpen: false, link: null };
+  const adm = { users: null, loading: false, error: "", busy: "", resetFor: null, addNote: "", resetNote: "", addOpen: false, link: null, focusCopy: false };
   const acct = { open: false, note: "", ok: false, busy: false };
   // name: the change-display-name form; finish: "choose your display name and password" after a temporary password.
   const nameForm = { open: false, note: "", ok: false, busy: false };
@@ -4203,7 +4214,16 @@ links.addEventListener("click", (event) => {
     adm.loading = true;
     svc("/users", { token: cur.token }).then((d) => { adm.users = Array.isArray(d.users) ? d.users : []; adm.error = ""; })
       .catch((e) => { if (e.status === 401) { adm.loading = false; signOut(true); return; } adm.error = explain(e); adm.users = adm.users || []; })
-      .finally(() => { adm.loading = false; if (lastRoute === "curators" && isAdmin()) rerenderKeep(); });
+      .finally(() => {
+        adm.loading = false;
+        if (lastRoute === "curators" && isAdmin()) rerenderKeep();
+        // A new invite link: take the administrator to its Copy button once the list (and the link) is back.
+        if (adm.focusCopy) {
+          adm.focusCopy = false;
+          const b = document.getElementById("mp-invite-copy");
+          if (b) { b.focus({ preventScroll: true }); b.closest(".mp-invite-link").scrollIntoView({ block: "nearest" }); }
+        }
+      });
   }
 
   function passwordSignInBlock() {
@@ -4233,7 +4253,7 @@ links.addEventListener("click", (event) => {
       </section>`;
     }
     const busy = cur.signingIn ? " disabled" : "";
-    return `<p>Sign in with the username and password an administrator gave you.</p>
+    return `<p>Sign in with your username and password. Forgot your password? Ask an administrator to send you a new invite link.</p>
       <form class="mp-signin" id="mp-pwsignin" novalidate>
         <label for="mp-user">Username</label>
         <input id="mp-user" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" data-keep
@@ -4284,7 +4304,7 @@ links.addEventListener("click", (event) => {
     if (invite.error) {
       return `<section class="mp-welcome" aria-labelledby="mp-welcome-h">
         <h3 id="mp-welcome-h">This invite link does not work</h3>
-        <p class="mp-flags error" id="mp-invite-error">${esc(invite.error)}</p>
+        <p class="mp-flags error" id="mp-invite-error" tabindex="-1" role="alert">${esc(invite.error)}</p>
         <div class="mp-actions"><button class="mp-btn secondary" type="button" id="mp-invite-dismiss">${signedIn() ? "Back to the Curators tab" : "Sign in instead"}</button></div>
       </section>`;
     }
@@ -4381,7 +4401,9 @@ links.addEventListener("click", (event) => {
       const reset = adm.resetFor === u.username ? `
         <form class="mp-user-reset mp-form-grid" id="mp-reset" data-user="${esc(u.username)}" novalidate>
           <label for="mp-reset-pass">New temporary password for ${esc(u.username)}</label>
-          <input id="mp-reset-pass" name="password" type="password" autocomplete="new-password" minlength="${MIN_PW}" required>
+          <input id="mp-reset-pass" name="password" type="password" autocomplete="new-password" minlength="${MIN_PW}" required aria-describedby="mp-reset-hint">
+          <p class="mp-summary" id="mp-reset-hint">They are asked to choose their own password (and confirm their display name) when they sign in.
+            Sending a new invite link is usually easier.</p>
           <p class="mp-form-note" id="mp-reset-note" aria-live="polite">${esc(adm.resetNote)}</p>
           <div class="mp-actions"><button class="mp-btn" type="submit"${dis}>Set password</button>
             <button class="mp-btn secondary" type="button" id="mp-reset-cancel">Cancel</button></div>
@@ -4617,12 +4639,12 @@ links.addEventListener("click", (event) => {
       const kind = body.role === "admin" ? "administrator" : "curator";
       const ok = await admDo("*", async () => {
         try { made = await svc("/users", { method: "POST", token: cur.token, body }); } catch (e) { if (e.status !== 401) failed = explain(e); throw e; }
-        if (made.invite) adm.link = { username: made.user.username, url: inviteUrl(made.invite.token), expires: made.invite.expires };
+        if (made.invite) { adm.link = { username: made.user.username, url: inviteUrl(made.invite.token), expires: made.invite.expires }; adm.focusCopy = true; }
       }, body.password ? `Added ${kind} ${body.username}. Give them their username and temporary password; they choose their own when they first sign in.`
         : `Added ${kind} ${body.username}. Copy their invite link below and send it to them privately.`);
       if (ok) {
         for (const id of ["mp-add-user", "mp-add-name", "mp-add-pass"]) { const i = document.getElementById(id); if (i) i.value = ""; }
-        if (adm.link) document.getElementById("mp-invite-copy")?.focus();
+        // (An invite link gets focus once the list has reloaded: see loadUsers.)
       } else if (failed) note(failed, "mp-add-user");
     });
 
@@ -4632,8 +4654,8 @@ links.addEventListener("click", (event) => {
         await admDo(name, async () => {
           const d = await svc(`/users/${encodeURIComponent(name)}/invite`, { method: "POST", token: cur.token });
           adm.link = { username: name, url: inviteUrl(d.invite.token), expires: d.invite.expires };
+          adm.focusCopy = true;
         }, `New invite link for ${name}. Any older link for this account no longer works.`);
-        document.getElementById("mp-invite-copy")?.focus();
         return;
       }
       if (act === "reset") {

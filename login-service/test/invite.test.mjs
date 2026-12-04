@@ -267,3 +267,64 @@ test("an older database without the invites table gains it by itself", async () 
     assert.ok(r.data.invite.token);
   } finally { await w2.mf.dispose(); }
 });
+
+test("a temporary password cannot save or manage accounts until the person chooses their own", async () => {
+  const CUR = "/repos/andyyjiang/team-website/contents/data/curation.json";
+  await w.call("/users", { method: "POST", token: admin, body: { username: "tempadmin", displayName: "Temp Admin", password: "temporary-admin-1", role: "admin" } });
+  let r = await w.call("/login", { method: "POST", body: { username: "tempadmin", password: "temporary-admin-1" }, ip: freshIp() });
+  let t = r.data.token;
+  assert.equal(r.data.user.mustChange, true);
+  const read = await w.call(`${"/gh"}${CUR}?ref=main`, { token: t });
+  assert.equal(read.status, 200, "reads (public data) still work");
+  const content = Buffer.from('{"version":1,"entries":{},"log":[]}\n').toString("base64");
+  const before = w.github.calls.length;
+  r = await w.call(`/gh${CUR}`, { method: "PUT", token: t, body: { message: "x", content, branch: "main", sha: read.data.sha } });
+  assert.equal(r.status, 403);
+  assert.match(r.data.error, /own password on the Curators tab first/);
+  assert.equal(w.github.calls.length, before, "GitHub is never called");
+  for (const [path, method, body] of [["/users", "GET"], ["/users", "POST", { username: "sneaky", password: "", role: "admin" }],
+    ["/users/owner/reset", "POST", { password: "taken-over-1" }], ["/users/owner/invite", "POST"], ["/users/owner/disable", "POST"], ["/users/owner", "DELETE"]]) {
+    r = await w.call(path, { method, token: t, body });
+    assert.equal(r.status, 403, `${method} ${path}`);
+    assert.match(r.data.error, /own password on the Curators tab first/);
+  }
+  assert.equal((await w.sql("SELECT 1 FROM users WHERE username = 'sneaky'")).length, 0);
+  // Still open: /me, the display name, finishing setup, sign-out.
+  assert.equal((await w.call("/me", { token: t })).status, 200);
+  r = await w.call("/me/finish-setup", { method: "POST", token: t, body: { displayName: "Temp Admin", newPassword: "my-own-admin-pass-1" } });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  t = r.data.token;
+  assert.equal((await w.call("/users", { token: t })).status, 200, "now an administrator in full");
+  const sha = (await w.call(`/gh${CUR}?ref=main`, { token: t })).data.sha;
+  r = await w.call(`/gh${CUR}`, { method: "PUT", token: t, body: { message: "x", content, branch: "main", sha } });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  // A reset by another admin asks again.
+  await w.call("/users/tempadmin/reset", { method: "POST", token: admin, body: { password: "reset-temp-admin-1" } });
+  t = (await w.call("/login", { method: "POST", body: { username: "tempadmin", password: "reset-temp-admin-1" }, ip: freshIp() })).data.token;
+  assert.equal((await w.call("/users", { token: t })).status, 403);
+});
+
+test("an admin reset or disable is never lost to an invite used at the same moment", async () => {
+  // Run both at once, several times. Whichever lands first, an admin action that
+  // answers 200 must have ended the redeemer's session; otherwise it answers 409.
+  for (const action of ["reset", "disable"]) {
+    for (let i = 0; i < 6; i++) {
+      const name = `race${action}${i}`;
+      const token = (await addInvited(name, "Racer")).data.invite.token;
+      const adminCall = () => w.call(`/users/${name}/${action}`, { method: "POST", token: admin, body: action === "reset" ? { password: "admin-typed-pass-1" } : undefined });
+      const [red, adm] = await Promise.all([
+        w.call("/invite/redeem", { method: "POST", body: { token, displayName: "Racer", password: "racer-own-pass-1" }, ip: freshIp() }),
+        adminCall(),
+      ]);
+      assert.ok([200, 409].includes(adm.status), `${action}: ${adm.status} ${JSON.stringify(adm.data)}`);
+      if (adm.status === 409) { assert.match(adm.data.error, /changed at the same moment/); assert.equal((await adminCall()).status, 200, "trying again works"); }
+      if (red.status === 200) {
+        assert.equal((await w.call("/me", { token: red.data.token })).status, 401, `${action} ended the redeemer's session`);
+        if (action === "disable") {
+          await w.call(`/users/${name}/enable`, { method: "POST", token: admin });
+          assert.equal((await w.call("/me", { token: red.data.token })).status, 401, "enabling again does not bring it back");
+        }
+      }
+    }
+  }
+});

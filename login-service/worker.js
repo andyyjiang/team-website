@@ -171,7 +171,9 @@ async function db(env) {
       env.DB.prepare("CREATE TABLE IF NOT EXISTS revoked (sig TEXT PRIMARY KEY, until INTEGER NOT NULL)"),
       env.DB.prepare("CREATE TABLE IF NOT EXISTS attempts (key TEXT PRIMARY KEY, n INTEGER NOT NULL, reset INTEGER NOT NULL)"),
       // Added with invite links (December 2026); older databases gain it here, nothing else changes.
-      env.DB.prepare("CREATE TABLE IF NOT EXISTS invites (hash TEXT PRIMARY KEY, username TEXT NOT NULL, account TEXT NOT NULL, expires INTEGER NOT NULL)"),
+      // version: the account's sessionVersion when the link was made; a reset, disable or
+      // password change bumps it, so the link stops working even if it is used at that moment.
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS invites (hash TEXT PRIMARY KEY, username TEXT NOT NULL, account TEXT NOT NULL, expires INTEGER NOT NULL, version INTEGER NOT NULL DEFAULT 0)"),
     ]);
     schemaReady = true;
   }
@@ -208,6 +210,10 @@ const nonce = () => b64url(crypto.getRandomValues(new Uint8Array(9))); // makes 
 const bearer = (request) => { const a = request.headers.get("Authorization") || ""; return a.startsWith("Bearer ") ? a.slice(7).trim() : ""; };
 
 const SIGNED_OUT = "Your sign-in has ended. Please sign in again.";
+// Signed in with a temporary password an administrator typed: until the person
+// chooses their own (POST /me/finish-setup or /password), they cannot save or
+// manage accounts, so a password someone else knows never has those powers.
+const MUST_CHANGE = "Choose your display name and your own password on the Curators tab first.";
 // The signed-in user for this request, checked against the account as stored now:
 // a deleted, disabled or re-created account, a changed password or a reset ends
 // every older session.
@@ -233,6 +239,7 @@ async function session(request, env) {
 async function requireAdmin(request, env) {
   const s = await session(request, env);
   if (s.user.role !== "admin") throw new HttpError(403, "Only administrators can manage curators.");
+  if (s.user.mustChange) throw new HttpError(403, MUST_CHANGE);
   return s;
 }
 const sessionToken = (env, user, exp) => sign(env, { u: user.username, a: user.id, r: user.role, v: user.sessionVersion || 0, exp, n: nonce() });
@@ -245,14 +252,10 @@ async function getUser(env, name) {
 }
 // Writes the account only if it is still exactly as read (raw), so a change made
 // at the same moment (an administrator disabling it, say) is never overwritten.
-async function updateUser(env, raw, u) {
+async function updateUser(env, raw, u, clash = "Your account was changed at the same moment. Please try again.") {
   const res = await (await db(env)).prepare("UPDATE users SET data = ?3 WHERE username = ?1 AND data = ?2")
     .bind(u.username, raw, JSON.stringify(u)).run();
-  if (!res.meta || !res.meta.changes) throw new HttpError(409, "Your account was changed at the same moment. Please try again.");
-}
-async function putUser(env, u) {
-  await (await db(env)).prepare("INSERT INTO users (username, data) VALUES (?1, ?2) ON CONFLICT (username) DO UPDATE SET data = excluded.data")
-    .bind(u.username, JSON.stringify(u)).run();
+  if (!res.meta || !res.meta.changes) throw new HttpError(409, clash);
 }
 async function allUsers(env) {
   const { results } = await (await db(env)).prepare("SELECT data FROM users ORDER BY username").all();
@@ -311,7 +314,7 @@ async function newInvite(env, u) {
   const expires = now() + INVITE_TTL;
   const d = await db(env);
   await d.batch([endInvites(d, u.username),
-    d.prepare("INSERT INTO invites (hash, username, account, expires) VALUES (?1, ?2, ?3, ?4)").bind(await sha256(token), u.username, u.id, expires)]);
+    d.prepare("INSERT INTO invites (hash, username, account, expires, version) VALUES (?1, ?2, ?3, ?4, ?5)").bind(await sha256(token), u.username, u.id, expires, u.sessionVersion || 0)]);
   return { token, expires: new Date(expires * 1000).toISOString() };
 }
 
@@ -392,14 +395,17 @@ async function login(request, env) {
   const userIp = `ui:${name}|${ip}`, ipKey = `ip:${ip}`, broad = known ? `dev:${dev.sig}` : `u:${name}`;
   const blocked = await countAttempt(env, [[ipKey, LIMITS.ip], [userIp, LIMITS.userIp], [broad, known ? LIMITS.device : LIMITS.user]]);
   if (blocked) throw tooMany(blocked);
-  const user = await getUser(env, name);
+  const row = USERNAME_RE.test(name) ? await (await db(env)).prepare("SELECT data FROM users WHERE username = ?1").bind(name).first() : null;
+  const user = row ? JSON.parse(row.data) : null;
   const ok = await checkPassword(user || dummy(env), password.slice(0, MAX_PASSWORD));
   if (!user || !ok) throw new HttpError(401, "Wrong username or password.");
   if (user.disabled) throw new HttpError(403, "This account has been disabled. Ask an administrator to enable it again.");
   await giveBack(env, userIp, [ipKey, broad]);
   if ((user.iterations || 0) < iterationsFor(env)) { // stronger hashing was switched on: upgrade this account
     Object.assign(user, await hashPassword(password.slice(0, MAX_PASSWORD), null, iterationsFor(env)));
-    await putUser(env, user);
+    // Only if unchanged meanwhile (a reset or disable at the same moment wins);
+    // otherwise the upgrade simply waits for the next sign-in.
+    try { await updateUser(env, row.data, user); } catch (e) { if (!(e instanceof HttpError)) throw e; }
   }
   return signedInAnswer(env, user, b.keep === true, known ? b.device : null);
 }
@@ -492,11 +498,11 @@ async function checkInvite(request, env) {
   const keys = await countInvite(env, request);
   const token = inviteToken(b);
   if (!token) throw new HttpError(400, INVITE_GONE);
-  const row = await (await db(env)).prepare("SELECT username, account, expires FROM invites WHERE hash = ?1").bind(await sha256(token)).first();
+  const row = await (await db(env)).prepare("SELECT username, account, expires, version FROM invites WHERE hash = ?1").bind(await sha256(token)).first();
   if (!row) throw new HttpError(400, INVITE_GONE);
   if (row.expires <= now()) throw new HttpError(410, INVITE_EXPIRED);
   const user = await getUser(env, row.username);
-  if (!user || user.id !== row.account) throw new HttpError(400, INVITE_GONE);
+  if (!user || user.id !== row.account || (user.sessionVersion || 0) !== row.version) throw new HttpError(400, INVITE_GONE);
   if (user.disabled) throw new HttpError(403, "This account has been disabled. Ask an administrator to enable it again.");
   await giveBack(env, keys[1], [keys[0]]);
   return { ok: true, user: publicUser(user), expires: new Date(row.expires * 1000).toISOString() };
@@ -512,12 +518,14 @@ async function redeemInvite(request, env) {
   const token = inviteToken(b);
   if (!token) throw new HttpError(400, INVITE_GONE);
   const d = await db(env);
-  const row = await d.prepare("DELETE FROM invites WHERE hash = ?1 RETURNING username, account, expires").bind(await sha256(token)).first();
+  const row = await d.prepare("DELETE FROM invites WHERE hash = ?1 RETURNING username, account, expires, version").bind(await sha256(token)).first();
   if (!row) throw new HttpError(400, INVITE_GONE);
   if (row.expires <= now()) throw new HttpError(410, INVITE_EXPIRED);
   const found = await d.prepare("SELECT data FROM users WHERE username = ?1").bind(row.username).first();
   const user = found ? JSON.parse(found.data) : null;
-  if (!user || user.id !== row.account) throw new HttpError(400, INVITE_GONE);
+  // A reset, disable or password change since the link was made (even one landing
+  // right now) bumped sessionVersion, so the link no longer counts.
+  if (!user || user.id !== row.account || (user.sessionVersion || 0) !== row.version) throw new HttpError(400, INVITE_GONE);
   if (user.disabled) throw new HttpError(403, "This account has been disabled. Ask an administrator to enable it again.");
   Object.assign(user, await hashPassword(b.password, null, iterationsFor(env)), { displayName, sessionVersion: (user.sessionVersion || 0) + 1 });
   delete user.pending;
@@ -531,7 +539,11 @@ async function redeemInvite(request, env) {
 
 async function manageUser(request, env, name, action) {
   const { user: me } = await requireAdmin(request, env);
-  const u = await getUser(env, name);
+  // Read as stored, and written back only if unchanged (updateUser below), so a
+  // reset or disable can never be lost to an invite being used at the same moment.
+  const row = USERNAME_RE.test(name) ? await (await db(env)).prepare("SELECT data FROM users WHERE username = ?1").bind(name).first() : null;
+  const raw = row ? row.data : null;
+  const u = raw ? JSON.parse(raw) : null;
   if (!u) throw new HttpError(404, `There is no account called ${name}.`);
   const lastAdmin = async () => u.role === "admin" && !u.disabled && (await activeAdmins(env)).length <= 1;
   const d = await db(env);
@@ -545,13 +557,11 @@ async function manageUser(request, env, name, action) {
     checkNewPassword(b.password);
     Object.assign(u, await hashPassword(b.password, null, iterationsFor(env)), { sessionVersion: (u.sessionVersion || 0) + 1, mustChange: true });
     delete u.pending;
-    await endInvites(d, u.username).run();
   } else if (action === "disable") {
     if (u.username === me.username) throw new HttpError(400, "You cannot disable your own account.");
     if (await lastAdmin()) throw new HttpError(400, "This is the last administrator; it cannot be disabled.");
     u.disabled = true;
     u.sessionVersion = (u.sessionVersion || 0) + 1;
-    await endInvites(d, u.username).run();
   } else if (action === "enable") {
     u.disabled = false;
   } else if (action === "delete") {
@@ -560,7 +570,9 @@ async function manageUser(request, env, name, action) {
     await d.batch([d.prepare("DELETE FROM users WHERE username = ?1").bind(u.username), endInvites(d, u.username)]);
     return { ok: true };
   }
-  await putUser(env, u);
+  await updateUser(env, raw, u, "This account was changed at the same moment. Please try again.");
+  // After the write: a reset or disable also ends any outstanding invite link.
+  if (action === "reset" || action === "disable") await endInvites(d, u.username).run();
   return { ok: true, user: publicUser(u) };
 }
 
@@ -572,6 +584,7 @@ async function proxy(request, env, url) {
   if (!kind) throw new HttpError(403, "The login service does not allow this request.");
   const { user } = await session(request, env);
   if (!ROLES.includes(user.role)) throw new HttpError(403, "This account cannot save changes.");
+  if (kind === "write" && user.mustChange) throw new HttpError(403, MUST_CHANGE);
   if (!env.GITHUB_TOKEN) throw new HttpError(503, "The sign-in service is not set up completely (the secret GITHUB_TOKEN is missing). Ask the site owner.");
   let payload;
   if (kind === "write") {

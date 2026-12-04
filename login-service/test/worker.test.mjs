@@ -167,6 +167,10 @@ test("reset, disable, enable and delete by an admin", async () => {
   assert.equal(r.data.user.disabled, false);
   curatorToken = (await w.call("/login", { method: "POST", body: { username: "ana.lee", password: "reset-by-admin-1" } })).data.token;
   assert.ok(curatorToken);
+  // The reset password was typed by an admin: the curator chooses their own before saving.
+  r = await w.call("/me/finish-setup", { method: "POST", token: curatorToken, body: { displayName: "Ana Lee", newPassword: "ana-own-pass-2" } });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  curatorToken = r.data.token;
   await w.call("/users", { method: "POST", token: adminToken, body: { username: "temp", password: "temp-password-1", role: "curator" } });
   r = await w.call("/users/temp", { method: "DELETE", token: adminToken });
   assert.equal(r.status, 200);
@@ -379,7 +383,8 @@ test("a refused bot token is reported as a service problem, not a sign-out", asy
 
 test("the last administrator cannot be removed; a second admin can do it", async () => {
   await w.call("/users", { method: "POST", token: adminToken, body: { username: "second", password: "second-admin-1", role: "admin" } });
-  const t2 = (await w.call("/login", { method: "POST", body: { username: "second", password: "second-admin-1" } })).data.token;
+  const t1 = (await w.call("/login", { method: "POST", body: { username: "second", password: "second-admin-1" } })).data.token;
+  const t2 = (await w.call("/me/finish-setup", { method: "POST", token: t1, body: { displayName: "Second", newPassword: "second-own-pass-2" } })).data.token;
   let r = await w.call("/users/owner/disable", { method: "POST", token: t2 });
   assert.equal(r.status, 200);
   r = await w.call("/users/second/disable", { method: "POST", token: t2 });
