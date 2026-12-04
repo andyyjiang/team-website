@@ -31,7 +31,21 @@ python3 -m mpstruc.template_style          # what the supervisor corrects -> rep
 python3 -m mpstruc.template_eval --split all --write   # drafts vs approved entries -> reports/template_baseline.md
 python3 -m mpstruc.template_rules build    # conventions learned from approved + official entries -> template_rules.json
 python3 -m mpstruc.listing_eval            # drafts vs official mpstruc entries (guard for listing changes)
+python3 -m mpstruc.blind prepare           # blind splits r1/r2/r3/test -> cache/blind/ (dossiers, truth, blinded KB)
+python3 -m mpstruc.blind kb r1 "ABC transporter"   # search mpstruc as a blind curator of r1 may see it
+python3 -m mpstruc.blind score r1 decisions.json   # compare decisions with what mpstruc did
+python3 -m mpstruc.blind automation r1     # the weekly automation, blind, scored the same way (label: MPSTRUC_BLIND_LABEL or auto-<sha>)
+python3 -m mpstruc.blind merge r1 llm      # merge curator slices (adds mpstruc markup; lint-llm.json lists inclusions to justify)
+python3 -m mpstruc.blind relabel r1        # no-UniProt structures with 3+ predicted TM segments -> 'uncertain' (never 'test')
+python3 -m mpstruc.blind score r1 cache/blind/r1/llm.json --label llm   # score merged curator decisions under a label
+python3 -m mpstruc.blind report            # reports/blind/baseline.md from the auto-<sha> scores
+python3 -m mpstruc.blind merge test llm && python3 -m mpstruc.blind score test cache/blind/test/llm.json --label llm  # held-out test: score once
 ```
+
+Blind curation (summary for non-engineers, test-split results and open curator decisions):
+[reports/blind_learning.md](reports/blind_learning.md). To score an older automation commit, check it out in a
+temporary `git worktree` under `cache/blind/`, link its `mpstruc/cache` to the shared cache, and run
+`python3 -m mpstruc.blind automation <split>` there (output label `auto-<sha>`; see the report's Reproduce section).
 
 The curators' checklist (a Word file) is private: it lives only in the gitignored `cache/template/`, with
 everything parsed from it. Committed reports built from it hold aggregate numbers only.
@@ -72,6 +86,9 @@ that file with `python3 -m mpstruc.web` whenever the XML snapshot changes. Previ
 | `mpstruc/listing_eval.py` | Drafts a fixed sample of official entries (2023-2024 papers) the same way and scores them |
 | `guard_sample.json` | That sample, frozen (public PDB IDs only), so every checkout scores the same entries |
 | `model.json` | Fitted likelihood model, default cut-off and per-rule confidence (from `backtest`) |
+| `mpstruc/blind.py` | Blind curation harness: frozen week splits, PDB-only dossiers, blinded mpstruc search (`kb`), scoring of decisions against mpstruc, the automation run blind (`reports/blind/baseline.md`) |
+| `reports/blind_learning.md` | What the blind rounds found: round-by-round mistakes, test-split scores, open curator decisions |
+| `CURATION_LESSONS.md` | General curation rules learned in the blind rounds (inclusion, placement, naming, fields, related lines), with counts and public examples |
 | `../.github/workflows/mpstruc-weekly.yml` | Thursday job: refresh `../data/candidates.json` and `../data/mpstruc.json` |
 
 ## Design decisions

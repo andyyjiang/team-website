@@ -68,9 +68,11 @@ def citation_status(cit: dict | None) -> str | None:
     if any(squashed.startswith(p) for p in _PREPRINT):
         return PREPRINT_ONLY
     doi = str(cit.get("pdbx_database_id_DOI") or "").strip()
+    # A preprint DOI is a preprint whatever the journal field says ('bioarchive'): 429 of the
+    # 430 cached entries with one were caught by the journal name, 1 was not.
+    if doi and _PREPRINT_DOI.match(doi):
+        return PREPRINT_ONLY
     if not journal:
-        if doi and _PREPRINT_DOI.match(doi):
-            return PREPRINT_ONLY
         if not doi and not cit.get("pdbx_database_id_PubMed"):
             return TO_BE_PUBLISHED
     # A journal name alone is what the PDB shows once a paper is accepted, and
@@ -81,6 +83,65 @@ def citation_status(cit: dict | None) -> str | None:
                         or cit.get("journal_volume") or cit.get("found")):
         return ACCEPTED
     return None
+
+
+# Words left out when two citation titles are compared (inherited_publication).
+_TITLE_STOP = {"a", "an", "the", "of", "and", "or", "in", "on", "for", "to", "with", "by", "from", "at", "as",
+               "into", "its", "their", "via", "is", "are", "be", "that", "this", "without", "within", "between",
+               # Words every structure title shares: without them 'Cryo-EM structure of human X in
+               # Y-bound state' matched an unrelated 'Cryo-EM structure of Z-bound human W'. Over the
+               # cached PDB summaries, unpublished entries whose title-mate is listed in mpstruc:
+               # 16 listed / 16 not (most unrelated studies) before, 17 / 6 with these words dropped.
+               "cryo", "em", "cryoem", "electron", "microscopy", "crystal", "x", "ray", "structure",
+               "structures", "structural", "human", "bound", "complex", "state"}
+MATE_TITLE_JACCARD = 0.5  # same study: citation titles this similar (stop words removed)...
+MATE_DAYS = 365           # ...and structures released this close together
+
+
+def title_words(title: str | None) -> set[str]:
+    """The content words of a citation title, lower case."""
+    return {w for w in re.findall(r"[a-z0-9]+", str(title or "").lower()) if w not in _TITLE_STOP}
+
+
+def title_jaccard(a: str | None, b: str | None) -> float:
+    wa, wb = title_words(a), title_words(b)
+    return len(wa & wb) / len(wa | wb) if wa and wb else 0.0
+
+
+def _days(a: str | None, b: str | None) -> int | None:
+    try:
+        return abs((dt.date.fromisoformat(str(a)[:10]) - dt.date.fromisoformat(str(b)[:10])).days)
+    except (TypeError, ValueError):
+        return None
+
+
+def inherited_publication(cit: dict | None, released: str | None,
+                          mates: dict[str, tuple[dict | None, str | None]]) -> str | None:
+    """The PDB ID of a published entry of the same study, or None.
+
+    A study's entries often cite the bioRxiv preprint while one sister entry
+    already cites the journal paper; mpstruc lists them all under that paper
+    (blind round 1: with such a mate 13 of 20 unpublished-citation entries were
+    listed, without one 16 of 6,305). cit/released describe the waiting entry;
+    mates maps the study's other entries to (citation, release date). A mate
+    counts when its own citation is published and it shares the DOI or PubMed
+    ID, or its citation title has Jaccard >= MATE_TITLE_JACCARD (stop words
+    removed) and it was released within MATE_DAYS.
+    """
+    cit = cit or {}
+    doi = str(cit.get("pdbx_database_id_DOI") or "").lower()
+    pmid = cit.get("pdbx_database_id_PubMed")
+    best = None
+    for pdb, (mc, mrel) in sorted(mates.items()):
+        if not mc or citation_status(mc):
+            continue
+        same_id = ((doi and doi == str(mc.get("pdbx_database_id_DOI") or "").lower())
+                   or (pmid and pmid == mc.get("pdbx_database_id_PubMed")))
+        days = _days(released, mrel)
+        if same_id or (title_jaccard(cit.get("title"), mc.get("title")) >= MATE_TITLE_JACCARD
+                       and days is not None and days <= MATE_DAYS):
+            best = best or pdb
+    return best
 
 
 def resolve_titles(citations: dict[str, dict | None | bool]) -> int:
@@ -208,12 +269,22 @@ def update(cands: list[dict], citations: dict[str, dict | None | bool], rec: dic
     cutoff = (dt.date.fromisoformat(today) - dt.timedelta(days=KEEP_PUBLISHED_DAYS)).isoformat()
     wait, pub = {}, {}
     newly = 0
+    # The study's other suggestions this run, for inherited_publication.
+    mates = {c["pdb"].upper(): (citations[c["pdb"].upper()], c.get("released")) for c in cands
+             if isinstance(citations.get(c["pdb"].upper()), dict)}
     for c in cands:
         pdb = c["pdb"].upper()
         c.pop("awaiting", None)
         c.pop("publishedOn", None)
+        c.pop("publishedVia", None)
         if pdb in citations:
             reason = citation_status(citations[pdb])
+            if reason and isinstance(citations[pdb], dict):
+                via = inherited_publication(citations[pdb], c.get("released"),
+                                            {q: v for q, v in mates.items() if q != pdb})
+                if via:
+                    reason = None
+                    c["publishedVia"] = via
         elif pdb in old_wait:
             reason = old_wait[pdb].get("reason") or TO_BE_PUBLISHED
         else:

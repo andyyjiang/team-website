@@ -1516,12 +1516,158 @@ def _scored(ids: list[str], db=None, model: dict | None = None):
 
 def score_structures(ids: list[str], db=None, model: dict | None = None) -> dict[str, dict]:
     """{pdb: {"p": probability, "why": [reasons], "tmTable": tm_table rows, and "barrel": the
-    barrel counted in it when that is what the score rests on}} for new structures."""
+    barrel counted in it when that is what the score rests on}} for new structures.
+
+    A protein chain with no live UniProt entry (deleted, or not mapped yet) gives the model
+    no transmembrane features; when such a chain has
+    NO_UNIPROT_MIN_SEGMENTS or more hydrophobic segments the structure is floored at
+    NO_UNIPROT_FLOOR (review), see sequence_tm_segments."""
     model = model or load_model()
     if not model:
         return {}
-    return {pdb: {"p": round(p, 3), "why": why, "tmTable": table, **({"barrel": f["barrel_found"]} if f.get("barrel_found") else {})}
-            for pdb, p, why, table, f in _scored(ids, db, model)}
+    out = {pdb: {"p": round(p, 3), "why": why, "tmTable": table, **({"barrel": f["barrel_found"]} if f.get("barrel_found") else {})}
+           for pdb, p, why, table, f in _scored(ids, db, model)}
+    low = [p for p, v in out.items() if v["p"] < NO_UNIPROT_FLOOR]
+    for pdb, n in no_uniprot_segments(low).items():
+        if n >= NO_UNIPROT_MIN_SEGMENTS:
+            v = out[pdb]
+            v["p"] = NO_UNIPROT_FLOOR
+            v["noUniprotSegments"] = n
+            v["why"] = [f"a chain with no live UniProt entry has {n} hydrophobic (membrane-crossing) segments "
+                        "predicted from its sequence, so a curator should check it"] + list(v.get("why") or [])
+    for pdb in viral_envelope_only([p for p, v in out.items() if v["p"] > VIRAL_ENVELOPE_CAP]):
+        v = out[pdb]
+        v["p"] = VIRAL_ENVELOPE_CAP
+        v["viralEnvelope"] = True
+        v["why"] = ["its only transmembrane proteins are viral envelope proteins (UniProt KW-0261), "
+                    "which mpstruc does not list"] + list(v.get("why") or [])
+    return out
+
+
+# Viral envelope or spike glycoproteins, virions and their receptor complexes are not listed:
+# structures whose only TM proteins carry UniProt KW-0261 (Viral envelope protein), released
+# Apr-Sep 2025, 0 of 285 listed (0 of 15 at likelihood >= 0.41); r1-r3 truth 0 of 68; all cached
+# entries since 2015, 21 of 820 (nearly all 2018-2020 spike/HA entries). An alphavirus polyprotein
+# carries the ion-channel keyword for its 6K part: those are 0 of 59 listed, so KW-0407 is no
+# exception. Viroporins mpstruc lists (influenza M2, BM2) lack KW-0261 and keep their score.
+VIRAL_ENVELOPE_CAP = 0.2
+KW_TM, KW_VIRAL_ENVELOPE = "KW-0812", "KW-0261"
+
+
+def viral_envelope_only(ids: list[str], extras: dict | None = None) -> list[str]:
+    """The structures whose every UniProt protein with the Transmembrane keyword is a viral
+    envelope protein. extras: rcsb.entry_extras output."""
+    if not ids:
+        return []
+    extras = extras if extras is not None else rcsb.entry_extras(ids)
+    out = []
+    for p in ids:
+        kw = ((extras.get(p) or {}).get("kw")) or {}
+        tm = [a for a, k in kw.items() if KW_TM in k and a not in FUSION_UNIPROT]
+        if tm and all(KW_VIRAL_ENVELOPE in kw[a] for a in tm):
+            out.append(p)
+    return out
+
+
+# Kyte-Doolittle hydropathy, 19-residue window, mean >= 1.6: a transmembrane helix.
+KD = dict(A=1.8, R=-4.5, N=-3.5, D=-3.5, C=2.5, Q=-3.5, E=-3.5, G=-0.4, H=-3.2, I=4.5, L=3.8, K=-3.9, M=1.9,
+          F=2.8, P=-1.6, S=-0.8, T=-0.7, W=-0.9, Y=-1.3, V=4.2)
+# On r1+r2 structures that do have UniProt, >= 3 segments in one chain flags 178 of 190 listed and
+# 38 of 973 unlisted structures; among structures with no live UniProt it flags real membrane
+# proteins about 3 times in 4 (the rest designed proteins), hence a review floor, not TM_FLOOR.
+NO_UNIPROT_MIN_SEGMENTS = 3
+NO_UNIPROT_FLOOR = 0.5
+
+
+def sequence_tm_segments(seq: str, window: int = 19, cut: float = 1.6) -> int:
+    """Hydrophobic segments in a protein sequence: runs of windows with mean KD hydropathy
+    >= cut; a run longer than 40 residues counts one segment per 30 residues."""
+    s = [KD.get(c, 0.0) for c in (seq or "").upper()]
+    if len(s) < window:
+        return 0
+    run = sum(s[:window])
+    hits = [run / window >= cut]
+    for i in range(1, len(s) - window + 1):
+        run += s[i + window - 1] - s[i - 1]
+        hits.append(run / window >= cut)
+    n, i = 0, 0
+    while i < len(hits):
+        if hits[i]:
+            j = i
+            while j < len(hits) and hits[j]:
+                j += 1
+            length = j - i + window
+            n += max(1, round(length / 30)) if length > 40 else 1
+            i = j
+        else:
+            i += 1
+    return n
+
+
+def no_uniprot_segments(ids: list[str]) -> dict[str, int]:
+    """{pdb: most hydrophobic segments in one protein chain without a live UniProt entry}
+    for structures with such a chain (fusion tags aside). Judged per chain: a receptor with
+    no UniProt entry is not hidden by its G protein's or antibody's entries (r3: consensus
+    olfactory receptors; per-chain over r1-r3 flags no non-membrane structure). Nucleic-acid
+    chains (A/C/G/T/U/N, X for modified bases) are not proteins."""
+    if not ids:
+        return {}
+    chains = rcsb.entry_chains(ids)
+    accs = sorted({u for ents in chains.values() for e in ents or [] for u in e.get("align") or {}} - FUSION_UNIPROT)
+    try:
+        live = {a for a, v in uniprot.entries(accs).items() if v} if accs else set()
+    except Exception:
+        return {}
+    out = {}
+    for pdb, ents in chains.items():
+        ents = [e for e in ents or [] if e.get("seq") and not re.fullmatch(r"[ACGTUNX]+", e["seq"].upper())
+                and not set(e.get("align") or {}) & live]
+        if ents:
+            out[pdb] = max(sequence_tm_segments(e["seq"]) for e in ents)
+    return out
+
+
+# Where a structure's membrane-crossing part is (construct_class), best first.
+CONSTRUCT_RANK = {"RESOLVED": 3, "UNMODELLED": 2, "NO_TM_IN_CONSTRUCT": 1, "NO_TM_PROTEIN": 0}
+
+
+def construct_class(ids: list[str]) -> dict[str, str]:
+    """{pdb: class} by where the UniProt TM segments of its proteins are:
+    RESOLVED            a TM segment is in the construct and at least half modelled;
+    UNMODELLED          a TM segment is in the construct (the sample) but not modelled
+                        (local or focused refinement, disordered TM);
+    NO_TM_IN_CONSTRUCT  a protein with TM segments is present, but the construct lacks
+                        every one (ectodomain, soluble fragment, TM-deleted);
+    NO_TM_PROTEIN       no protein in it has UniProt TM segments (or nothing is known).
+    The best class over all segments of all proteins is kept."""
+    if not ids:
+        return {}
+    ext, _, _, chains, seg = _fetch(ids, chains=True)
+    kw: dict = {}
+    for p in ids:
+        kw.update(((ext.get(p) or {}).get("kw")) or {})
+    accs = sorted({a for v in chains.values() for e in (v or []) for a in e.get("align") or {}})
+    try:
+        prot = uniprot.entries(accs) if accs else {}
+    except Exception:
+        prot = {}
+    out = {}
+    for p in ids:
+        best = "NO_TM_PROTEIN"
+        for ent in checked_coverage(chains.get(p), seg, kw, prot) or []:
+            for acc, regions in ent["align"].items():
+                if acc in FUSION_UNIPROT:
+                    continue
+                for b, e in (seg.get(acc) or {}).get("tm") or []:
+                    inside = sum(1 for u in range(b, e + 1) if _to_entity(u, regions) is not None)
+                    if inside >= (e - b + 1) / 2:
+                        c = "RESOLVED" if _resolved([b, e], regions, ent["unobs"]) else "UNMODELLED"
+                    else:
+                        c = "NO_TM_IN_CONSTRUCT"
+                    if CONSTRUCT_RANK[c] > CONSTRUCT_RANK[best]:
+                        best = c
+        out[p] = best
+    return out
 
 
 def barrel_effect(write: bool = True) -> dict:

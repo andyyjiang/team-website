@@ -246,7 +246,7 @@ def test_an_apo_title_names_no_ligand_it_does_not_mention(usage):
     notes: list = []
     assert listing_ligands(e, notes=notes) == []
     assert notes[0]["decision"] == "omitted" and "apo" in notes[0]["why"]
-    assert build(e, {"Q1"})["name"] == "Receptor X, apo form"
+    assert build(e, {"Q1"})["name"] == "Receptor X, apo state"  # the title's noun (lesson 3.6)
     # ... but not when the title itself names the ligand
     e = entry("9AAB", "Receptor X bound to examplamide, apo-like conformation", [entity("Receptor X", ["Q1"])], [drug])
     assert [lab for _, lab, _ in listing_ligands(e)] == ["examplamide"]

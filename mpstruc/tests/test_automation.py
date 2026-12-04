@@ -159,7 +159,8 @@ def test_listing_in_mpstruc_style():
     assert m["name"] == "Channel X with bound Ca<sup>2+</sup>"
     assert m["species"] == "Homo sapiens" and m["taxonomicDomain"] == "Eukaryota"
     assert m["expressedInSpecies"] == "S. frugiperda" and m["resolution"] == "3.10"
-    assert m["description"] == "cryo-EM structure<br /> additional structure, 3.10 &Aring;: 9ABC"
+    # Nothing but the dataset differs: mpstruc gives just the resolution (never 'additional structure').
+    assert m["description"] == "cryo-EM structure<br /> 3.10 &Aring;: 9ABC"
     b = m["bibliography"]
     assert b["authors"] == "Wang L, &amp; Zhou M" and b["title"] == "A &lt;b&gt;title&lt;/b&gt; &amp; more"
     assert b["pubMedId"] is None and b["year"] == "2026"
@@ -179,3 +180,78 @@ def test_codes_named_only_in_mpstruc_descriptions_count_as_in_mpstruc():
     assert rows["32FD"]["as"] == "description"
     assert rows["3AAA"]["as"] == "related" and rows["3AAA"]["ownerPdb"] == "2AAA"
     assert rows["1AAA"]["as"] == "parent" and "9ZZZ" not in rows
+
+
+def test_a_papers_structures_linked_through_shared_subunits_form_one_study():
+    from mpstruc.automation import study_component
+    # 9ZA1 (A+B) leads; 9ZA2 (A+C) shares A with it; 9ZA3 (C only) shares only C with 9ZA2.
+    entries = [("9ZA1", {"A", "B"}), ("9ZA2", {"A", "C"}), ("9ZA3", {"C"}), ("9ZA4", {"D"})]
+    assert study_component(entries, "9ZA3", {"C"}) == ["9ZA1", "9ZA2", "9ZA3"]
+    assert study_component(entries, "9ZA4", {"D"}) == ["9ZA4"]
+
+
+def test_photosystem_with_lhc_antenna_ranks_the_supercomplex_subfamily_first():
+    from collections import Counter
+    from types import SimpleNamespace
+    from mpstruc import automation
+    kb = SimpleNamespace(feat_sg={"ipr:IPR001280": Counter({"S1": 9, "S2": 2}), "ipr:IPR001344": Counter({"S3": 5})},
+                         sg_names={"S1": "Photosystems", "S2": "Photosystem+Light-Harvesting Complex Supercomplex",
+                                   "S3": "Light-Harvesting Complexes"})
+    s = {"pfam": set(), "core": set(), "interpro": {"IPR001280", "IPR001344"}}
+    assert automation.subgroup_scores(kb, s)[0][0] == "S2"
+    s = {"pfam": set(), "core": set(), "interpro": {"IPR001280"}}
+    assert automation.subgroup_scores(kb, s)[0][0] == "S1"
+
+
+def _transporter_kb():
+    from collections import Counter
+    from types import SimpleNamespace
+    return SimpleNamespace(feat_sg={"pfam:PFX": Counter({"FAM": 5})},
+                           sg_names={"FAM": "Widget:Cation Antiporter (CaCA) Family",
+                                     "SLC": "Solute Carrier (SLC) Transporter Superfamily",
+                                     "POR": "Beta-Barrel Membrane Proteins: Porins and Relatives",
+                                     "MITO": "Mitochondrial Outer Membrane Beta Barrel Proteins",
+                                     "MONO": "Beta-Barrel Membrane Proteins: Monomeric/Dimeric"},
+                           by_citation={}, by_authors={}, by_uniprot={}, by_key={}, sg_count=Counter())
+
+
+def test_a_new_mammalian_solute_carrier_ranks_the_slc_superfamily_first(monkeypatch):
+    from mpstruc import automation
+    kb = _transporter_kb()
+    s = _s(["Q9"], ["doi-new"], ["PFX"])
+    monkeypatch.setattr(automation, "_lineage", lambda pdb, s: {"Eukaryota", "Mammalia"})
+    p = classify(kb, "9NEW", s, {}, {"parent": 0.9})
+    assert (p.placement, p.subgroup) == ("parent", "SLC")
+    assert p.alternatives[1]["subgroup"] == "FAM" and p.confidence <= automation.SLC_CONFIDENCE
+    monkeypatch.setattr(automation, "_lineage", lambda pdb, s: {"Bacteria"})
+    assert classify(kb, "9NEW", s, {}, {"parent": 0.9}).subgroup == "FAM"
+
+
+def test_a_barrel_no_family_links_goes_to_the_barrel_group_by_its_keywords(monkeypatch):
+    from mpstruc import automation
+    kb = _transporter_kb()
+    monkeypatch.setattr(automation, "_lineage", lambda pdb, s: {"Bacteria"})
+    p = classify(kb, "9NEW", _s(["Q8"], ["doi-new"], keywords=["KW-0626", "KW-1134"]), {}, {})
+    assert (p.placement, p.subgroup, p.rule) == ("parent", "POR", "keyword-barrel")
+    assert classify(kb, "9NEW", _s(["Q8"], ["doi-new"], keywords=["KW-1134"]), {}, {}).subgroup == "MONO"
+    monkeypatch.setattr(automation, "_lineage", lambda pdb, s: {"Eukaryota"})
+    assert classify(kb, "9NEW", _s(["Q8"], ["doi-new"], keywords=["KW-0626"]), {}, {}).subgroup == "MITO"
+    # Without barrel keywords it stays for review.
+    assert classify(kb, "9NEW", _s(["Q8"], ["doi-new"], keywords=["KW-0812"]), {}, {}).placement == "review"
+
+
+def test_a_study_head_without_an_apo_title_is_capped_and_offers_other_heads():
+    from mpstruc.automation import calibrate_heads, head_accuracy
+    props = [{"pdb": "9HA1", "rule": "new-protein", "confidence": 0.8, "title": "Widget bound to X", "res": 3.2},
+             {"pdb": "9HA2", "rule": "same-paper-batch", "ownerPdb": "9HA1", "confidence": 0.85, "title": "Widget", "res": 2.5},
+             {"pdb": "9HA3", "rule": "same-paper-batch", "ownerPdb": "9HA1", "confidence": 0.85, "title": "Widget", "res": 2.9}]
+    calibrate_heads(props)
+    assert all(p["confidence"] == head_accuracy(3) == 0.69 for p in props)
+    assert props[0]["altHeads"][0] == {"alt_head": "9HA2", "why": "best resolution"}
+    assert props[0]["altHeads"][1]["alt_head"] == "9HA3"
+    # An apo head is a real signal: left as it was.
+    props = [{"pdb": "9HB1", "rule": "new-protein", "confidence": 0.8, "title": "Widget in the apo state", "res": 3.0},
+             {"pdb": "9HB2", "rule": "same-paper-batch", "ownerPdb": "9HB1", "confidence": 0.85, "title": "Widget", "res": 2.5}]
+    calibrate_heads(props)
+    assert props[0]["confidence"] == 0.8 and "altHeads" not in props[0]
+    assert head_accuracy(2) == 0.78 and head_accuracy(12) == 0.59
