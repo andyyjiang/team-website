@@ -40,6 +40,8 @@ const OWNER = parentsOf.get(A.subgroup).find((p) => p !== A.pdb);
 // An approved entry saved before this change: its mpEdited holds the weekly job's ligandNotes.
 const OLD = Object.entries(seed.entries).find(([, d]) => d.status === "approved" && d.mpEdited && d.mpEdited.ligandNotes && !d.pushed)?.[0]
   || Object.entries(seed.entries).find(([, d]) => d.status === "approved" && !d.pushed)?.[0];
+// Another approval from before the Editing step (no confirmed record), moved back to Editing by a second curator.
+const OLD2 = Object.entries(seed.entries).find(([k, d]) => k !== OLD && d.status === "approved" && !d.pushed && !d.confirmed && d.by && d.by !== "second-curator")?.[0];
 
 let failures = 0;
 const ok = (cond, what, extra) => {
@@ -60,7 +62,12 @@ function fakeGitHub() {
   gh.route = async (route) => {
     const req = route.request(), url = new URL(req.url()), m = req.method();
     const json = (status, data, headers = {}) => route.fulfill({ status, contentType: "application/json", headers, body: JSON.stringify(data) });
-    if (url.pathname === "/user") return json(200, { login: "andyyjiang", name: "Test Curator" }, { "X-OAuth-Scopes": "public_repo", "Access-Control-Expose-Headers": "X-OAuth-Scopes" });
+    if (url.pathname === "/user") {
+      // A second curator signs in with another token (curator colours, section 11).
+      const b = /ghp_e2efaketokenB/.test(req.headers().authorization || "");
+      return json(200, b ? { login: "second-curator", name: "Second Curator" } : { login: "andyyjiang", name: "Test Curator" },
+        { "X-OAuth-Scopes": "public_repo", "Access-Control-Expose-Headers": "X-OAuth-Scopes" });
+    }
     if (url.pathname === REPO) return json(200, { permissions: { push: true } });
     if (url.pathname === `${REPO}/contents/${CUR}`) {
       if (m === "GET") {
@@ -90,17 +97,17 @@ async function main() {
   const gh = fakeGitHub();
   const browser = await chromium.launch();
   const errors = [];
-  const newPage = async ({ width = 1300, scheme = "light" } = {}) => {
+  const newPage = async ({ width = 1300, scheme = "light", token = "ghp_e2efaketoken" } = {}) => {
     const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: scheme });
-    await ctx.addInitScript(() => {
+    await ctx.addInitScript((tok) => {
       try {
         if (!sessionStorage.getItem("e2e-init")) {
           sessionStorage.setItem("e2e-init", "1");
-          localStorage.setItem("mpstruc-curator-token-v1", "ghp_e2efaketoken");
+          localStorage.setItem("mpstruc-curator-token-v1", tok);
           localStorage.setItem("mpstruc-push-step-notice-v1", "1");
         }
       } catch { /* storage blocked */ }
-    });
+    }, token);
     await ctx.route("https://api.github.com/**", gh.route);
     // GitHub Pages: always the old copy of data/curation.json.
     await ctx.route(`http://127.0.0.1:${port}/${CUR}*`, (route) => route.fulfill({ status: 200, contentType: "application/json", body: seedText }));
@@ -368,6 +375,139 @@ async function main() {
     ok(fit.sw <= fit.w, "no sideways scrolling at 375 px", fit);
     ok(/rgb\((\d{1,2}), (\d{1,2}), (\d{1,2})\)/.test(fit.bg), "dark background in dark mode", fit.bg);
     await phone.ctx.close();
+
+    // ---- 11. Curator colours: choose one, see Editing rows marked per curator ----
+    console.log("11. Curator colours");
+    const [G, H] = free.slice(5);
+    if (!G || !H) throw new Error("not enough undecided suggestions for the colour test");
+    await page.goto(`${base}#/curators`);
+    await page.waitForSelector("#mp-mycolor");
+    ok(await page.locator("#mp-mycolor input[name=color][type=radio]").count() === 11, "ten preset swatches and Custom");
+    ok(/picked for you/.test(await page.locator(".mp-mycolor").textContent()), "says the colour was picked for them until they choose");
+    const nc = putCount();
+    await page.locator("label.mp-swatch", { has: page.locator("#mp-color-7") }).click();
+    const pick = await page.inputValue("#mp-color-7");
+    await page.locator("#mp-mycolor-save").click();
+    await waitPuts(page, nc + 1);
+    ok(gh.doc().curators?.andyyjiang?.color === pick, "colour saved in curation.json under curators", gh.doc().curators);
+    ok(gh.doc().log.at(-1).action === "color" && /colour/i.test(gh.puts.at(-1).message), "logged and committed", gh.puts.at(-1).message);
+    ok(Object.keys(gh.doc().entries).length === Object.keys(JSON.parse(gh.puts.at(-2).text).entries).length, "entries untouched by the colour save");
+    ok(/Saved/.test(await page.locator("#mp-mycolor-note").textContent()), "says it is saved");
+    ok(await page.evaluate(() => document.activeElement?.matches("#mp-mycolor input[name=color]:checked")), "focus stays on the chosen swatch after saving",
+      await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 120)));
+    ok(!(await page.locator(".mp-mycolor-preview").getAttribute("aria-live")), "the preview is not a live region (the note is)");
+    ok(await page.locator("#mp-mycolor-save").isDisabled(), "Save is off again until a different colour is picked");
+    // Custom colour, through the colour input.
+    await page.locator("#mp-color-input").fill("#118844");
+    ok(await page.locator("#mp-color-custom").isChecked(), "typing a custom colour selects Custom");
+    ok(!(await page.locator("#mp-mycolor-save").isDisabled()), "Save offered for the custom colour");
+    // Confirm G as curator A (andyyjiang).
+    await page.goto(`${base}#/automation/card/${G.pdb}`);
+    let n = putCount();
+    await page.locator(`#act-approve-${G.pdb}`).click();
+    await waitPuts(page, n + 1);
+    await clearToasts(page);
+    // Curator B confirms H, in another browser, without choosing a colour.
+    const bp = await newPage({ token: "ghp_e2efaketokenB" });
+    bp.page.on("pageerror", (e) => errors.push(e.message));
+    await bp.page.goto(`${base}#/automation/card/${H.pdb}`);
+    await signedIn(bp.page);
+    n = putCount();
+    await bp.page.locator(`#act-approve-${H.pdb}`).click();
+    await waitPuts(bp.page, n + 1);
+    ok(gh.entry(H.pdb)?.by === "second-curator", "B confirmed H", gh.entry(H.pdb));
+    ok(gh.doc().curators?.andyyjiang?.color === pick, "B's save keeps A's colour", gh.doc().curators);
+    // B moves an old approval (no confirmed record) back to Editing: it stays credited to its curator.
+    if (OLD2) {
+      const who = seed.entries[OLD2].by;
+      await clearToasts(bp.page);
+      await bp.page.goto(`${base}#/approved`);
+      await bp.page.waitForSelector(`#ap-toedit-${OLD2}`);
+      n = putCount();
+      await bp.page.locator(`#ap-toedit-${OLD2}`).click();
+      await waitPuts(bp.page, n + 1);
+      const e2 = gh.entry(OLD2);
+      ok(e2?.status === "editing" && e2.by === "second-curator" && e2.confirmed?.by === who, "Back to Editing keeps who confirmed it", e2 && { by: e2.by, confirmed: e2.confirmed });
+      await bp.page.goto(`${base}#/editing`);
+      await bp.page.waitForSelector(`#c-${OLD2}`);
+      ok(await bp.page.locator(`#c-${OLD2}`).getAttribute("data-curator") === who, "its Editing row shows the original curator's colour");
+    } else console.log("  (no old approved entry for the Back to Editing check)");
+    await bp.ctx.close();
+    // A sees both rows in Editing, each in its curator's colour.
+    const rowInfo = async (pg, pdb) => pg.evaluate((id) => {
+      const el = document.getElementById(`c-${id}`);
+      if (!el) return null;
+      const chip = el.querySelector(".mp-cur-head");
+      return { curator: el.dataset.curator, border: getComputedStyle(el).borderLeftColor, bw: getComputedStyle(el).borderLeftWidth,
+               chip: chip ? chip.textContent.trim() : "", chipBg: chip ? getComputedStyle(chip).backgroundColor : "", chipInk: chip ? getComputedStyle(chip).color : "" };
+    }, pdb);
+    const hexOf = (rgb) => `#${(rgb.match(/\d+/g) || []).slice(0, 3).map((v) => Number(v).toString(16).padStart(2, "0")).join("")}`;
+    const lum = (hex) => { const c = [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+    const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+    await page.goto(`${base}#/editing`);
+    await page.reload(); // pick up B's save
+    await signedIn(page);
+    await page.waitForSelector(`#c-${H.pdb}`);
+    const ga = await rowInfo(page, G.pdb), hb = await rowInfo(page, H.pdb);
+    ok(ga?.curator === "andyyjiang" && /Test Curator/.test(ga.chip), "A's row names A", ga);
+    ok(hb?.curator === "second-curator" && /Second Curator/.test(hb.chip), "B's row names B", hb);
+    ok(ga && hexOf(ga.border) === pick && parseFloat(ga.bw) >= 4, "A's row has A's chosen colour as its stripe", [ga?.border, pick]);
+    ok(ga && hb && ga.border !== hb.border, "B's row has a different colour", [ga?.border, hb?.border]);
+    ok(ga && ratio(hexOf(ga.chipBg), hexOf(ga.chipInk)) >= 4.5 && hb && ratio(hexOf(hb.chipBg), hexOf(hb.chipInk)) >= 4.5, "chip text is legible (4.5:1)");
+    const legend = await page.locator(".mp-cur-legend").textContent();
+    ok(/Test Curator/.test(legend) && /Second Curator/.test(legend), "legend lists both curators", legend);
+    await page.selectOption("#mp-edv-cur", "second-curator");
+    ok(await page.locator(`#c-${H.pdb}`).count() === 1 && await page.locator(`#c-${G.pdb}`).count() === 0, "filter by curator");
+    await page.selectOption("#mp-edv-cur", "");
+    // Approving keeps the marker (from the confirmed record).
+    await page.goto(`${base}#/editing/${G.pdb}`);
+    await page.waitForSelector(`#ed-${G.pdb}-form`);
+    n = putCount();
+    await page.locator(`#ed-${G.pdb}-approve`).click();
+    await waitPuts(page, n + 1);
+    await clearToasts(page);
+    await page.goto(`${base}#/approved`);
+    await page.waitForSelector(`#c-${G.pdb}`);
+    ok(await page.locator(`#c-${G.pdb}`).getAttribute("data-curator") === "andyyjiang", "Approved row keeps the confirming curator's colour");
+    // The Curators table shows each colour.
+    await page.goto(`${base}#/curators`);
+    await page.waitForSelector(".mp-table .mp-cur-chip");
+    ok(/Second Curator/.test(await page.locator(".mp-table").textContent()), "Curators table lists B with a colour chip");
+    // Default colours avoid each other and chosen colours while palette slots are free.
+    const tableColors = await page.evaluate(() => [...document.querySelectorAll(".mp-table .mp-cur-chip")].map((c) => c.getAttribute("style")));
+    ok(tableColors.length <= 10 && new Set(tableColors).size === tableColors.length, "every curator in the table has a different colour", tableColors);
+    // Upload to mpstruc (#/notinmpstruc): a pushed structure shows who confirmed it.
+    const doc = gh.doc();
+    doc.entries[G.pdb] = { ...doc.entries[G.pdb], pushed: { at: new Date().toISOString(), by: "andyyjiang", byName: "Test Curator" } };
+    gh.set(JSON.stringify(doc, null, 2) + "\n");
+    const errsBefore = errors.length;
+    await page.goto(`${base}#/notinmpstruc`);
+    await page.reload();
+    await signedIn(page);
+    await page.waitForSelector(`.mp-ready-row#c-${G.pdb}`);
+    ok(errors.length === errsBefore, "Upload to mpstruc renders without page errors", errors.slice(errsBefore));
+    ok(/Confirmed by/.test(await page.locator(`#c-${G.pdb} .mp-rej-facts`).textContent())
+      && await page.locator(`#c-${G.pdb} .mp-rej-facts .mp-cur-chip`).count() === 1, "Upload to mpstruc shows the Confirmed by chip");
+    ok(await page.locator(`#c-${G.pdb}`).getAttribute("data-curator") === "andyyjiang", "Upload to mpstruc row carries the curator's colour");
+    // Phone and dark mode: the rows still fit and the colours stay visible on the dark surface.
+    const ph = await newPage({ width: 375, scheme: "dark" });
+    await ph.page.goto(`${base}#/editing`);
+    await signedIn(ph.page);
+    await ph.page.waitForSelector(`#c-${H.pdb}`);
+    const dk = await rowInfo(ph.page, H.pdb);
+    const fit2 = await ph.page.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: window.innerWidth }));
+    ok(fit2.sw <= fit2.w, "Editing with colours: no sideways scrolling at 375 px", fit2);
+    ok(dk && ratio(hexOf(dk.border), "#161616") >= 3, "stripe stands out on the dark surface (3:1)", dk);
+    ok(dk && ratio(hexOf(dk.chipBg), hexOf(dk.chipInk)) >= 4.5, "dark-mode chip text is legible", dk);
+    await ph.page.goto(`${base}#/curators`);
+    await ph.page.waitForSelector("#mp-mycolor");
+    const fit3 = await ph.page.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: window.innerWidth }));
+    ok(fit3.sw <= fit3.w, "My colour: no sideways scrolling at 375 px", fit3);
+    await ph.page.goto(`${base}#/notinmpstruc`);
+    await ph.page.waitForSelector(`.mp-ready-row#c-${G.pdb} .mp-cur-chip`);
+    const fit4 = await ph.page.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: window.innerWidth }));
+    ok(fit4.sw <= fit4.w, "Upload to mpstruc with the Confirmed by chip: no sideways scrolling at 375 px (dark)", fit4);
+    await ph.ctx.close();
 
     ok(errors.length === 0, "no page errors", errors);
     await ctx.close();

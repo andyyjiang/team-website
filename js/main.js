@@ -3038,6 +3038,7 @@ links.addEventListener("click", (event) => {
   const PDB_RE = /^[0-9][A-Z0-9]{3}$/;
   // mode: "github" (a personal GitHub token) or "password" (a login-service session token).
   const cur = { token: null, mode: "github", user: null, verifying: false, error: "", signingIn: false, note: "", focusToken: false };
+  let colorPending = null;        // { login, color } while a curator's colour choice is being saved
   let remote = emptyCuration();   // the record as last read from (or written to) the repository
   let curation = emptyCuration(); // what the page shows: remote plus changes still being saved
   let remoteSha = null, importRuns = [], logLoaded = null, logBusy = false, logFilter = "";
@@ -3109,6 +3110,20 @@ links.addEventListener("click", (event) => {
     out.log = Array.isArray(doc.log) ? doc.log.filter(isObj) : [];
     // Re-generated drafts of undecided suggestions (see "Re-generate with the AI").
     out.drafts = rgNormaliseDrafts(doc.drafts);
+    // The colour each curator chose (see "Curator colours").
+    out.curators = normaliseCurators(doc.curators);
+    return out;
+  }
+  // curators: { <login or username>: { color: "#rrggbb", at } }. Only well-formed
+  // colours are kept; the file may not have the key at all (older files).
+  const CURATOR_KEY_RE = /^[A-Za-z0-9._-]{1,64}$/;
+  function normaliseCurators(map) {
+    const out = Object.create(null);
+    if (!isObj(map)) return out;
+    for (const [login, v] of Object.entries(map)) {
+      if (!CURATOR_KEY_RE.test(login) || !isObj(v) || typeof v.color !== "string" || !/^#[0-9a-f]{6}$/i.test(v.color)) continue;
+      out[login] = { color: v.color.toLowerCase(), ...(typeof v.at === "string" ? { at: v.at } : {}) };
+    }
     return out;
   }
 
@@ -3537,7 +3552,11 @@ links.addEventListener("click", (event) => {
       const now = raw.entries[pdb] === undefined ? null : raw.entries[pdb];
       if (JSON.stringify(now) !== (before.entries[pdb] ?? "null")) changes[pdb] = now;
     }
-    recentWrites = [...recentWrites, { t: Date.now(), sig: logSig(last), log: raw.log.slice(before.logLen), changes }].slice(-30);
+    // Curator colours changed by this save (see "Curator colours").
+    const cols = {}, was = isObj(before.curators) ? before.curators : {}, nowCols = isObj(raw.curators) ? raw.curators : {};
+    for (const k of Object.keys(nowCols)) if (JSON.stringify(nowCols[k]) !== (was[k] ?? "null")) cols[k] = nowCols[k];
+    recentWrites = [...recentWrites, { t: Date.now(), sig: logSig(last), log: raw.log.slice(before.logLen), changes,
+                                       ...(Object.keys(cols).length ? { curators: cols } : {}) }].slice(-30);
     saveRecent();
   }
   // doc: the normalised copy of raw. fromPages: the static file (the slowest copy), so
@@ -3551,6 +3570,7 @@ links.addEventListener("click", (event) => {
     if (!missing.length) return doc;
     const out = { ...doc, entries: { ...doc.entries }, log: [...doc.log] };
     for (const w of missing) {
+      if (isObj(w.curators)) out.curators = Object.assign(Object.create(null), out.curators, normaliseCurators(w.curators));
       const ch = isObj(w.changes) ? w.changes : {};
       const ok = normaliseCuration({ entries: Object.fromEntries(Object.entries(ch).filter(([, e]) => isObj(e))) }).entries;
       for (const pdb of Object.keys(ch)) { if (ok[pdb]) out.entries[pdb] = ok[pdb]; else delete out.entries[pdb]; }
@@ -3592,7 +3612,8 @@ links.addEventListener("click", (event) => {
         }
         raw.entries ||= {};
         raw.log ||= [];
-        const before = { logLen: raw.log.length, entries: Object.fromEntries(Object.entries(raw.entries).map(([k, v]) => [k, JSON.stringify(v)])) };
+        const before = { logLen: raw.log.length, entries: Object.fromEntries(Object.entries(raw.entries).map(([k, v]) => [k, JSON.stringify(v)])),
+                         curators: isObj(raw.curators) ? Object.fromEntries(Object.entries(raw.curators).map(([k, v]) => [k, JSON.stringify(v)])) : {} };
         try { apply(raw, doc); } catch (e) { keep(); throw e; }
         try {
           const res = await gh(`/repos/${REPO}/contents/${CUR_PATH}`, {
@@ -3619,6 +3640,8 @@ links.addEventListener("click", (event) => {
   // The page's view of the record, and the database built from it.
   function refreshView() {
     curation = { ...remote, entries: { ...remote.entries }, drafts: { ...(remote.drafts || {}) } };
+    // A colour being saved shows at once (see "Curator colours").
+    if (colorPending) curation.curators = Object.assign(Object.create(null), remote.curators, { [colorPending.login]: { color: colorPending.color } });
     for (const [pdb, entry] of optimistic) {
       if (entry) curation.entries[pdb] = entry; else delete curation.entries[pdb];
     }
@@ -3963,7 +3986,10 @@ links.addEventListener("click", (event) => {
     if (isPushed(d)) { toast(`${pdb} is in the database: remove it from the database first, then move it back to Editing.`, { kind: "error" }); return; }
     if (lastDecision && lastDecision.pdb === pdb) lastDecision = null;
     const { pushed: _p, submitted: _s, edited: _e, ...rest } = d;
-    const entry = { ...rest, status: "editing", ...stamp() };
+    // Keep who confirmed it: an approval from before the Editing step has no confirmed
+    // record, and its curator (by) confirmed and approved it in one step.
+    const keep = isObj(rest.confirmed) || !(d.by || d.byName) ? {} : { confirmed: { by: d.by, byName: d.byName, at: d.at } };
+    const entry = { ...rest, ...keep, status: "editing", ...stamp() };
     decide({
       pdb, entry, action: "unapprove",
       detail: `Moved ${pdb} back to Editing (was approved ${where(d).replace(/^as /, "")}); its edits are kept`,
@@ -4425,14 +4451,221 @@ links.addEventListener("click", (event) => {
     if (/^(log|rejected|approved)/.test(lastRoute)) location.hash = "#/curators"; else rerender();
   }
 
+  // ---- Curator colours ---------------------------------------------------------
+  // Each curator has a colour: every structure in Decisions › Editing (and in
+  // Approved, when known) is marked with the colour of the curator who confirmed
+  // it as a membrane protein, always next to their name. Curators choose theirs on
+  // the Curators tab ("My colour"); it is saved for everyone in data/curation.json
+  // ("curators": { <login>: { color: "#rrggbb", at } }) through commit(), so it works
+  // for GitHub-token and password sign-ins alike. Without a choice a curator gets a
+  // stable colour from the palette, picked from their login.
+  // The palette lives in css/style.css (--curator-1 … --curator-10); these are its
+  // names and the fallbacks used if the stylesheet has not loaded.
+  const CURATOR_PALETTE = [["Blue", "#2563eb"], ["Red", "#dc2626"], ["Green", "#15803d"], ["Purple", "#7c3aed"], ["Orange", "#ea580c"],
+    ["Teal", "#0e7490"], ["Magenta", "#c026d3"], ["Gold", "#ca8a04"], ["Brown", "#8b5a2b"], ["Slate", "#475569"]];
+  let curatorPalette = null;
+  function palette() {
+    if (curatorPalette) return curatorPalette;
+    const css = getComputedStyle(document.documentElement);
+    curatorPalette = CURATOR_PALETTE.map(([name, hex], i) => {
+      const v = css.getPropertyValue(`--curator-${i + 1}`).trim().toLowerCase();
+      return { name, color: /^#[0-9a-f]{6}$/.test(v) ? v : hex };
+    });
+    return curatorPalette;
+  }
+  // A curator's hash slot in the palette, from their login (FNV-1a).
+  function hashSlot(login) {
+    let h = 0x811c9dc5;
+    for (const ch of String(login || "").toLowerCase()) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h % palette().length;
+  }
+  const curatorsMap = () => curation.curators || Object.create(null);
+  const chosenColor = (login) => (login && Object.hasOwn(curatorsMap(), login) ? curatorsMap()[login].color : "");
+  // Default colours, the same for everyone with the same record: colours chosen by a
+  // curator are taken first; then each curator without a choice, in order of first
+  // appearance in the log (so earlier curators keep theirs as new ones join), gets the
+  // first free palette slot from their hash slot onwards. Only once all slots are taken
+  // do defaults repeat (the plain hash slot). Worked out once per view of the record.
+  let defaultsMemo = { of: null, n: -1, map: null };
+  function defaultAssignment() {
+    if (defaultsMemo.of === curation && defaultsMemo.n === curation.log.length) return defaultsMemo.map;
+    const order = [], seen = new Set();
+    const add = (login) => { login = typeof login === "string" ? plain(login) : ""; if (login && !seen.has(login)) { seen.add(login); order.push(login); } };
+    for (const x of curation.log) if (isObj(x)) add(x.by);
+    const rest = [];
+    for (const d of Object.values(curation.entries || {})) {
+      if (!isObj(d)) continue;
+      if (isObj(d.confirmed)) rest.push(d.confirmed.by || d.confirmed.byName);
+      rest.push(d.by || d.byName);
+    }
+    rest.push(...Object.keys(curatorsMap()));
+    rest.filter((l) => typeof l === "string").map(plain).sort().forEach(add);
+    const pal = palette(), used = new Set(order.map(chosenColor).filter(Boolean)), map = new Map();
+    for (const login of order) {
+      if (chosenColor(login)) continue;
+      const h = hashSlot(login);
+      let slot = h;
+      for (let k = 0; k < pal.length; k++) { const i = (h + k) % pal.length; if (!used.has(pal[i].color)) { slot = i; break; } }
+      used.add(pal[slot].color);
+      map.set(login, pal[slot].color);
+    }
+    defaultsMemo = { of: curation, n: curation.log.length, map };
+    return map;
+  }
+  const defaultColor = (login) => defaultAssignment().get(login) || palette()[hashSlot(login)].color;
+  const curatorColor = (login) => chosenColor(login) || defaultColor(login);
+  // Contrast: relative luminance and ratio (WCAG 2).
+  const hexRgb = (hex) => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16));
+  const rgbHex = (rgb) => `#${rgb.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("")}`;
+  function luminance(hex) {
+    const [r, g, b] = hexRgb(hex).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+  const contrast = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  // The colour as drawn on a surface: moved towards black (light mode) or white (dark
+  // mode) until it stands out from the surface (3:1, enough for a stripe or a dot).
+  function onSurface(hex, surface) {
+    const toward = luminance(surface) > 0.5 ? [0, 0, 0] : [255, 255, 255];
+    let rgb = hexRgb(hex);
+    for (let i = 0; i < 20 && contrast(rgbHex(rgb), surface) < 3; i++) rgb = rgb.map((v, k) => v + (toward[k] - v) * 0.12);
+    return rgbHex(rgb);
+  }
+  // Text on a chip of that colour: black or white, whichever reads better (always at least 4.5:1).
+  const inkOn = (hex) => (contrast(hex, "#000000") >= contrast(hex, "#ffffff") ? "#000000" : "#ffffff");
+  // CSS custom properties for an element marked with a curator's colour: the light-
+  // and dark-mode versions, chosen by the stylesheet (see .mp-cur in css/style.css).
+  function curatorVars(login) {
+    const c = curatorColor(login), l = onSurface(c, "#ffffff"), d = onSurface(c, "#161616");
+    return `--cur-l:${l};--cur-l-ink:${inkOn(l)};--cur-d:${d};--cur-d-ink:${inkOn(d)}`;
+  }
+  // Who confirmed a structure as a membrane protein: the confirmed record (kept from
+  // Editing on), else, for a structure still in Editing, whoever moved it there.
+  function confirmerOf(d) {
+    if (!isObj(d)) return null;
+    if (isObj(d.confirmed) && (typeof d.confirmed.by === "string" || typeof d.confirmed.byName === "string")) {
+      const login = plain(d.confirmed.by || d.confirmed.byName);
+      return { login, name: plain(d.confirmed.byName || d.confirmed.by) };
+    }
+    if (isEditing(d) && (d.by || d.byName)) return { login: plain(d.by || d.byName), name: plain(d.byName || d.by) };
+    return null;
+  }
+  // A chip: a coloured dot and the curator's name (the colour is never the only cue).
+  function curatorChip(login, name, { label = "", cls = "" } = {}) {
+    return `<span class="mp-cur mp-cur-chip${cls ? ` ${cls}` : ""}" style="${curatorVars(login)}"${label ? ` title="${esc(label)}"` : ""}>`
+      + `<span class="mp-cur-dot" aria-hidden="true"></span>${label ? `<span class="mp-visually-hidden">${esc(label)}: </span>` : ""}${esc(name || login)}</span>`;
+  }
+
+  // "My colour" on the Curators tab (signed in). choice: the swatch picked but not saved yet.
+  const myColor = { choice: "", busy: false, note: "", ok: false };
+  function colorBlock() {
+    const u = cur.user, saved = chosenColor(u.login), now = curatorColor(u.login);
+    const pick = myColor.choice || now;
+    const presets = palette().map((p, i) => `<label class="mp-swatch" style="--sw:${p.color}" title="${p.name}">
+        <input type="radio" name="color" value="${p.color}" id="mp-color-${i + 1}"${pick === p.color ? " checked" : ""}${myColor.busy ? " disabled" : ""}>
+        <span class="mp-swatch-box" aria-hidden="true"></span><span class="mp-visually-hidden">${p.name}</span></label>`).join("");
+    const custom = !palette().some((p) => p.color === pick);
+    return `<section class="mp-mycolor" aria-labelledby="mp-mycolor-h">
+      <h3 id="mp-mycolor-h">My colour</h3>
+      <p class="mp-summary" id="mp-mycolor-help">Structures you confirm as membrane proteins are marked with your colour in
+        <a href="#/editing">Decisions › Editing</a> (and in Approved), next to your name. Everyone sees the same colours.
+        ${saved ? "" : "You have not chosen one yet: this is the colour picked for you."}</p>
+      <form id="mp-mycolor" novalidate aria-describedby="mp-mycolor-help">
+        <fieldset class="mp-swatches"><legend>Choose a colour</legend>${presets}
+          <label class="mp-swatch mp-swatch-custom"><input type="radio" name="color" value="custom" id="mp-color-custom"${custom ? " checked" : ""}${myColor.busy ? " disabled" : ""}>
+            <span>Custom</span></label>
+          <label class="mp-color-pick" for="mp-color-input"><span class="mp-visually-hidden">Custom colour</span>
+            <input type="color" id="mp-color-input" value="${esc(pick)}"${myColor.busy ? " disabled" : ""}></label>
+        </fieldset>
+        <p class="mp-mycolor-preview"><span class="mp-of">Looks like:</span> <span id="mp-mycolor-chip">${curatorChipFor(u.login, u.name, pick)}</span></p>
+        <p class="mp-form-note${myColor.ok ? " ok" : ""}" id="mp-mycolor-note" aria-live="polite">${esc(myColor.note)}</p>
+        <div class="mp-actions"><button class="mp-btn" type="submit" id="mp-mycolor-save"${myColor.busy || pick === saved ? " disabled" : ""}>${myColor.busy ? "Saving…" : "Save my colour"}</button></div>
+      </form>
+    </section>`;
+  }
+  // The chip with a given colour (the preview, before it is saved).
+  function curatorChipFor(login, name, color) {
+    const l = onSurface(color, "#ffffff"), d = onSurface(color, "#161616");
+    return `<span class="mp-cur mp-cur-chip" style="--cur-l:${l};--cur-l-ink:${inkOn(l)};--cur-d:${d};--cur-d-ink:${inkOn(d)}"><span class="mp-cur-dot" aria-hidden="true"></span>${esc(name || login)}</span>`;
+  }
+  function wireColorBlock() {
+    const form = document.getElementById("mp-mycolor");
+    if (!form) return;
+    const input = document.getElementById("mp-color-input"), save = document.getElementById("mp-mycolor-save");
+    const picked = () => {
+      const r = form.querySelector("input[name=color]:checked");
+      return !r || r.value === "custom" ? input.value.toLowerCase() : r.value;
+    };
+    const update = () => {
+      myColor.choice = picked();
+      myColor.note = ""; myColor.ok = false;
+      document.getElementById("mp-mycolor-chip").innerHTML = curatorChipFor(cur.user.login, cur.user.name, myColor.choice);
+      document.getElementById("mp-mycolor-note").textContent = "";
+      save.disabled = myColor.busy || myColor.choice === chosenColor(cur.user.login);
+    };
+    form.addEventListener("change", update);
+    input.addEventListener("input", () => { document.getElementById("mp-color-custom").checked = true; update(); });
+    form.addEventListener("submit", (ev) => { ev.preventDefault(); saveMyColor(picked()); });
+  }
+  function saveMyColor(color) {
+    if (!signedIn() || myColor.busy) return;
+    color = String(color || "").toLowerCase();
+    if (!/^#[0-9a-f]{6}$/.test(color)) { myColor.note = "Choose a colour first."; rerender(); focusMyColor(true); return; }
+    const login = cur.user.login;
+    if (!CURATOR_KEY_RE.test(login)) { myColor.note = "Your sign-in name cannot hold a colour."; rerender(); focusMyColor(true); return; }
+    const name = palette().find((p) => p.color === color)?.name || color;
+    myColor.busy = true; myColor.note = ""; myColor.ok = false;
+    colorPending = { login, color };
+    refreshView();
+    rerender();
+    const at = new Date().toISOString();
+    commit(`Curator ${login}: choose the colour ${color}`, (raw) => {
+      if (!isObj(raw.curators)) raw.curators = {};
+      raw.curators[login] = { color, at };
+      raw.log.push({ at, by: login, byName: cur.user.name, action: "color", detail: `Chose ${name.toLowerCase() === color ? color : `${name} (${color})`} as their curator colour` });
+    }).then(() => {
+      myColor.note = `Saved. Structures you confirm are now marked in ${name === color ? color : name.toLowerCase()}.`; myColor.ok = true; myColor.choice = "";
+    }).catch((e) => {
+      if (e.status === 401) signOut(true);
+      myColor.note = `Could not save your colour. ${explain(e)}`;
+    }).finally(() => {
+      myColor.busy = false;
+      colorPending = null;
+      refreshView();
+      if (lastRoute === "curators") { rerender(); focusMyColor(!myColor.ok); } else render();
+    });
+  }
+  // Keep keyboard focus in the form after it is drawn again: on the chosen swatch, or on
+  // the save button after an error so the note beside it is read.
+  function focusMyColor(error) {
+    const el = error ? document.getElementById("mp-mycolor-save") : document.querySelector("#mp-mycolor input[name=color]:checked");
+    if (el && !el.disabled) el.focus({ preventScroll: true });
+    else document.querySelector("#mp-mycolor input[name=color]:checked")?.focus({ preventScroll: true });
+  }
+  // The legend at the top of Decisions › Editing: each curator with structures listed, and their colour.
+  function curatorLegend(rows) {
+    const by = new Map();
+    for (const r of rows) {
+      const w = confirmerOf(r.d);
+      if (!w) continue;
+      const x = by.get(w.login) || { name: w.name, n: 0 };
+      if (x.name === w.login && w.name !== w.login) x.name = w.name; // an old record may hold only the login
+      x.n++; by.set(w.login, x);
+    }
+    if (!by.size) return "";
+    const items = [...by].sort((a, b) => a[1].name.localeCompare(b[1].name, "en", { sensitivity: "base" }))
+      .map(([login, x]) => `<li>${curatorChip(login, x.name)} <span class="mp-of">${x.n}</span></li>`).join("");
+    return `<div class="mp-cur-legend" role="group" aria-labelledby="mp-cur-legend-h"><span class="mp-of" id="mp-cur-legend-h">Confirmed by:</span>
+      <ul>${items}</ul>${signedIn() ? `<a class="mp-of" href="#/curators">Choose your colour</a>` : ""}</div>`;
+  }
+
   // ---- Curators tab ----
   function curatorTable() {
     const by = new Map();
     for (const x of curation.log) {
       if (!x.by) continue;
       const r = by.get(x.by) || { name: x.byName || x.by, n: 0, last: "" };
-      r.n++;
-      // The name from the newest decision: people can change their display name.
+      if (x.action !== "color") r.n++; // choosing a colour is not a decision
+      // The name from the newest entry: people can change their display name.
       if (String(x.at) >= r.last) { r.last = String(x.at); r.name = x.byName || x.by; }
       by.set(x.by, r);
     }
@@ -4440,9 +4673,10 @@ links.addEventListener("click", (event) => {
     // The signed-in person's own row shows their name as it is now.
     const me = cur.mode === "password" && cur.user ? by.get(cur.user.login) : null;
     if (me && cur.user.name) me.name = cur.user.name;
+    // Each curator's colour (chosen, or picked for them), as Decisions › Editing shows it.
     const rows = [...by].sort((a, b) => b[1].last.localeCompare(a[1].last)).map(([login, r]) =>
-      `<tr><td>${esc(r.name)} <span class="mp-of">${esc(login)}</span></td><td>${r.n}</td><td>${esc(fmtDate(r.last))}</td></tr>`).join("");
-    return `<div class="mp-table-wrap"><table class="mp-table"><thead><tr><th>Curator</th><th>Changes</th><th>Last active</th></tr></thead>
+      `<tr><td>${curatorChip(login, r.name)} <span class="mp-of">${esc(login)}${chosenColor(login) ? "" : " · default colour"}</span></td><td>${r.n}</td><td>${esc(fmtDate(r.last))}</td></tr>`).join("");
+    return `<div class="mp-table-wrap"><table class="mp-table"><thead><tr><th>Curator and colour</th><th>Changes</th><th>Last active</th></tr></thead>
       <tbody>${rows}</tbody></table></div>`;
   }
 
@@ -4752,7 +4986,8 @@ links.addEventListener("click", (event) => {
           until a curator pushes them to the <a href="#/">Database</a> tab. Rejected structures are listed, with their reasons, in
           <a href="#/rejected">Decisions › Rejected</a>.
           Every change is listed in the <a href="#/log">Activity log</a>. ${mine ? `You have ${mine} current ${mine === 1 ? "decision" : "decisions"}.` : ""}</p>
-        ${byPw && u.mustChange ? finishBlock() : byPw ? accountBlock() : ""}
+        ${byPw && u.mustChange ? finishBlock() : colorBlock()}
+        ${byPw && !u.mustChange ? accountBlock() : ""}
         ${byPw && u.role === "admin" && !u.mustChange ? manageBlock() : ""}
         <h3>Curators</h3>
         ${curatorTable()}
@@ -4795,6 +5030,7 @@ links.addEventListener("click", (event) => {
 
   function wireCurators() {
     wireUploadOffer();
+    wireColorBlock();
     const form = document.getElementById("mp-signin");
     if (form) form.addEventListener("submit", (ev) => {
       ev.preventDefault();
@@ -5095,7 +5331,7 @@ links.addEventListener("click", (event) => {
   const LOG_ACT = { approve: "APPROVE", reject: "REJECT", undo: "UNDO", change: "CHANGE", edit: "EDIT", reason: "REASON",
                     unarchive: "UNARCHIVE", delete: "DELETE", restore: "RESTORE", "auto-reject": "AUTO-REJECT", "auto-unreject": "AUTO-UNREJECT",
                     push: "PUSH", unpush: "UNPUSH", submit: "SUBMIT", unsubmit: "UNSUBMIT", "in-mpstruc": "IN-MPSTRUC",
-                    regenerate: "REGENERATE", "revert-draft": "REVERT-DRAFT", confirm: "CONFIRM", unapprove: "TO-EDITING" };
+                    regenerate: "REGENERATE", "revert-draft": "REVERT-DRAFT", confirm: "CONFIRM", unapprove: "TO-EDITING", color: "COLOUR" };
   const LOG_SAY = { approve: "Approved", reject: "Rejected", undo: "Undid the last decision on", change: "Changed the decision on",
                     edit: "Edited the mpstruc entry for", reason: "Changed the reject reason of", unarchive: "Moved back to To decide:",
                     delete: "Deleted permanently (never suggested again):", restore: "Restored from Deleted to To decide:",
@@ -5103,7 +5339,7 @@ links.addEventListener("click", (event) => {
                     push: "Pushed to the database:", unpush: "Removed from the database (still approved):",
                     submit: "Marked as submitted to mpstruc:", unsubmit: "Marked as not submitted to mpstruc:", "in-mpstruc": "Now in the official mpstruc:",
                     regenerate: "Re-generated the draft with the AI for", "revert-draft": "Went back to the original draft of",
-                    confirm: "Confirmed as a membrane protein (to Editing):", unapprove: "Moved back to Editing:" };
+                    confirm: "Confirmed as a membrane protein (to Editing):", unapprove: "Moved back to Editing:", color: "Chose their curator colour" };
   const isAuto = (x) => x && x.by === AUTO_BY;
   function logLines() {
     const lines = curation.log.map((x) => {
@@ -5842,7 +6078,8 @@ links.addEventListener("click", (event) => {
           title="Move it back to Decisions › Editing, keeping its edits">Back to Editing</button>`}
         <button class="mp-btn secondary danger" type="button" id="ap-undo-${id}" data-act="undo" data-pdb="${id}"${off}>Undo approval</button>
       </div>`;
-    return `<article class="mp-rej-row mp-appr-row${checked ? " selected" : ""}${saving ? " saving" : ""}${r.pushed ? " pushed" : ""}" id="c-${id}" aria-labelledby="ap-h-${id}">
+    const conf = confirmerOf(d);
+    return `<article class="mp-rej-row mp-appr-row${conf ? " mp-cur" : ""}${checked ? " selected" : ""}${saving ? " saving" : ""}${r.pushed ? " pushed" : ""}" id="c-${id}" aria-labelledby="ap-h-${id}"${conf ? ` style="${curatorVars(conf.login)}" data-curator="${esc(conf.login)}"` : ""}>
       <input type="checkbox" class="mp-rej-check mp-appr-check" id="ap-sel-${id}" data-pdb="${id}"${checked ? " checked" : ""}${off} aria-label="Select ${id}">
       <div class="mp-rej-main">
         <div class="mp-rej-head">
@@ -5865,6 +6102,7 @@ links.addEventListener("click", (event) => {
         ${d.note ? `<p class="mp-rej-note"><span class="mp-of">Curator note:</span> ${esc(plain(d.note))}</p>` : ""}
         ${diff}
         <dl class="mp-rej-facts">
+          ${conf ? `<div><dt>Confirmed by</dt><dd>${curatorChip(conf.login, conf.name, { label: "Confirmed as a membrane protein by" })}</dd></div>` : ""}
           <div><dt>Approved by</dt><dd>${esc(r.who || "unknown")}</dd></div>
           <div><dt>Approved on</dt><dd><time datetime="${esc(r.at)}">${esc(fmtDate(r.at) || "—")}</time></dd></div>
           <div><dt>In the database</dt><dd>${r.pushed ? `Pushed by ${esc(r.pushedBy || "a curator")}, <time datetime="${esc(r.pushedAt)}">${esc(fmtDate(r.pushedAt))}</time>` : "Not yet"}</dd></div>
@@ -6274,25 +6512,28 @@ links.addEventListener("click", (event) => {
   // edits with the approval in one commit and moves it to Approved. What is typed
   // is kept in this browser until it is approved or discarded (see DraftStore).
   // #/editing/<ID> scrolls to that structure's editor.
-  const edv = { q: "", sort: "newest", focus: null };
+  const edv = { q: "", sort: "newest", focus: null, cur: "" }; // cur: only structures this curator confirmed
   const EDV_SORTS = [["newest", "Newest confirmed first"], ["pdb", "PDB ID"], ["subfamily", "Subfamily"], ["curator", "Curator who confirmed it"]];
   function editRows() {
     return Object.entries(curation.entries).filter(([, d]) => isEditing(d)).map(([pdb, d]) => {
       const c = candOf(pdb), m = safeMp(effectiveMp(d, c) || {});
-      return { pdb, d, c, m, name: m.name || "", title: plain((c && c.title) ?? d.title), who: plain(d.byName || d.by), at: plain(d.at),
+      const conf = confirmerOf(d);
+      return { pdb, d, c, m, name: m.name || "", title: plain((c && c.title) ?? d.title), who: plain(d.byName || d.by), at: plain(d.at), conf,
                sg: sgName(d.subgroup), unsaved: Boolean(drafts.get(pdb) && drafts.get(pdb).base && draftChanges(drafts.get(pdb)).length) };
     });
   }
   function editList() {
     const rows = editRows(), terms = edv.q.toLowerCase().split(/\s+/).filter(Boolean);
+    if (edv.cur && !rows.some((r) => r.conf && r.conf.login === edv.cur)) edv.cur = ""; // nothing of theirs left
     const cmp = {
       newest: (a, b) => b.at.localeCompare(a.at),
       pdb: () => 0,
       subfamily: (a, b) => a.sg.localeCompare(b.sg, "en", { sensitivity: "base" }),
-      curator: (a, b) => a.who.localeCompare(b.who, "en", { sensitivity: "base" }) || b.at.localeCompare(a.at),
+      curator: (a, b) => (a.conf?.name || "").localeCompare(b.conf?.name || "", "en", { sensitivity: "base" }) || b.at.localeCompare(a.at),
     };
     const shown = rows.filter((r) => {
-      const t = `${r.pdb} ${strip(r.name)} ${r.title} ${r.sg} ${groupOf(r.d.subgroup)} ${r.d.owner || ""} ${PLACEMENT_LABEL[r.d.placement] || ""} ${r.who} ${r.d.by || ""}`.toLowerCase();
+      if (edv.cur && (r.conf ? r.conf.login : "") !== edv.cur) return false;
+      const t = `${r.pdb} ${strip(r.name)} ${r.title} ${r.sg} ${groupOf(r.d.subgroup)} ${r.d.owner || ""} ${PLACEMENT_LABEL[r.d.placement] || ""} ${r.who} ${r.d.by || ""} ${r.conf ? `${r.conf.name} ${r.conf.login}` : ""}`.toLowerCase();
       return terms.every((x) => t.includes(x));
     }).sort((a, b) => (cmp[edv.sort] || cmp.newest)(a, b) || a.pdb.localeCompare(b.pdb));
     return { rows, shown };
@@ -6302,10 +6543,12 @@ links.addEventListener("click", (event) => {
     const c = r.c;
     const placed = ["parent", "daughter", "related"].includes(d.placement) && state.sgOf.has(d.subgroup);
     const badge = d.placement === "daughter" ? " daughter" : d.placement === "related" ? " related" : "";
-    return `<article class="mp-rej-row mp-edit-row${saving ? " saving" : ""}" id="c-${id}" aria-labelledby="ed-h-${id}">
+    const conf = r.conf;
+    return `<article class="mp-rej-row mp-edit-row${conf ? " mp-cur" : ""}${saving ? " saving" : ""}" id="c-${id}" aria-labelledby="ed-h-${id}"${conf ? ` style="${curatorVars(conf.login)}" data-curator="${esc(conf.login)}"` : ""}>
       <div class="mp-rej-main">
         <div class="mp-rej-head">
           ${pdbOut(r.pdb, { labelId: `ed-h-${r.pdb}` })}${emdbLinks(r.pdb)}
+          ${conf ? curatorChip(conf.login, conf.name, { label: "Confirmed as a membrane protein by", cls: "mp-cur-head" }) : ""}
           <a class="mp-of" href="#/pdb/${id}">PDB details</a>
           ${copyBtn(r.pdb, d.placement === "related")}
           <span class="mp-badge${badge}">${esc(placed ? PLACEMENT_LABEL[d.placement] || d.placement : "Where it goes: to choose")}</span>
@@ -6318,8 +6561,9 @@ links.addEventListener("click", (event) => {
         ${stageLine(r.pdb, d)}
         <p class="mp-appr-where"><span class="mp-of">Suggested:</span> ${placed ? apprWhere(d) : "the weekly job left where it goes to a curator: choose it below."}</p>
         <dl class="mp-rej-facts">
-          <div><dt>Confirmed by</dt><dd>${esc(r.who || "unknown")}</dd></div>
-          <div><dt>Confirmed on</dt><dd><time datetime="${esc(r.at)}">${esc(fmtDate(r.at) || "—")}</time></dd></div>
+          <div><dt>Confirmed by</dt><dd>${esc(conf ? conf.name : r.who || "unknown")}</dd></div>
+          <div><dt>Confirmed on</dt><dd><time datetime="${esc(isObj(d.confirmed) && d.confirmed.at ? plain(d.confirmed.at) : r.at)}">${esc(fmtDate(isObj(d.confirmed) && d.confirmed.at ? plain(d.confirmed.at) : r.at) || "—")}</time></dd></div>
+          ${conf && r.who && r.who !== conf.name ? `<div><dt>Last saved by</dt><dd>${esc(r.who)}</dd></div>` : ""}
           <div><dt>PDB title</dt><dd>${esc(r.title || "—")}</dd></div>
         </dl>
         ${fbBlock(r.pdb)}
@@ -6356,13 +6600,16 @@ links.addEventListener("click", (event) => {
         listing here (where it goes, name, species, method line, related lines, paper and a note), then press <b>Approve</b>: the edits are saved
         with the approval in one step and the structure moves to <a href="#/approved">Decisions › Approved</a>, where it waits to be pushed to the
         database. <b>Back to Automation</b> undoes the confirmation.</p>
+      ${curatorLegend(rows)}
       <form class="mp-filters mp-rej-filters" id="mp-edv-filters" role="search" aria-label="Filter structures in editing">
         <label>Sort<select name="sort" id="mp-edv-sort">${EDV_SORTS.map(([v, l]) => opt(v, l, edv.sort)).join("")}</select></label>
+        <label>Confirmed by<select name="cur" id="mp-edv-cur">${opt("", "Every curator", edv.cur)}${[...new Map(rows.filter((r) => r.conf).map((r) => [r.conf.login, r.conf.name]))]
+          .sort((a, b) => a[1].localeCompare(b[1], "en", { sensitivity: "base" })).map(([l, n]) => opt(esc(l), esc(n), esc(edv.cur))).join("")}</select></label>
         <label class="mp-rej-q">Search<input type="search" name="q" id="mp-edv-q" value="${esc(edv.q)}" placeholder="PDB ID, name, subfamily, curator" autocomplete="off"></label>
       </form>
-      <div class="mp-toolbar"><p class="mp-summary" id="mp-edv-count">${shown.length} ${shown.length === 1 ? "structure" : "structures"} in editing${edv.q ? " match the search" : ""}${
+      <div class="mp-toolbar"><p class="mp-summary" id="mp-edv-count">${shown.length} ${shown.length === 1 ? "structure" : "structures"} in editing${edv.q || edv.cur ? " match the search" : ""}${
         nUnsaved ? ` · ${nUnsaved} with unsaved changes in this browser` : ""}</p></div>
-      <div class="mp-rej-list">${page.map(editRow).join("") || `<p class="mp-empty">${edv.q ? "No structure matches the search."
+      <div class="mp-rej-list">${page.map(editRow).join("") || `<p class="mp-empty">${edv.q || edv.cur ? "No structure matches the search."
         : `Nothing is being edited. Approve suggestions on the <a href="#/automation">Automation</a> tab: they come here to be checked and edited.`}</p>`}</div>
       ${more(page.length, shown.length)}
     </div>`;
@@ -6372,6 +6619,7 @@ links.addEventListener("click", (event) => {
     if (form) {
       form.addEventListener("submit", (ev) => ev.preventDefault());
       form.elements.sort.addEventListener("change", () => { edv.sort = form.elements.sort.value; state.limit = PAGE; rerender(); });
+      form.elements.cur.addEventListener("change", () => { edv.cur = form.elements.cur.value; state.limit = PAGE; rerender(); });
       form.elements.q.addEventListener("input", () => { edv.q = form.elements.q.value; state.limit = PAGE; rerender(); });
     }
     app.querySelectorAll(".mp-edit-row [data-act=back]").forEach((btn) => btn.addEventListener("click", () => {
@@ -6850,8 +7098,8 @@ links.addEventListener("click", (event) => {
     const id = esc(r.pdb), d = r.d, saving = optimistic.has(r.pdb), off = saving ? " disabled" : "", sent = isObj(d.submitted);
     const checked = up.selected.has(r.pdb), c = candOf(r.pdb);
     const badge = d.placement === "daughter" ? " daughter" : d.placement === "related" ? " related" : "";
-    const listing = listingHash(r.pdb);
-    return `<article class="mp-rej-row mp-appr-row mp-ready-row${checked ? " selected" : ""}${saving ? " saving" : ""}" id="c-${id}" aria-labelledby="up-h-${id}">
+    const listing = listingHash(r.pdb), conf = confirmerOf(d);
+    return `<article class="mp-rej-row mp-appr-row mp-ready-row${conf ? " mp-cur" : ""}${checked ? " selected" : ""}${saving ? " saving" : ""}" id="c-${id}" aria-labelledby="up-h-${id}"${conf ? ` style="${curatorVars(conf.login)}" data-curator="${esc(conf.login)}"` : ""}>
       <input type="checkbox" class="mp-rej-check mp-up-check" id="up-sel-${id}" data-pdb="${id}"${checked ? " checked" : ""}${off} aria-label="Select ${id}">
       <div class="mp-rej-main">
         <div class="mp-rej-head">
@@ -6869,6 +7117,7 @@ links.addEventListener("click", (event) => {
         ${r.unplaced ? `<p class="mp-rej-wait">Not shown in the database: ${esc(String(d.owner).toUpperCase())}, the entry it goes under, is not listed there. Check where it goes before uploading it (its Status in the form download is left blank).</p>` : ""}
         ${d.note ? `<p class="mp-rej-note"><span class="mp-of">Curator note:</span> ${esc(plain(d.note))}</p>` : ""}
         <dl class="mp-rej-facts">
+          ${conf ? `<div><dt>Confirmed by</dt><dd>${curatorChip(conf.login, conf.name, { label: "Confirmed as a membrane protein by" })}</dd></div>` : ""}
           <div><dt>Approved by</dt><dd>${esc(r.who || "unknown")}</dd></div>
           <div><dt>Pushed</dt><dd>${esc(r.pushedBy || "a curator")}, <time datetime="${esc(r.pushedAt)}">${esc(fmtDate(r.pushedAt))}</time></dd></div>
           <div><dt>Submitted to mpstruc</dt><dd>${sent ? `${esc(plain(d.submitted.byName || d.submitted.by))}, <time datetime="${esc(plain(d.submitted.at))}">${esc(fmtDate(d.submitted.at))}</time>` : "Not yet"}</dd></div>
