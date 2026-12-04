@@ -23075,6 +23075,65 @@
    "suggestedSubgroup": null,
    "suggestedOwner": "",
    "membrane": 0.63
+  },
+  "30CI": {
+   "status": "rejected",
+   "reasonCode": "not_membrane",
+   "reason": "Not a membrane protein",
+   "by": "andyyjiang",
+   "byName": "andyyjiang",
+   "at": "2026-12-04T01:20:27.593Z",
+   "title": "Leishmania cytochrome bc1 complex with GNF5885",
+   "released": "2026-11-25",
+   "organism": "Leishmania tarentolae",
+   "res": 2.8,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": "43071879",
+   "doi": "10.1073/pnas.2622005123",
+   "mp": {
+    "name": "Cytochrome b / Cytochrome c1, heme protein, mitochondrial with bound GNF5885",
+    "species": "Leishmania tarentolae",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": null,
+    "resolution": "2.8",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": "43071879",
+     "authors": "Nagle AS, Lai YH, Caridha D, Deniston C, Vidal-Biggart A, Davis LC, Barnes WS, Mathison CJN, Gao MY, Liang F, Liu X, Stinson M, Ballard J, Yeh V, Smith J, Liu X, Lerario I, Chianelli D, Xie Y, Be C, Groessl T, Federe G, Read J, Bursulaya B, Shapiro M, Khare S, Brock A, Wen BG, Walker JR, Tuntland T, Honnappa S, Rao SPS, Spraggon G, Glynne RJ, Molteni V, &amp; Supek F",
+     "year": "2026",
+     "title": "Leishmania cytochrome bc1 complex inhibition has potential for shortening leishmaniasis treatment duration.",
+     "journal": "Proc.Natl.Acad.Sci.USA",
+     "volume": "123",
+     "issue": null,
+     "pages": null,
+     "doi": "10.1073/pnas.2622005123"
+    },
+    "pdbTitle": "Leishmania cytochrome bc1 complex with GNF5885",
+    "ligandNotes": [
+     {
+      "id": "A1J54",
+      "name": "2,5-dimethyl-6-[4-(2-phenylethyl)piperidin-1-yl]-4H-[1,2,4]triazolo[1,5-a]pyrimidin-7-one",
+      "decision": "named",
+      "why": "small-molecule ligand: curators name such ligands in 85% of mpstruc structures when the PDB title names a compound that may be them; mpstruc has not seen this one"
+     },
+     {
+      "id": "HEM",
+      "name": "PROTOPORPHYRIN IX CONTAINING FE",
+      "decision": "omitted",
+      "why": "curators named PROTOPORPHYRIN IX CONTAINING FE in 2 of the 299 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "HEC",
+      "name": "HEME C",
+      "decision": "omitted",
+      "why": "curators named HEME C in 0 of the 215 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ]
+   },
+   "suggested": "parent",
+   "suggestedSubgroup": "G03-S144",
+   "suggestedOwner": "",
+   "membrane": 0.795
   }
  },
  "log": [
@@ -27885,6 +27944,14 @@
    "action": "undo",
    "pdb": "30CI",
    "detail": "Undid the rejection of 30CI; back in To decide"
+  },
+  {
+   "at": "2026-12-04T01:20:27.593Z",
+   "by": "andyyjiang",
+   "byName": "andyyjiang",
+   "action": "reject",
+   "pdb": "30CI",
+   "detail": "Rejected 30CI: Not a membrane protein"
   }
  ]
 }
