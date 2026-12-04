@@ -27901,6 +27901,19 @@
    "action": "unarchive",
    "pdb": "30CI",
    "detail": "Moved 30CI back to To decide (was rejected: Not a membrane protein)"
+  },
+  {
+   "at": "2026-12-04T23:01:38.407Z",
+   "by": "andy_jiang",
+   "byName": "andyjiang",
+   "action": "color",
+   "detail": "Chose #ffa8a8 as their curator colour"
   }
- ]
+ ],
+ "curators": {
+  "andy_jiang": {
+   "color": "#ffa8a8",
+   "at": "2026-12-04T23:01:38.407Z"
+  }
+ }
 }
