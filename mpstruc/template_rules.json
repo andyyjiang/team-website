@@ -1,0 +1,86 @@
+{
+ "about": "Learned by `python -m mpstruc.template_rules build` (see mpstruc/template_rules.py). Counts only: official mpstruc entries of papers from 2020 on (the 150 entries of listing_eval's guard sample left out), and the checklist's TRAIN rows (190 rows).",
+ "host": {
+  "e coli": {
+   "official": {
+    "E. coli": 271,
+    "Escherichia coli": 7,
+    "E.coli": 7,
+    "E coli": 2,
+    "E. coli BL21(DE3)": 2
+   },
+   "checklist": {
+    "E. coli": 15
+   }
+  },
+  "h sapiens": {
+   "official": {
+    "HEK293 cells": 742,
+    "Homo sapiens": 3,
+    "HEK293": 3
+   },
+   "checklist": {
+    "HEK293 cells": 43,
+    "HEK293": 4
+   }
+  },
+  "k pastoris": {
+   "official": {
+    "Komagataella pastoris": 45,
+    "K. pastoris": 3,
+    "Kmoagataella pastoris": 2
+   },
+   "checklist": {
+    "Kmoagataella pastoris": 2
+   }
+  },
+  "s cerevisiae": {
+   "official": {
+    "S. cerevisiae": 23,
+    "Saccharomyces cerevisiae": 20
+   },
+   "checklist": {
+    "S. cerevisiae": 3,
+    "Saccharomyces cerevisiae": 2
+   }
+  },
+  "s frugiperda": {
+   "official": {
+    "Spodoptera frugiperda": 260,
+    "S. frugiperda": 253,
+    "Sf9 cells": 8,
+    "sf9 cells": 7
+   },
+   "checklist": {
+    "S. frugiperda": 41,
+    "Spodoptera frugiperda": 9
+   }
+  },
+  "t ni": {
+   "official": {
+    "Trichoplusia ni": 80
+   },
+   "checklist": {
+    "Trichoplusia ni": 4
+   }
+  }
+ },
+ "species": {
+  "rule": "source organism without strain/subspecies/serovar; 'sp.' names and viruses as the PDB writes them",
+  "official": {
+   "as PDB": 7,
+   "binomial": 250,
+   "other": 43
+  }
+ },
+ "lead": {
+  "rule": "a study's lead is its apo / ligand-free structure when it has one, else the first deposited",
+  "official 2023+": {
+   "studies": 673,
+   "lead is lowest ID": 466,
+   "studies with an apo title": 151,
+   "... lead is an apo structure": 127,
+   "... lead is the lowest ID": 94
+  }
+ }
+}

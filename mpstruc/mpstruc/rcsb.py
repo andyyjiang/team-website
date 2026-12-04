@@ -4,6 +4,7 @@ from __future__ import annotations
 import http.client
 import json
 import os
+import re
 import time
 import urllib.error
 import urllib.request
@@ -251,7 +252,7 @@ def entry_details(pdb_ids: list[str], batch: int = 100, max_age_s: float = 7 * 8
          "rcsb_entry_info { resolution_combined } "
          "rcsb_primary_citation { rcsb_authors title journal_abbrev journal_volume journal_issue page_first page_last "
          "year pdbx_database_id_DOI pdbx_database_id_PubMed } "
-         "polymer_entities { rcsb_polymer_entity { pdbx_description } "
+         "polymer_entities { rcsb_id rcsb_polymer_entity { pdbx_description } "
          "entity_poly { rcsb_entity_polymer_type rcsb_sample_sequence_length } "
          "rcsb_polymer_entity_container_identifiers { uniprot_ids } "
          "rcsb_entity_source_organism { ncbi_scientific_name taxonomy_lineage { name } } "
@@ -266,7 +267,72 @@ def entry_details(pdb_ids: list[str], batch: int = 100, max_age_s: float = 7 * 8
         if (i // batch) % 10 == 0 or i + batch >= len(todo):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(cache))
-    return {p: cache.get(p.upper()) for p in pdb_ids}
+    want = {p.upper() for p in pdb_ids}
+    if _add_entity_ids({k: v for k, v in cache.items() if k in want}, batch):
+        path.write_text(json.dumps(cache))
+    return {p: _sorted_entities(cache.get(p.upper())) for p in pdb_ids}
+
+
+def _entity_no(e: dict) -> int:
+    m = str(e.get("rcsb_id") or "").rsplit("_", 1)
+    return int(m[1]) if len(m) == 2 and m[1].isdigit() else 10 ** 6
+
+
+def _entity_key(e: dict) -> tuple:
+    return (((e.get("rcsb_polymer_entity") or {}).get("pdbx_description") or ""),
+            (e.get("entity_poly") or {}).get("rcsb_sample_sequence_length"),
+            tuple(sorted((e.get("rcsb_polymer_entity_container_identifiers") or {}).get("uniprot_ids") or [])))
+
+
+def _sorted_entities(det: dict | None) -> dict | None:
+    """The entry with its polymer entities in entity-ID order ('9ABC_1', '9ABC_2', ...). The PDB's
+    GraphQL API returns them in no fixed order (the same entry came back 1..n in one fetch and n..1
+    in a later one), and the species, host and names follow the first entities."""
+    if not det or not det.get("polymer_entities"):
+        return det
+    ents = det["polymer_entities"]
+    if all(_entity_no(a) <= _entity_no(b) for a, b in zip(ents, ents[1:])):
+        return det
+    return {**det, "polymer_entities": sorted(ents, key=lambda e: (_entity_no(e), _entity_key(e)))}
+
+
+def _add_entity_ids(cache: dict[str, dict | None], batch: int = 100) -> bool:
+    """Entity IDs for entries cached before they were fetched (matched by description, length
+    and UniProt IDs). Quietly skipped when the PDB cannot be reached: the order then stays as cached."""
+    todo = sorted(k for k, d in cache.items()
+                  if d and len(d.get("polymer_entities") or []) > 1 and any("rcsb_id" not in e for e in d["polymer_entities"]))
+    if not todo:
+        return False
+    q = ("query($ids: [String!]!) { entries(entry_ids: $ids) { rcsb_id polymer_entities { rcsb_id "
+         "rcsb_polymer_entity { pdbx_description } entity_poly { rcsb_sample_sequence_length } "
+         "rcsb_polymer_entity_container_identifiers { uniprot_ids } } } }")
+    changed = False
+    try:
+        for i in range(0, len(todo), batch):
+            chunk = todo[i:i + batch]
+            data = _post_json(GRAPHQL, {"query": q, "variables": {"ids": chunk}})
+            for e in (data.get("data") or {}).get("entries") or []:
+                if not e or not cache.get(e["rcsb_id"]):
+                    continue
+                pool = {}
+                for x in e.get("polymer_entities") or []:
+                    pool.setdefault(_entity_key(x), []).append(x["rcsb_id"])
+                for k in pool:
+                    pool[k].sort(key=lambda r: _entity_no({"rcsb_id": r}))
+                for x in cache[e["rcsb_id"]].get("polymer_entities") or []:
+                    ids = pool.get(_entity_key(x))
+                    if ids and "rcsb_id" not in x:
+                        x["rcsb_id"] = ids.pop(0)
+                        changed = True
+            for k in chunk:   # tried: an entity with no match is not asked about again
+                for x in (cache.get(k) or {}).get("polymer_entities") or []:
+                    if "rcsb_id" not in x:
+                        x["rcsb_id"], changed = None, True
+    except Exception as err:  # the drafts still work in the cached order
+        print(f"rcsb: could not fetch entity IDs ({err})")
+    return changed
+
+
 
 
 def entry_coverage(pdb_ids: list[str], batch: int = 100, max_age_s: float = 30 * 86400) -> dict[str, list | None]:
@@ -364,3 +430,45 @@ def entry_chains(pdb_ids: list[str], batch: int = 40, max_age_s: float = 30 * 86
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(cache))
     return {p: cache.get(p.upper()) for p in pdb_ids}
+
+
+EMDB_ID_RE = re.compile(r"^EMD-\d{4,6}$")
+
+
+def emdb_ids(pdb_ids: list[str], batch: int = 200, max_age_s: float = 30 * 86400,
+             post=None) -> dict[str, list[str]]:
+    """The EMDB map IDs ("EMD-12345") each entry was built from, in the PDB's order.
+
+    {PDB ID: ["EMD-...", ...]}; an entry with no map (X-ray, NMR) or one the PDB
+    does not know maps to []. Cached in its own file, refetched as a whole once
+    it is older than max_age_s (maps are added to entries rarely, but they are).
+    post: stand-in for the GraphQL call, for tests.
+    """
+    post = post or _post_json
+    path = CACHE_DIR / "emdb_ids.json"
+    cache: dict[str, list[str]] = {}
+    started = time.time()
+    if path.exists():
+        try:
+            doc = json.loads(path.read_text())
+            if isinstance(doc, dict) and time.time() - float(doc.get("at", 0)) < max_age_s:
+                cache, started = dict(doc.get("ids") or {}), float(doc["at"])
+        except (ValueError, TypeError, KeyError):
+            cache = {}
+    todo = sorted({str(p).upper() for p in pdb_ids if p} - cache.keys())
+    q = "query($ids: [String!]!) { entries(entry_ids: $ids) { rcsb_id rcsb_entry_container_identifiers { emdb_ids } } }"
+    for i in range(0, len(todo), batch):
+        chunk = todo[i:i + batch]
+        data = post(GRAPHQL, {"query": q, "variables": {"ids": chunk}})
+        found: dict[str, list[str]] = {}
+        for e in (data.get("data") or {}).get("entries") or []:
+            if not e or not e.get("rcsb_id"):
+                continue
+            raw = (e.get("rcsb_entry_container_identifiers") or {}).get("emdb_ids") or []
+            ids = [x.strip().upper() for x in raw if isinstance(x, str)]
+            found[e["rcsb_id"].upper()] = list(dict.fromkeys(x for x in ids if EMDB_ID_RE.match(x)))
+        for pid in chunk:
+            cache[pid] = found.get(pid, [])
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"at": started, "ids": cache}))
+    return {p: list(cache.get(str(p).upper(), [])) for p in pdb_ids if p}
