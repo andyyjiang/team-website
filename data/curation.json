@@ -22963,9 +22963,10 @@
    "placement": "daughter",
    "subgroup": "G03-S051",
    "owner": "2R4R",
+   "edited": true,
    "by": "andyyjiang",
    "byName": "andyyjiang",
-   "at": "2026-12-04T00:43:41.325Z",
+   "at": "2026-12-04T00:45:31.912Z",
    "title": "Beta2-BB3 Bound to Compound Propranolol",
    "released": "2026-11-25",
    "organism": "Homo sapiens",
@@ -23004,7 +23005,36 @@
    "suggested": "daughter",
    "suggestedSubgroup": "G03-S051",
    "suggestedOwner": "2R4R",
-   "membrane": 0.955
+   "membrane": 0.955,
+   "mpEdited": {
+    "name": "β2 adrenergic receptor - BB3 (de novo-designed α-helical fiducial protein) N-terminal fusion with bound propranolol",
+    "species": "Homo sapiens",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "Spodoptera frugiperda",
+    "resolution": "3.5",
+    "description": "cryo-EM structure<br /> with bound BI-167107, 3.20 &Aring;: 9ZJI<br /> with bound LM189, 3.40 &Aring;: 9ZJJ<br /> G<sub>s</sub> complex with bound BI-167107, 2.60 &Aring;: 9ZJK",
+    "bibliography": {
+     "pubMedId": "43069246",
+     "authors": "Vo AA, Sun YE, English JG, &amp; Robertson MJ",
+     "year": "2026",
+     "title": "Designing rigid protein fiducials to visualize GPCR conformational states.",
+     "journal": "Nat Commun",
+     "volume": "17",
+     "issue": null,
+     "pages": null,
+     "doi": "10.1038/s41467-026-78942-7"
+    },
+    "pdbTitle": "Beta2-BB3 Bound to Compound Propranolol",
+    "ligandNotes": [
+     {
+      "id": "SNP",
+      "name": "1-(ISOPROPYLAMINO)-3-(1-NAPHTHYLOXY)-2-PROPANOL",
+      "decision": "named",
+      "why": "small-molecule ligand: curators name such ligands in 96% of mpstruc structures when the PDB title mentions them; mpstruc has this one in 1 such structure, named in 1"
+     }
+    ],
+    "related": []
+   }
   }
  },
  "log": [
@@ -27783,6 +27813,14 @@
    "action": "approve",
    "pdb": "9ZJH",
    "detail": "Added 9ZJH as a daughter of 2R4R in G Protein-Coupled Receptors: Class A (G03-S051)"
+  },
+  {
+   "at": "2026-12-04T00:45:31.912Z",
+   "by": "andyyjiang",
+   "byName": "andyyjiang",
+   "action": "edit",
+   "pdb": "9ZJH",
+   "detail": "Edited 9ZJH as a daughter of 2R4R in G Protein-Coupled Receptors: Class A (G03-S051): changed Name"
   }
  ]
 }
