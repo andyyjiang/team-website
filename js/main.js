@@ -8241,7 +8241,9 @@ links.addEventListener("click", (event) => {
     clearTimeout(route.enterTimer);
     route.enterTimer = setTimeout(() => app.classList.remove("mp-enter"), 900);
     render();
-    window.scrollTo(0, 0);
+    // A card opened from a link (pendingScroll) is scrolled to by render(); a smooth scroll
+    // to the top here (html { scroll-behavior: smooth }) would run after it and win.
+    if (!pendingScroll.id) window.scrollTo({ top: 0, behavior: "instant" });
   }
 
   // Replacing the page blurs a focused input, which can fire "change" and call

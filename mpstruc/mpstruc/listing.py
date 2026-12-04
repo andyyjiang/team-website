@@ -169,8 +169,8 @@ FUSION_NAME = re.compile(r"^(green fluorescent protein|gfp|egfp|t4 lysozyme|endo
 
 
 # Fusion tags and crystallisation chaperones (as automation.FUSION_UNIPROT).
-FUSION_TAG_UNIPROT = {"P00720", "P0ABE7", "P0AEX9", "P42212", "P0AA25", "Q9ZEU2", "P61626", "P63165", "P0ACJ8",
-                      "P02185"}
+FUSION_TAG_UNIPROT = {"P00720", "P0ABE7", "P0AEX9", "P42212", "P0AA25", "Q9ZEU2", "Q9V2J8", "P61626", "P63165",
+                      "P0ACJ8", "P02185"}
 # Of those, the ones that are never a real binding partner when they come as a chain of their
 # own. Maltose-binding protein (P0AEX9) is the substrate-binding partner of the maltose
 # transporter ('MalFGK<sub>2</sub>-MBP'), and thioredoxin (P0AA25) has partners of its own.
@@ -1661,6 +1661,12 @@ _COND = re.compile(
     r"consensus|composite|full[- ]length|crystal|x-ray|cryo|structure\b)", re.I)
 
 
+# Symbols that name a complex of several proteins (mpstruc's TIM22 / TIM23 / TOM / SAM / LH2
+# complex families, photosystems and other machines), so '<SYMBOL> complex' keeps 'complex'.
+COMPLEX_SYMBOL = re.compile(r"TIM\d+|TOM\d*|TOC\d*|TIC\d*|SAM\d*|LH\d+|PSI+|NDH\d*|EMC|OST|BAM|MCU|SEC\d*|"
+                            r"TAT|OXA\d*|MAM|ERMES|MICOS|CBB3|SQR|FRD|ATP|NADH", re.I)
+
+
 def base_name(name: str | None) -> str | None:
     """An mpstruc name without its condition:
     'C5a receptor (C5aR) - G<sub>i</sub> complex, with bound C5a' -> 'C5a receptor (C5aR)'.
@@ -1688,8 +1694,13 @@ def base_name(name: str | None) -> str | None:
     # (MRGPR) MRGPRX2 complex with PAMP-12', 'GPR43 free fatty-acid receptor 2 (FFAR2) complex
     # with bound acetic acid'). Only after a lone gene-like symbol: 'NHE1-CHP1 complex',
     # 'FtsE-FtsX complex', 'BamABCDE complex' and 'cytochrome bc1 complex' name a complex.
+    # Symbols of multi-protein complexes keep it ('TIM22 complex with bound GGC1',
+    # 'Translocase of outer mitochondrial membrane (TOM) complex with bound Tom22', 'LH2
+    # complex', 'Photosystem I (PSI) complex'): COMPLEX_SYMBOL.
     if re.match(r"\s*(?:with|bound)\b", s[cut:], re.I):
-        out = re.sub(r"((?:^|\s)\(?[A-Z][A-Z0-9]{2,}\)?)\s+complex$", r"\1", out)
+        m = re.search(r"(?:^|\s)\(?([A-Z][A-Z0-9]{2,})\)?\s+complex$", out)
+        if m and not COMPLEX_SYMBOL.fullmatch(m.group(1)):
+            out = out[:m.end(1)] + (")" if out[m.end(1):m.end(1) + 1] == ")" else "")
     # Lower case only: 'Monoamine Oxidase A' keeps its 'A'. A word that only led into
     # the setting goes too ('RyR1 ryanodine receptor embedded in a lipid bilayer').
     out = re.sub(r"(?:\s+(?:in|with|and|of|at|from|by|for|to|the|a|an|embedded|reconstituted|incorporated|"
@@ -2036,14 +2047,17 @@ def family_wording(cond: str, family_names: list[tuple[str | None, str | None]])
 # ---------------------------------------------------------------- designed fusion partners
 
 # How official mpstruc names a membrane protein fused to a partner (python -m
-# mpstruc.fusion_names, reports/fusion_names.md: 242 fused entries among the 2,071 official
-# entries with cached PDB details): routine partners are left out of the name - BRIL 5 of 124
+# mpstruc.fusion_names, reports/fusion_names.md: 243 fused entries among the 2,144 official
+# entries with cached PDB details, about half of official mpstruc; outside that sample a few
+# do name one - 4U14 dsT4L, 6LI1 flavodoxin, 9M88 PGS): routine partners are rarely named - BRIL 5 of 124
 # (those name the construct itself: a modified BRIL, BRIL replacing a loop), T4 lysozyme 0 of
-# 50, GFP-like 0 of 26, PGS 0 of 11, LgBiT 0 of 10, xylanase / sialidase / endoglucanase 0 of
+# 50, GFP-like 0 of 26, PGS 0 of 12, LgBiT 0 of 10, xylanase / sialidase / endoglucanase 0 of
 # 6, MBP 0 of 5, rubredoxin 0 of 5, flavodoxin 0 of 3 - while the one designed fiducial fused
 # to a receptor (21TY, ARK1) is named: '<protein> - ARK1 (artificially designed fiducial
-# marker) complex ...'. No name gives an insertion site (0 of 242). So only a designed
-# partner of no UniProt entry, in a structure whose paper is about it, is named.
+# marker) complex ...'. No name gives an insertion site (0 of 243). So only a designed
+# partner of no UniProt entry, in a structure whose paper is about it, is named. The
+# '(designed fiducial protein)' wording is this tool's own, not 21TY's nor the curators'
+# ('de novo-designed α-helical fiducial protein'): the user is to choose it.
 ROUTINE_PARTNER = re.compile(
     r"bril|b562|cytochrome|t4\s*l|lysozyme|endolysin|gfp|fluorescent|neon|venus|cherry|bit$|lgbit|hibit|smbit|nanoluc|"
     r"luciferase|luc$|pgs\d*$|glycogen|rubredoxin|flavodoxin|xylanase|sialidase|endoglucanase|thioredoxin|trx|maltose|mbp|"
@@ -2111,7 +2125,7 @@ def fusion_partner(det: dict, core: set[str], coverage: list | None, tm: dict[st
     protein's chain carries MIN_INSERT or more residues of no UniProt entry (coverage:
     membrane.checked_coverage of the entry, one item per polymer entity), its PDB name
     names that partner ('MRGPRX2-BROL Fusion', 'GIPR fused to BREL'), the partner is no
-    routine helper (BRIL, T4 lysozyme, GFP, PGS, LgBiT, xylanase: never named, see
+    routine helper (BRIL, T4 lysozyme, GFP, PGS, LgBiT, xylanase: rarely named, see
     ROUTINE_PARTNER), and the entry says it is designed (a fiducial, de novo) in the
     chain's name, the PDB title or the paper's title. own: the protein's names ('|'-joined)."""
     if not det or not coverage:

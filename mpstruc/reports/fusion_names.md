@@ -1,15 +1,20 @@
 # Fusion partners in official mpstruc names
 
 Written by `python -m mpstruc.fusion_names` from the 2 Oct 2026 snapshot and the cached PDB
-details (2,071 of 4,337 official parents and daughters have them).
-242 of those entries have a membrane-protein chain fused to a partner.
+details (2,144 of 4,337 official parents and daughters have them).
+243 of those entries have a membrane-protein chain fused to a partner.
+The counts cover only the entries with cached details, not all of official mpstruc: entries
+outside the sample do name routine partners now and then (4U14 'disulfide-stabilized T4
+lysozyme (dsT4L)', 6LI1 'with flavodoxin fusion', 9M88 'GPR3 dimer, PGS fusion protein';
+9M88 has details but its GPR3 chain has no UniProt entry, so it is not counted). So routine
+partners are rarely named, not never.
 
 | Partner | Fused entries | Name names the partner |
 |---|---|---|
 | BRIL | 124 | 5 |
 | T4 lysozyme | 50 | 0 |
 | GFP-like | 26 | 0 |
-| PGS | 11 | 0 |
+| PGS | 12 | 0 |
 | luciferase fragment (LgBiT) | 10 | 0 |
 | glycosidase (xylanase, sialidase, endoglucanase) | 6 | 0 |
 | MBP | 5 | 0 |
@@ -18,7 +23,7 @@ details (2,071 of 4,337 official parents and daughters have them).
 | thioredoxin | 1 | 0 |
 | designed | 1 | 1 |
 
-Names that give the insertion site (ICL3, N-/C-terminal, ...): 0 of 242.
+Names that give the insertion site (ICL3, N-/C-terminal, ...): 0 of 243.
 
 Names that do name the partner:
 
@@ -34,6 +39,11 @@ curators do (the five BRIL names are about the construct itself: a modified BRIL
 a loop, a named StaR-bRIL construct). A designed partner
 with no UniProt entry, named in the chain's PDB name, in an entry that says it is designed (a
 fiducial, de novo) is named as '<protein> - <PARTNER> (<designed fiducial protein>) <site> fusion'.
+The parenthetical wording is not taken from either source: the one official example (21TY)
+writes '(artificially designed fiducial marker) complex' and gets no site, which this rule would
+word differently, and the curators wrote '(de novo-designed α-helical fiducial protein)', which
+the PDB text ('Designing rigid protein fiducials') does not support. It is a placeholder until
+the user picks the wording.
 No official name gives a site; it is added, from the chain's UniProt alignment and the receptor's
 membrane segments, because the curators' own entries for the structures of the designed-fiducial
 paper (their report on 9ZJD-9ZJK) write it; it is left out when it cannot be derived.

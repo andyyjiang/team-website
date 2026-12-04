@@ -1,7 +1,7 @@
 """The curators' 'Other structures reported in the same publication' line
 (automation.same_paper_lists) and designed fusion partners in names
 (listing.fusion_partner). All examples are invented."""
-from mpstruc.automation import same_paper_lists
+from mpstruc.automation import same_paper_lists, same_protein_test
 from mpstruc.listing import base_name, build, fusion_insert, fusion_partner, fusion_phrase
 
 DOI = "10.9999/invented.2026.1"
@@ -61,6 +61,36 @@ def test_mpstruc_entry_of_the_same_protein_merges_by_its_proteins():
     assert same_paper_lists(cands, index) == {"9EE1": ["4ZZ4"]}  # proteins unknown: another entry
     assert same_paper_lists(cands, index, {"4ZZ4": {"X00001"}}) == {}
     assert same_paper_lists(cands, index, {"4ZZ4": {"X00009"}}) == {"9EE1": ["4ZZ4"]}
+
+
+SEQ = "MKTLLVAGLLSAVSLAQAEPTRWFNGHYSDKLMEPQRSTVWYACDEFGHIKLMNPQRSTVWY" * 6
+
+
+def test_same_protein_under_two_accessions_is_one_protein():
+    # One protein placed in two entries under two accessions (a strain duplicate, a Swiss-Prot
+    # and a TrEMBL entry, the human and mouse ortholog): a placement question, no line.
+    cands = [cand("9GG1", "parent", None, ["X00001"]), cand("9GG2", "daughter", "1ZZ1", ["X00002"])]
+    assert same_paper_lists(cands) == {"9GG1": ["9GG2"], "9GG2": ["9GG1"]}  # unknown: two entries
+    same_name = {"X00001": {"name": "Transient receptor potential cation channel subfamily M member 4", "seq": SEQ},
+                 "X00002": {"name": "Transient receptor potential cation channel subfamily M member 4",
+                            "seq": SEQ[:300] + "W" * 60}}
+    assert same_paper_lists(cands, None, None, same_protein_test(same_name)) == {}
+    twins = {"X00001": {"name": "Multidrug resistance protein CDR1", "seq": SEQ},
+             "X00002": {"name": "Pleiotropic ABC efflux transporter of multiple drugs CDR1", "seq": SEQ[:-1] + "W"}}
+    assert same_paper_lists(cands, None, None, same_protein_test(twins)) == {}
+
+
+def test_paralogs_of_different_names_keep_the_line():
+    # LW and MW opsin: 96% identical, but two proteins (UniProt names them apart).
+    cands = [cand("9HH1", "parent", None, ["X00001"]), cand("9HH2", "daughter", "1ZZ1", ["X00002"])]
+    alt = "".join("W" if i % 25 == 0 else a for i, a in enumerate(SEQ))
+    opsins = {"X00001": {"name": "Long-wave-sensitive opsin 1", "seq": SEQ},
+              "X00002": {"name": "Medium-wave-sensitive opsin 1", "seq": alt}}
+    assert same_paper_lists(cands, None, None, same_protein_test(opsins)) == {"9HH1": ["9HH2"], "9HH2": ["9HH1"]}
+    # A generic name says nothing.
+    generic = {"X00001": {"name": "Uncharacterized protein", "seq": SEQ},
+               "X00002": {"name": "Uncharacterized protein", "seq": SEQ[::-1]}}
+    assert same_paper_lists(cands, None, None, same_protein_test(generic)) == {"9HH1": ["9HH2"], "9HH2": ["9HH1"]}
 
 
 def test_papers_are_kept_apart():
@@ -186,3 +216,15 @@ def test_mark_same_paper_sets_and_clears_the_field(monkeypatch):
     assert automation.mark_same_paper(cands, db) == 1
     assert cands[0]["samePaper"] == ["5ZZ5", "5ZZ6", "9HH2"]
     assert "samePaper" not in cands[1] and "samePaper" not in cands[2]  # a stale list goes
+
+
+def test_complex_symbols_keep_complex_before_a_partner():
+    assert base_name("TIM22 complex with bound GGC1") == "TIM22 complex"
+    assert base_name("Translocase of outer mitochondrial membrane (TOM) complex with bound Tom22") == \
+        "Translocase of outer mitochondrial membrane (TOM) complex"
+    assert base_name("LH2 complex with bound spheroidene") == "LH2 complex"
+    assert base_name("Photosystem I (PSI) complex with bound Fd") == "Photosystem I (PSI) complex"
+    # A lone receptor's symbol still drops it.
+    assert base_name("Mas-related GPCR (MRGPR) MRGPRX2 complex with PAMP-12") == "Mas-related GPCR (MRGPR) MRGPRX2"
+    assert base_name("GPR43 free fatty-acid receptor 2 (FFAR2) complex with bound acetic acid") == \
+        "GPR43 free fatty-acid receptor 2 (FFAR2)"

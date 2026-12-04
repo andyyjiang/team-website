@@ -58,7 +58,8 @@ FUSION_UNIPROT = {
     "P0AEX9",  # maltose-binding protein
     "P42212",  # GFP
     "P0AA25",  # thioredoxin
-    "Q9ZEU2",  # PGS (Pyrococcus abyssi glycogen synthase)
+    "Q9ZEU2",  # PGS (Pyrococcus abyssi glycogen synthase; an accession UniProt no longer serves)
+    "Q9V2J8",  # PGS as PDB entries map it (GlgA glycogen synthase, P. abyssi; 9M88)
     "P61626",  # human lysozyme
     "P63165",  # SUMO1
     "P0ACJ8",  # rubredoxin
@@ -1760,7 +1761,8 @@ def _paper_keys(doi, pmid) -> list[str]:
 
 
 def same_paper_lists(cands: list[dict], mp_papers: dict[str, list[tuple[str, str]]] | None = None,
-                     cores: dict[str, set] | None = None) -> dict[str, list[str]]:
+                     cores: dict[str, set] | None = None,
+                     equivalent=None) -> dict[str, list[str]]:
     """{pdb: the other PDB IDs of its paper} for the candidates that get the curators'
     "Other structures reported in the same publication" line.
 
@@ -1778,7 +1780,10 @@ def same_paper_lists(cands: list[dict], mp_papers: dict[str, list[tuple[str, str
 
     mp_papers: {paper key: [(pdb, mpstruc entry key)]} of what mpstruc lists (mp_paper_index);
     cores: {pdb: membrane proteins} of those mpstruc structures, when known. A paper is known
-    by its DOI and its PubMed ID; structures sharing either are one paper."""
+    by its DOI and its PubMed ID; structures sharing either are one paper.
+    equivalent(a, b): whether two UniProt accessions are the same protein (a strain duplicate,
+    a Swiss-Prot and a TrEMBL entry, an ortholog under the same name: same_protein_test);
+    two entries whose every accession has an equivalent in the other are one protein."""
     mp_papers, cores = mp_papers or {}, cores or {}
     parent: dict[str, str] = {}
 
@@ -1827,6 +1832,8 @@ def same_paper_lists(cands: list[dict], mp_papers: dict[str, list[tuple[str, str
             core = frozenset(by_pdb[head].get("uniprot") or []) if head in by_pdb else frozenset(cores.get(head) or ())
             core -= FUSION_UNIPROT
             proteins.add(core or u)
+        if equivalent and len(proteins) > 1:
+            proteins = _merge_equivalent(proteins, equivalent)
         if len(proteins) < 2:
             continue
         everything = mine | set(mp_rows)
@@ -1834,6 +1841,59 @@ def same_paper_lists(cands: list[dict], mp_papers: dict[str, list[tuple[str, str
             if c.get("placement") != "related":
                 out[c["pdb"]] = sorted(everything - {c["pdb"]})
     return out
+
+
+def _merge_equivalent(proteins: set, equivalent) -> set:
+    """proteins (frozensets of accessions, or an entry key for an unknown one) with the
+    ones that are the same protein (every accession of each has an equivalent in the
+    other) counted once."""
+    def covers(x: frozenset, y: frozenset) -> bool:
+        return all(any(a == b or equivalent(a, b) for b in y) for a in x)
+    out: list = []
+    for p in sorted(proteins, key=str):
+        if isinstance(p, frozenset) and any(isinstance(q, frozenset) and covers(p, q) and covers(q, p) for q in out):
+            continue
+        out.append(p)
+    return set(out)
+
+
+SAME_PROTEIN_IDENTITY = 0.98  # strain duplicates, Swiss-Prot/TrEMBL twins (CDR1 P43071/Q5ANA3: 99.9%)
+SAME_NAME_IDENTITY = 0.5      # same UniProt name, and plainly homologous (TRPM4 human/mouse: 83%)
+GENERIC_NAME = re.compile(r"uncharacteri[sz]ed|^putative|^predicted|^hypothetical|^(abc )?transporter$|^protein$")
+
+
+def _identity(a: str, b: str) -> float:
+    import difflib
+    if not a or not b:
+        return 0.0
+    m = sum(x.size for x in difflib.SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks())
+    return m / max(len(a), len(b))
+
+
+def _norm_name(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", (name or "").lower()).strip()
+
+
+def same_protein_test(info: dict[str, dict | None]):
+    """equivalent(a, b) for same_paper_lists from {accession: {"name", "seq"}} (uniprot.entries):
+    the same protein when the sequences are at least SAME_PROTEIN_IDENTITY identical, or UniProt
+    gives both the same (non-generic) name and they are at least SAME_NAME_IDENTITY identical
+    (or a sequence is unknown). Paralogs keep apart: LW and MW opsin are 96% identical but
+    differently named; beta1/beta2 adrenergic receptors are 47%."""
+    memo: dict[frozenset, bool] = {}
+
+    def equivalent(a: str, b: str) -> bool:
+        k = frozenset((a, b))
+        if k not in memo:
+            x, y = info.get(a) or {}, info.get(b) or {}
+            na, nb = _norm_name(x.get("name")), _norm_name(y.get("name"))
+            sa, sb = x.get("seq") or "", y.get("seq") or ""
+            ident = _identity(sa, sb) if sa and sb else None
+            same_name = bool(na) and na == nb and not GENERIC_NAME.search(na)
+            memo[k] = (ident is not None and ident >= SAME_PROTEIN_IDENTITY) or \
+                (same_name and (ident is None or ident >= SAME_NAME_IDENTITY))
+        return memo[k]
+    return equivalent
 
 
 def mp_paper_index(db: Database) -> dict[str, list[tuple[str, str]]]:
@@ -1856,11 +1916,24 @@ def mark_same_paper(cands: list[dict], db: Database) -> int:
         # The membrane proteins of the mpstruc structures involved, to tell a second entry
         # of the same protein from another protein (caches; without them each entry counts).
         mp_ids = sorted({x for v in lists.values() for x in v} - {c["pdb"] for c in cands})
+        cores: dict[str, set] = {}
         if mp_ids:
             try:
-                lists = same_paper_lists(cands, index, _cores(mp_ids))
+                cores = _cores(mp_ids)
+                lists = same_paper_lists(cands, index, cores)
             except Exception as err:
                 print(f"same paper: could not read the proteins of the mpstruc entries ({err})")
+        # The same protein under two accessions (strain duplicate, ortholog of the same name).
+        involved = {x for k, v in lists.items() for x in [k, *v]}
+        accs = sorted({a for c in cands if c["pdb"] in involved for a in c.get("uniprot") or []}
+                      | {a for p in involved for a in cores.get(p) or ()}) if lists else []
+        accs = [a for a in accs if a not in FUSION_UNIPROT]
+        if accs:
+            try:
+                from . import uniprot
+                lists = same_paper_lists(cands, index, cores, same_protein_test(uniprot.entries(accs)))
+            except Exception as err:
+                print(f"same paper: could not read UniProt names and sequences ({err})")
     for c in cands:
         if lists.get(c["pdb"]):
             c["samePaper"] = lists[c["pdb"]]

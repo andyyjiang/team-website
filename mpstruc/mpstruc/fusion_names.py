@@ -27,7 +27,7 @@ from .text import to_text
 PARTNERS = {
     "BRIL": ({"P0ABE7"}, r"\bbril\b|b562", r"(?<!anti-)bril|b562"),
     "T4 lysozyme": ({"P00720"}, r"t4 lysozyme|endolysin|\bt4l\b", r"lysozyme|t4l"),
-    "PGS": ({"Q9ZEU2"}, r"glycogen synthase|\bpgs\d*\b", r"\bpgs|glycogen synthase"),
+    "PGS": ({"Q9ZEU2", "Q9V2J8"}, r"glycogen synthase|\bpgs\d*\b", r"\bpgs|glycogen synthase"),
     "rubredoxin": ({"P0ACJ8"}, r"rubredoxin", r"rubredoxin"),
     "flavodoxin": (set(), r"flavodoxin", r"flavodoxin"),
     "GFP-like": ({"P42212"}, r"green fluorescent|\b[em]?gfp\b|neongreen|venus|cherry", r"gfp|fluorescent|neongreen|venus"),
@@ -89,7 +89,12 @@ def report_md(m: dict) -> str:
     out = ["# Fusion partners in official mpstruc names", "",
            "Written by `python -m mpstruc.fusion_names` from the 2 Oct 2026 snapshot and the cached PDB",
            f"details ({m['with_details']:,} of {m['entries']:,} official parents and daughters have them).",
-           f"{m['fused']} of those entries have a membrane-protein chain fused to a partner.", "",
+           f"{m['fused']} of those entries have a membrane-protein chain fused to a partner.",
+           "The counts cover only the entries with cached details, not all of official mpstruc: entries",
+           "outside the sample do name routine partners now and then (4U14 'disulfide-stabilized T4",
+           "lysozyme (dsT4L)', 6LI1 'with flavodoxin fusion', 9M88 'GPR3 dimer, PGS fusion protein';",
+           "9M88 has details but its GPR3 chain has no UniProt entry, so it is not counted). So routine",
+           "partners are rarely named, not never.", "",
            "| Partner | Fused entries | Name names the partner |", "|---|---|---|"]
     for k, n in sorted(m["by_partner"].items(), key=lambda kv: -kv[1]):
         out.append(f"| {k} | {n} | {m['named'].get(k, 0)} |")
@@ -101,6 +106,11 @@ def report_md(m: dict) -> str:
             "a loop, a named StaR-bRIL construct). A designed partner",
             "with no UniProt entry, named in the chain's PDB name, in an entry that says it is designed (a",
             "fiducial, de novo) is named as '<protein> - <PARTNER> (<designed fiducial protein>) <site> fusion'.",
+            "The parenthetical wording is not taken from either source: the one official example (21TY)",
+            "writes '(artificially designed fiducial marker) complex' and gets no site, which this rule would",
+            "word differently, and the curators wrote '(de novo-designed α-helical fiducial protein)', which",
+            "the PDB text ('Designing rigid protein fiducials') does not support. It is a placeholder until",
+            "the user picks the wording.",
             "No official name gives a site; it is added, from the chain's UniProt alignment and the receptor's",
             "membrane segments, because the curators' own entries for the structures of the designed-fiducial",
             "paper (their report on 9ZJD-9ZJK) write it; it is left out when it cannot be derived.", ""]
