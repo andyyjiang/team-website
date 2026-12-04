@@ -3208,6 +3208,9 @@ links.addEventListener("click", (event) => {
   //   <name> : <species> <E|B|A|V> (expressed in <host>), 3.10 Å
   //   cryo-EM structure
   //   <what differs>, 3.10 Å: 9ABC        (one line per related structure)
+  //   Family: <family> › Subfamily: <subfamily>
+  //   Master protein: <parent PDB ID>      (daughters and related entries)
+  //   PubMed ID: <PMID>                    (when known)
   // in two flavours: plain text, and HTML in a document font (Arial 10pt, highlighted
   // light green, not underlined; name bold, species italic, real sub/superscripts) for Word, Google Docs and email.
   // The fields are untrusted mpstruc markup: everything goes through safeMarkup().
@@ -3310,6 +3313,8 @@ links.addEventListener("click", (event) => {
     const same = (x) => x;
     const seen = new Set();
     const rest = [method, ...lines].filter((l) => l && !seen.has(copyPlain(l)) && seen.add(copyPlain(l)));
+    // Then where it goes and the paper's PubMed ID, as labelled lines (not part of the mpstruc entry itself).
+    rest.push(...copyPlaceLines(c, d, raw));
     // After the method and related lines: the paper's other structures, when the curators list them.
     const others = samePaperIds(c);
     if (others.length && !relatedOnly) rest.push(`${SAME_PAPER}: ${samePaperList(others, esc)}`);
@@ -3317,6 +3322,24 @@ links.addEventListener("click", (event) => {
       plain: [first(copyPlain, same, same, same), ...rest.map(copyPlain)].join("\n"),
       html: wrap([first(copyHtml, esc, (x) => `<b>${x}</b>`, copyItalic), ...rest.map(copyHtml)]),
     };
+  }
+  // The labelled lines a copy ends with (markup, sanitised by copyPlain/copyHtml):
+  //   Family: TRANSMEMBRANE PROTEINS: ALPHA-HELICAL › Subfamily: Histidine Kinase Receptors
+  //   Master protein: 6GRJ          (a daughter or related entry: the entry it goes under)
+  //   PubMed ID: 12345678           (when known)
+  // Placement: the curators' approved one when there is one (as the XML export uses), else the suggestion.
+  function copyPlaceLines(c, d, raw) {
+    const conf = isConfirmed(d) && ["parent", "daughter", "related"].includes(d.placement);
+    const placement = conf ? d.placement : c.placement;
+    const sg = state.sgOf.get(conf && d.subgroup ? d.subgroup : c.subgroup);
+    const owner = String((conf ? d.owner : c.ownerPdb) || "").toUpperCase();
+    const b = isObj(raw.bibliography) ? raw.bibliography : {};
+    const pmid = [b.pubMedId, c.pmid, d && d.pmid].map((v) => strip(String(v ?? "")).trim()).find((v) => /^\d{1,9}$/.test(v)) || "";
+    const out = [];
+    if (sg) out.push(`Family: ${sg.group.name} &rsaquo; Subfamily: ${sg.name}`);
+    if ((placement === "daughter" || placement === "related") && isPdbId(owner) && owner !== c.pdb) out.push(`Master protein: ${owner}`);
+    if (pmid) out.push(`PubMed ID: ${pmid}`);
+    return out;
   }
   // Resolution with two decimals, as mpstruc lists it ("3.1" is 3.10).
   function copyRes(v) {
