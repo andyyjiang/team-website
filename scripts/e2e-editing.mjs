@@ -246,6 +246,21 @@ async function main() {
       ok(lines.includes(`Master protein: ${DAU.ownerPdb}`) && lines.includes(`PubMed ID: ${(DAU.mp.bibliography && DAU.mp.bibliography.pubMedId) || DAU.pmid}`)
          && lines.some((l) => famRe.test(l)), `Automation copy of daughter ${DAU.pdb}: family, master and PubMed ID`, clip.plain);
     }
+    // A related suggestion listed under a daughter: names the daughter it is listed under and
+    // that daughter's parent as the master protein (not the daughter).
+    const byPdb = new Map(cands.map((c) => [c.pdb, c]));
+    const REL = cands.find((c) => c.placement === "related" && ![A, B, C].includes(c) && !seed.entries[c.pdb] && c.subgroup && c.mp
+      && byPdb.get(c.ownerPdb)?.placement === "daughter" && !seed.entries[c.ownerPdb] && byPdb.get(c.ownerPdb).ownerPdb
+      && !(db.groups || []).some((g) => g.subgroups.some((sg) => sg.parents.some((p) => (p.d || []).some((e) => e.pdb.toUpperCase() === c.ownerPdb) || p.pdb.toUpperCase() === c.ownerPdb))));
+    if (REL) {
+      const master = byPdb.get(REL.ownerPdb).ownerPdb;
+      await page.goto(`${base}#/automation/card/${REL.pdb}`);
+      await page.waitForSelector(`#c-${REL.pdb} .mp-copy`);
+      clip = await copyAndRead(page, `#c-${REL.pdb} .mp-copy`);
+      lines = clip.plain.split("\n");
+      ok(lines.includes(`Listed under: ${REL.ownerPdb}`) && lines.includes(`Master protein: ${master}`) && !lines.includes(`Master protein: ${REL.ownerPdb}`),
+         `Automation copy of related ${REL.pdb} under daughter ${REL.ownerPdb}: master protein is ${master}`, clip.plain);
+    } else ok(false, "found a related suggestion listed under a daughter to test");
     const PAR = cands.find((c) => c.placement === "parent" && ![A, B, C].includes(c) && !seed.entries[c.pdb] && c.subgroup && c.mp);
     if (PAR) {
       await page.goto(`${base}#/automation/card/${PAR.pdb}`);

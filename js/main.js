@@ -3334,12 +3334,40 @@ links.addEventListener("click", (event) => {
     const sg = state.sgOf.get(conf && d.subgroup ? d.subgroup : c.subgroup);
     const owner = String((conf ? d.owner : c.ownerPdb) || "").toUpperCase();
     const b = isObj(raw.bibliography) ? raw.bibliography : {};
-    const pmid = [b.pubMedId, c.pmid, d && d.pmid].map((v) => strip(String(v ?? "")).trim()).find((v) => /^\d{1,9}$/.test(v)) || "";
+    // The PubMed ID of the text being copied, as the XML export writes it: a curator who
+    // removed it from their edit gets none; only an unedited draft falls back to the candidate's.
+    const edited = isConfirmed(d) && isObj(d.mpEdited);
+    const pmid = [b.pubMedId, ...(edited ? [] : [c.pmid])].map((v) => strip(String(v ?? "")).trim()).find((v) => /^\d{1,9}$/.test(v)) || "";
     const out = [];
     if (sg) out.push(`Family: ${sg.group.name} &rsaquo; Subfamily: ${sg.name}`);
-    if ((placement === "daughter" || placement === "related") && isPdbId(owner) && owner !== c.pdb) out.push(`Master protein: ${owner}`);
+    if (isPdbId(owner) && owner !== c.pdb) {
+      if (placement === "daughter") out.push(`Master protein: ${owner}`);
+      else if (placement === "related") {
+        // Only a parent is a master protein (as in the XML export's masterProteinPdbCode):
+        // a related entry listed under a daughter names both the daughter and its parent.
+        const m = ownerMaster(owner);
+        if (m === "") out.push(`Master protein: ${owner}`);
+        else out.push(`Listed under: ${owner}`, ...(isPdbId(m) && m !== owner ? [`Master protein: ${m}`] : []));
+      }
+    }
     if (pmid) out.push(`PubMed ID: ${pmid}`);
     return out;
+  }
+  // Whether an owner PDB is itself a master: "" when it is a parent, its parent's PDB when it
+  // is a daughter (in mpstruc, or as approved/suggested here), null when it is not known.
+  function ownerMaster(owner) {
+    const refs = state.byPdb.get(owner) || [];
+    const dau = refs.find((r) => r.type === "daughter" && r.entry.parent && String(r.entry.pdb).toUpperCase() === owner);
+    if (dau) return String(dau.entry.parent.pdb).toUpperCase();
+    if (refs.some((r) => r.type === "parent" && String(r.entry.pdb).toUpperCase() === owner)) return "";
+    const oc = candOf(owner);
+    if (!oc) return null;
+    const od = decisionOf(oc);
+    const conf = isConfirmed(od) && ["parent", "daughter", "related"].includes(od.placement);
+    const pl = conf ? od.placement : oc.placement;
+    if (pl === "parent") return "";
+    if (pl === "daughter") return String((conf ? od.owner : oc.ownerPdb) || "").toUpperCase() || null;
+    return null;
   }
   // Resolution with two decimals, as mpstruc lists it ("3.1" is 3.10).
   function copyRes(v) {
