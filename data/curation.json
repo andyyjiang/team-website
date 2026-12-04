@@ -22873,9 +22873,10 @@
    "placement": "parent",
    "subgroup": "G03-S041",
    "owner": "",
+   "edited": true,
    "by": "andyyjiang",
    "byName": "andyyjiang",
-   "at": "2026-12-04T00:27:04.001Z",
+   "at": "2026-12-04T00:27:54.787Z",
    "title": "Cryo-EM structure of AGAP001487 in a nanodisc",
    "released": "2026-11-11",
    "organism": "Anopheles gambiae",
@@ -22920,7 +22921,42 @@
    "suggested": "parent",
    "suggestedSubgroup": "G03-S041",
    "suggestedOwner": "",
-   "membrane": 0.947
+   "membrane": 0.947,
+   "mpEdited": {
+    "name": "Innexin shaking-B (AGAP001487) gap junction hemichannel in nanodiscs, wild-type",
+    "species": "Anopheles gambiae",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "Homo sapiens",
+    "resolution": "3",
+    "description": "cryo-EM structure<br /> N-terminal deletion mutant, 2.76 &Aring;: 43YG",
+    "bibliography": {
+     "pubMedId": "43008025",
+     "authors": "Kawaguchi S, Nakano T, Hirano H, Watanabe M, Suzuki S, Nishikawa K, Fujiyoshi Y, &amp; Oshima A",
+     "year": "2026",
+     "title": "N-terminal integrity governs heptamer assembly and maturation in a mosquito innexin hemichannel.",
+     "journal": "Proc.Natl.Acad.Sci.USA",
+     "volume": "123",
+     "issue": null,
+     "pages": "e2627957123",
+     "doi": "10.1073/pnas.2627957123"
+    },
+    "pdbTitle": "Cryo-EM structure of AGAP001487 in a nanodisc",
+    "ligandNotes": [
+     {
+      "id": "CLR",
+      "name": "CHOLESTEROL",
+      "decision": "omitted",
+      "why": "curators named CHOLESTEROL in 4 of the 742 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "LBN",
+      "name": "1-palmitoyl-2-oleoyl-sn-glycero-3-phosphocholine",
+      "decision": "omitted",
+      "why": "curators named 1-palmitoyl-2-oleoyl-sn-glycero-3-phosphocholine in 0 of the 63 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ],
+    "related": []
+   }
   }
  },
  "log": [
@@ -27675,6 +27711,14 @@
    "action": "approve",
    "pdb": "43YC",
    "detail": "Added 43YC as a new parent in Channels: Other Ion Channels (G03-S041)"
+  },
+  {
+   "at": "2026-12-04T00:27:54.787Z",
+   "by": "andyyjiang",
+   "byName": "andyyjiang",
+   "action": "edit",
+   "pdb": "43YC",
+   "detail": "Edited 43YC as a new parent in Channels: Other Ion Channels (G03-S041): changed Name"
   }
  ]
 }
