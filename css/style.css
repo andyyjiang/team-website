@@ -1235,7 +1235,13 @@ a.mp-pdb:hover { color: var(--color-accent); text-decoration-color: currentColor
 .mp-diff-arrow { margin: 0 8px; color: var(--color-muted); }
 .mp-appr-preview { margin-top: 8px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 8px; }
 .mp-appr-preview .mp-draft { margin: 0; }
-.mp-appr-row .mp-ed { margin-top: 12px; }
+.mp-appr-row .mp-ed, .mp-edit-row .mp-ed { margin-top: 12px; }
+/* ---- Decisions › Editing: confirmed membrane proteins being edited ---- */
+.mp-badge.editing { text-transform: none; letter-spacing: 0.02em; color: var(--color-text); background: var(--color-bg-alt);
+  border-color: var(--color-border-strong); border-style: dashed; }
+.mp-rej-row.mp-edit-row { grid-template-columns: minmax(0, 1fr); border-left: 3px solid var(--color-daughter); } /* no selection box */
+.mp-edit-row .mp-edit-acts { margin-top: 10px; }
+.mp-ed-drafthint { margin: 6px 0 0; }
 .mp-push-notice { margin-bottom: 16px; }
 .mp-push-notice p + p { margin-top: 6px; }
 .mp-staged-note .mp-badge { margin-right: 4px; }
@@ -1609,10 +1615,10 @@ a.mp-mark:hover { text-decoration: underline; text-underline-offset: 2px; }
 .mp-table tr { scroll-margin-top: calc(var(--header-h) + var(--tabbar-h) + 12px); }
 .mp-chip.mp-hit-chip { border-color: var(--color-daughter); color: var(--color-daughter); font-weight: 600; }
 
-/* The curation steps strip: Automation > Approve > Push > Upload > In mpstruc. */
+/* The curation steps strip: Automation > Editing > Approve > Push > Upload > In mpstruc. */
 .mp-pipe { margin: 4px 0 16px; }
 .mp-pipe ol {
-  list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
   border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); overflow: hidden;
 }
 .mp-pipe li { position: relative; min-width: 0; }
@@ -1645,10 +1651,8 @@ a.mp-mark:hover { text-decoration: underline; text-underline-offset: 2px; }
 .mp-term-line.act-in-mpstruc .act, .mp-term-line.act-submit .act { color: var(--term-accent); }
 
 @media (max-width: 720px) {
-  /* Five steps on a phone: three on the first row, two on the second, both rows full width. */
-  .mp-pipe ol { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .mp-pipe li { grid-column: span 2; }
-  .mp-pipe li:nth-child(n + 4) { grid-column: span 3; }
+  /* Six steps on a phone: two rows of three. */
+  .mp-pipe ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .mp-pipe li:nth-child(4) { border-left: 0; }
   .mp-pipe li:nth-child(n + 4) { border-top: 1px solid var(--color-border); }
   .mp-pipe a { padding: 7px 8px 8px; column-gap: 5px; }
