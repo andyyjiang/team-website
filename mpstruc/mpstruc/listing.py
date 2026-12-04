@@ -1683,6 +1683,13 @@ def base_name(name: str | None) -> str | None:
             cut = m.start() + (s[m.start()] == ";" and bool(re.search(r"&#?\w+$", s[:m.start()])))
             break
     out = s[:cut]
+    # '<protein> <SYMBOL> complex with <partner>' says '<protein> in complex with <partner>':
+    # the 'complex' belongs to the condition, not to the protein's name ('Mas-related GPCR
+    # (MRGPR) MRGPRX2 complex with PAMP-12', 'GPR43 free fatty-acid receptor 2 (FFAR2) complex
+    # with bound acetic acid'). Only after a lone gene-like symbol: 'NHE1-CHP1 complex',
+    # 'FtsE-FtsX complex', 'BamABCDE complex' and 'cytochrome bc1 complex' name a complex.
+    if re.match(r"\s*(?:with|bound)\b", s[cut:], re.I):
+        out = re.sub(r"((?:^|\s)\(?[A-Z][A-Z0-9]{2,}\)?)\s+complex$", r"\1", out)
     # Lower case only: 'Monoamine Oxidase A' keeps its 'A'. A word that only led into
     # the setting goes too ('RyR1 ryanodine receptor embedded in a lipid bilayer').
     out = re.sub(r"(?:\s+(?:in|with|and|of|at|from|by|for|to|the|a|an|embedded|reconstituted|incorporated|"
@@ -2026,6 +2033,132 @@ def family_wording(cond: str, family_names: list[tuple[str | None, str | None]])
                   r"[- ](?:open|facing|closed|occluded))(?: state)\b", noun, cond)
 
 
+# ---------------------------------------------------------------- designed fusion partners
+
+# How official mpstruc names a membrane protein fused to a partner (python -m
+# mpstruc.fusion_names, reports/fusion_names.md: 242 fused entries among the 2,071 official
+# entries with cached PDB details): routine partners are left out of the name - BRIL 5 of 124
+# (those name the construct itself: a modified BRIL, BRIL replacing a loop), T4 lysozyme 0 of
+# 50, GFP-like 0 of 26, PGS 0 of 11, LgBiT 0 of 10, xylanase / sialidase / endoglucanase 0 of
+# 6, MBP 0 of 5, rubredoxin 0 of 5, flavodoxin 0 of 3 - while the one designed fiducial fused
+# to a receptor (21TY, ARK1) is named: '<protein> - ARK1 (artificially designed fiducial
+# marker) complex ...'. No name gives an insertion site (0 of 242). So only a designed
+# partner of no UniProt entry, in a structure whose paper is about it, is named.
+ROUTINE_PARTNER = re.compile(
+    r"bril|b562|cytochrome|t4\s*l|lysozyme|endolysin|gfp|fluorescent|neon|venus|cherry|bit$|lgbit|hibit|smbit|nanoluc|"
+    r"luciferase|luc$|pgs\d*$|glycogen|rubredoxin|flavodoxin|xylanase|sialidase|endoglucanase|thioredoxin|trx|maltose|mbp|"
+    r"sumo|myoglobin|darpin|halo|snap|flag|strep|his\d*|tag|fab|scfv|nb\d*|nanobody|mini|gs|gi|gq|go", re.I)
+PARTNER_IN_DESC = (
+    re.compile(r"[A-Za-z0-9)]-([A-Z][A-Za-z0-9]{1,7})\s+(?:fusion|chimera)\b", re.I),
+    re.compile(r"\bfused\s+(?:to|with)\s+(?:an?\s+|the\s+)?(?:de\s+novo[- ]designed\s+|designed\s+|computationally designed\s+)?"
+               r"([A-Z][A-Za-z0-9]{1,7})\b", re.I),
+)
+DESIGNED = re.compile(r"\bdesign|de novo|fiducial", re.I)
+MIN_INSERT = 50  # residues of a chain aligned to no UniProt entry that make a fused partner
+
+
+def fusion_insert(align: dict[str, list], length: int | None, tm: list[list[int]], acc: str) -> tuple[int, str | None] | None:
+    """The largest stretch of a chain that no UniProt entry covers (a fused partner), as
+    (its length, where it sits in `acc`'s membrane topology): 'N-terminal' before the
+    first membrane segment, 'C-terminal' after the last, and for a 7-TM receptor the loop
+    between two segments ('ICL3' between the fifth and the sixth, 'ICL2' between the third
+    and the fourth, 'ECL2' between the fourth and the fifth); None elsewhere (a membrane
+    protein of another topology, a position inside a segment) or without a topology. None when no stretch
+    of MIN_INSERT residues is uncovered.
+    align: {accession: [[entity_start, uniprot_start, length], ...]} (rcsb.entry_chains /
+    membrane.checked_coverage); length: the chain's length."""
+    regions = sorted(r for r in align.get(acc) or [] if r[2] >= 15)  # a few residues matched by chance are noise
+    if not regions:
+        return None
+    covered = {r[0] + j for rs in align.values() for r in rs if r[2] >= 15 for j in range(r[2])}
+    best = None
+
+    def gap(first: int, last: int, pos: float) -> None:
+        nonlocal best
+        n = sum(1 for i in range(first, last + 1) if i not in covered)
+        if n >= MIN_INSERT and (best is None or n > best[0]):
+            best = (n, pos)
+    gap(1, regions[0][0] - 1, regions[0][1] - 0.5)
+    for a, b in zip(regions, regions[1:]):
+        gap(a[0] + a[2], b[0] - 1, a[1] + a[2] - 0.5)
+    if length:
+        gap(regions[-1][0] + regions[-1][2], length, regions[-1][1] + regions[-1][2] - 0.5)
+    if not best:
+        return None
+    n, pos = best
+    tm = sorted(tm or [])
+    site = None
+    if tm:
+        if pos < tm[0][0]:
+            site = "N-terminal"
+        elif pos > tm[-1][1]:
+            site = "C-terminal"
+        elif len(tm) == 7:
+            # A 7-TM receptor (N-terminus outside): the loop after TM k is intracellular
+            # loop (k+1)/2 for odd k, extracellular loop k/2 for even k. A position inside a
+            # segment (an insertion that replaced part of it) gives no site.
+            k = next((i + 1 for i in range(6) if tm[i][1] - 3 <= pos <= tm[i + 1][0] + 3), None)
+            if k:
+                site = f"ICL{(k + 1) // 2}" if k % 2 else f"ECL{k // 2}"
+    return n, site
+
+
+def fusion_partner(det: dict, core: set[str], coverage: list | None, tm: dict[str, list] | None,
+                   own: str = "") -> dict | None:
+    """A designed partner fused to the protein, as curators name it, or None.
+
+    {"label": 'BROL', "about": 'designed fiducial protein', "site": 'ICL3' or None}: the
+    protein's chain carries MIN_INSERT or more residues of no UniProt entry (coverage:
+    membrane.checked_coverage of the entry, one item per polymer entity), its PDB name
+    names that partner ('MRGPRX2-BROL Fusion', 'GIPR fused to BREL'), the partner is no
+    routine helper (BRIL, T4 lysozyme, GFP, PGS, LgBiT, xylanase: never named, see
+    ROUTINE_PARTNER), and the entry says it is designed (a fiducial, de novo) in the
+    chain's name, the PDB title or the paper's title. own: the protein's names ('|'-joined)."""
+    if not det or not coverage:
+        return None
+    tm = tm or {}
+    cit = det.get("rcsb_primary_citation") or {}
+    words = " ".join([_title(det), cit.get("title") or ""])
+    own_n = {_norm(a) for a in own.split("|") if a}  # (its PDB name may hold the partner: not word by word)
+    for item in coverage:
+        align = item.get("align") or {}
+        accs = [a for a in align if a in core and len(tm.get(a) or []) >= 2]
+        if not accs:
+            continue
+        ent = next((e for e in _protein_entities(det) if set(accs) & _uniprots(e)), None)
+        if not ent:
+            continue
+        desc = _desc(ent)
+        label = None
+        for pat in PARTNER_IN_DESC:
+            for m in pat.finditer(desc):
+                tok = m.group(1)
+                if not ROUTINE_PARTNER.fullmatch(tok) and not ROUTINE_PARTNER.match(tok) and _norm(tok) not in own_n \
+                        and not any(tok.lower() == g.lower() for g in _genes(ent)):
+                    label = tok
+                    break
+            if label:
+                break
+        if not label or not DESIGNED.search(desc + " " + words):
+            continue
+        ins = fusion_insert(align, _length(ent) or len(item.get("seq") or "") or None, tm.get(accs[0]) or [], accs[0])
+        if not ins:
+            continue
+        text = f"{desc} {words}"
+        about = ("de novo-designed" if re.search(r"de novo", text, re.I) else
+                 "designed" if re.search(r"\bdesign", text, re.I) else "")
+        noun = "fiducial protein" if re.search(r"fiducial", text, re.I) else "fusion protein"
+        return {"label": label, "about": f"{about} {noun}".strip(), "site": ins[1]}
+    return None
+
+
+def fusion_phrase(f: dict | None) -> str:
+    """' - BROL (designed fiducial protein) ICL3 fusion' (the site only when it is known)."""
+    if not f:
+        return ""
+    return f" - {f['label']} ({f['about']}){' ' + f['site'] if f.get('site') else ''} fusion"
+
+
 # ---------------------------------------------------------------- the draft
 
 def _line(phrase: str, res: float | None, pdb: str) -> str:
@@ -2133,7 +2266,10 @@ def build(det: dict | None, core: set[str], related: list[tuple[str, dict | None
                     complex named from its title takes their spelling;
       group         [(pdb, details)] of the entry this one would be listed
                     under and its related structures: used to write
-                    `relatedLine`, the line to add to that entry.
+                    `relatedLine`, the line to add to that entry;
+      coverage, tm  the entry's chains against UniProt (membrane.checked_coverage)
+                    and {accession: membrane segments}: a designed fusion partner
+                    and its insertion site are named from them (fusion_partner).
     Text fields are mpstruc raw markup (entities escaped; <br />, <sub>,
     <sup> allowed).
     """
@@ -2183,9 +2319,19 @@ def build(det: dict | None, core: set[str], related: list[tuple[str, dict | None
             kept = [x for x in re.split(r",\s*|\s+and\s+", m.group(1)) if x and not has(x)]
             return f" in complex with {_join(kept)}" if kept else ""
         cond = re.sub(r" in complex with (.+?)(?= with bound |,|$)", partners, cond)
+    # A designed partner fused to the protein that the paper is about is named, with where
+    # it is inserted ('<protein> - BROL (designed fiducial protein) ICL3 fusion with bound
+    # E23'); routine partners (BRIL, T4 lysozyme, ...) never are (fusion_partner).
+    fus = fusion_partner(det, core, context.get("coverage"), context.get("tm"), "|".join(_aliases(det, core, aliases)))
+    if fus and base and not fam:
+        # The PDB's own name may carry the partner ('MRGPRX2-BROL Fusion').
+        bare = re.sub(rf"\s*[-/,]?\s*\b{re.escape(fus['label'])}\b(?:\s+(?:fusion|chimera)(?: protein)?)?", "", base, flags=re.I).strip(" ,/-")
+        base = bare or base
+    if fus and fam and re.search(rf"\b{re.escape(fus['label'])}\b", fam):
+        fus = None  # the family's own name already gives it
     if base:
         # A reused mpstruc name is already raw markup; a PDB name is plain text.
-        name = (base if fam else _mp(base)) + _mp(cond)
+        name = (base if fam else _mp(base)) + _mp(fusion_phrase(fus)) + _mp(cond)
         name = format_text(name)
 
     lines = []

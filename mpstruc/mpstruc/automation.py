@@ -1064,6 +1064,26 @@ def backtest_md(tune: dict, test: dict, later: dict, conf: dict, model: dict, th
     return "\n".join(L) + "\n"
 
 
+def fusion_inputs(ids: list[str]) -> tuple[dict[str, list | None], dict[str, list]]:
+    """({pdb: membrane.checked_coverage of its chains}, {accession: membrane segments}) for
+    naming a designed fusion partner and its insertion site (listing.fusion_partner). From
+    the caches the membrane score fills; empty if the PDB or UniProt cannot be reached."""
+    from . import membrane, uniprot
+    try:
+        chains = rcsb.entry_chains(sorted(set(ids)))
+        accs = sorted({a for v in chains.values() if v for e in v for a in e.get("align") or {}})
+        feats = uniprot.membrane_features(accs)
+        try:
+            prots = uniprot.entries(accs)
+        except Exception:  # without UniProt sequences the PDB's own alignment stands
+            prots = {}
+        cov = {p: membrane.checked_coverage(chains.get(p), feats, None, prots) for p in ids}
+        return cov, {a: (feats.get(a) or {}).get("tm") or [] for a in accs}
+    except Exception as err:  # the drafts still work without it: no fusion partner is named
+        print(f"listing: could not read chain coverage for fusion partners ({err})")
+        return {}, {}
+
+
 def add_listings(props: list[dict], db: Database | None = None,
                  summaries: dict[str, dict | None] | None = None) -> None:
     """Attach a draft mpstruc entry to each suggestion (see listing.py).
@@ -1105,6 +1125,7 @@ def add_listings(props: list[dict], db: Database | None = None,
     need = {p["pdb"] for p in props} | {e.pdbCode.upper() for f, _ in plan.values() for e in f} | \
            {x for _, g in plan.values() for x in g}
     det = listing.enrich(rcsb.entry_details(sorted(need)))
+    coverage, tm = fusion_inputs([p["pdb"] for p in props])
     by_core: dict[frozenset, list] | None = None
 
     def same_core() -> dict[frozenset, list]:
@@ -1154,7 +1175,8 @@ def add_listings(props: list[dict], db: Database | None = None,
         if not names and core:
             names = [(e.name, e.bibliography.year) for e in same_core().get(frozenset(core), [])]
         ctx = {"family_names": names, "group": [(x, det.get(x)) for x in group],
-               "subgroup_names": [e.name for e in sg_parents.get(p.get("subgroup"), [])]}
+               "subgroup_names": [e.name for e in sg_parents.get(p.get("subgroup"), [])],
+               "coverage": coverage.get(p["pdb"]), "tm": tm}
         mp = listing.build(det.get(p["pdb"]), core, [(r, det.get(r)) for r in sorted(by_owner.get(p["pdb"], []))], ctx)
         if not mp:
             continue
@@ -1679,6 +1701,8 @@ def reapply_rules(path: Path | None = None, db: Database | None = None) -> dict:
             for pdb in moved:
                 if new_mp.get(pdb):
                     by_pdb[pdb]["mp"] = new_mp[pdb]
+    if out["placements"]:  # a placement that moved can change which papers span several entries
+        mark_same_paper(cands, db)
     data["rulesApplied"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")
     path.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
     write_rule_files(db, kb, data["rulesApplied"], conflicts)
@@ -1693,6 +1717,7 @@ def relist(path: Path | None = None, db: Database | None = None) -> dict:
     and its compact JSON format, stay as they are. A candidate whose PDB
     details cannot be had keeps its old draft. Returns what changed."""
     path = path or SITE_DATA / "candidates.json"
+    db = db or load(source_xml())
     doc = json.loads(path.read_text(encoding="utf-8"))
     cands = doc.get("candidates") or []
     # add_listings only reads pdb, placement, ownerPdb and uniprot; drafts go to copies.
@@ -1715,8 +1740,133 @@ def relist(path: Path | None = None, db: Database | None = None) -> dict:
         if diff:
             out["changed"].append({"pdb": p["pdb"], **{k: [old.get(k), merged.get(k)] for k in diff}})
         p["mp"] = merged
+    before = {p["pdb"]: p.get("samePaper") for p in cands}
+    out["samePaper"] = mark_same_paper(cands, db)
+    out["samePaperChanged"] = sum(before[p["pdb"]] != p.get("samePaper") for p in cands)
     path.write_text(json.dumps(doc, separators=(",", ":")), encoding="utf-8")
     return out
+
+# ---------------------------------------------------------------- same-publication structures
+
+def _doi(s: str | None) -> str:
+    s = re.sub(r"^\s*(?:https?://(?:dx\.)?doi\.org/|doi:\s*)", "", str(s or ""), flags=re.I)
+    return s.strip().lower()
+
+
+def _paper_keys(doi, pmid) -> list[str]:
+    out = ["doi:" + _doi(doi)] if _doi(doi) else []
+    pm = str(pmid or "").strip()
+    return out + (["pmid:" + pm] if pm.isdigit() and int(pm) > 0 else [])
+
+
+def same_paper_lists(cands: list[dict], mp_papers: dict[str, list[tuple[str, str]]] | None = None,
+                     cores: dict[str, set] | None = None) -> dict[str, list[str]]:
+    """{pdb: the other PDB IDs of its paper} for the candidates that get the curators'
+    "Other structures reported in the same publication" line.
+
+    The line is for a paper on two or more significantly different proteins, not for a
+    study of one protein in several forms (its other structures are then related lines of
+    one entry): it applies when the paper's structures fall into more than one entry as the
+    automation places them. Every structure of the paper belongs to an entry: a parent,
+    daughter or review suggestion is one; a related suggestion belongs to the entry it goes
+    under (a suggestion or an mpstruc entry); an mpstruc entry and its related structures
+    are one. Entries with exactly the same membrane protein(s) count as one (a second entry
+    of the same protein is a placement question, not another protein). Only parents,
+    daughters and review suggestions get the line, never related ones, and it lists every
+    other structure of the paper (its own related structures too), whatever week each was
+    released in, sorted.
+
+    mp_papers: {paper key: [(pdb, mpstruc entry key)]} of what mpstruc lists (mp_paper_index);
+    cores: {pdb: membrane proteins} of those mpstruc structures, when known. A paper is known
+    by its DOI and its PubMed ID; structures sharing either are one paper."""
+    mp_papers, cores = mp_papers or {}, cores or {}
+    parent: dict[str, str] = {}
+
+    def find(x: str) -> str:
+        while parent.setdefault(x, x) != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for c in cands:
+        ks = _paper_keys(c.get("doi"), c.get("pmid"))
+        for k in ks[1:]:
+            parent[find(k)] = find(ks[0])
+    by_pdb = {c["pdb"]: c for c in cands}
+    papers: dict[str, list[dict]] = defaultdict(list)
+    for c in cands:
+        ks = _paper_keys(c.get("doi"), c.get("pmid"))
+        if ks:
+            papers[find(ks[0])].append(c)
+    out: dict[str, list[str]] = {}
+    for root, members in papers.items():
+        if not members:
+            continue
+        mp_rows: dict[str, str] = {}
+        for k in [k for k in list(parent) if find(k) == root]:
+            for pdb, key in mp_papers.get(k, []):
+                mp_rows.setdefault(pdb.upper(), key)
+        mine = {c["pdb"] for c in members}
+
+        def unit(c: dict, seen: frozenset = frozenset()) -> tuple:
+            if c.get("placement") != "related" or not c.get("ownerPdb"):
+                return ("cand", c["pdb"])
+            own = str(c["ownerPdb"]).upper()
+            if own in by_pdb and own not in seen:
+                return unit(by_pdb[own], seen | {c["pdb"]})
+            return ("mp", mp_rows.get(own) or own)
+        units: dict[tuple, set[str]] = defaultdict(set)
+        for c in members:
+            units[unit(c)].add(c["pdb"])
+        for pdb, key in mp_rows.items():
+            if pdb not in mine:
+                units[("mp", key)].add(pdb)
+        proteins = set()
+        for u, ids in units.items():
+            head = u[1] if u[0] == "cand" else sorted(ids)[0]
+            core = frozenset(by_pdb[head].get("uniprot") or []) if head in by_pdb else frozenset(cores.get(head) or ())
+            core -= FUSION_UNIPROT
+            proteins.add(core or u)
+        if len(proteins) < 2:
+            continue
+        everything = mine | set(mp_rows)
+        for c in members:
+            if c.get("placement") != "related":
+                out[c["pdb"]] = sorted(everything - {c["pdb"]})
+    return out
+
+
+def mp_paper_index(db: Database) -> dict[str, list[tuple[str, str]]]:
+    """{paper key ('doi:…' / 'pmid:…'): [(pdb, entry key)]} of every structure mpstruc
+    lists as an entry or a related structure, by the entry's own paper."""
+    out: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    for e in db.entries():
+        for k in _paper_keys(e.bibliography.doi, e.bibliography.pubMedId):
+            out[k].append((e.pdbCode.upper(), e.key))
+            out[k] += [(r.pdb.upper(), e.key) for r in e.related]
+    return out
+
+
+def mark_same_paper(cands: list[dict], db: Database) -> int:
+    """Set "samePaper" (same_paper_lists) on the candidates the rule applies to and drop
+    it from the others, in place. Returns how many have it."""
+    index = mp_paper_index(db) if hasattr(db, "entries") else {}  # (tests pass a stand-in database)
+    lists = same_paper_lists(cands, index)
+    if lists:
+        # The membrane proteins of the mpstruc structures involved, to tell a second entry
+        # of the same protein from another protein (caches; without them each entry counts).
+        mp_ids = sorted({x for v in lists.values() for x in v} - {c["pdb"] for c in cands})
+        if mp_ids:
+            try:
+                lists = same_paper_lists(cands, index, _cores(mp_ids))
+            except Exception as err:
+                print(f"same paper: could not read the proteins of the mpstruc entries ({err})")
+    for c in cands:
+        if lists.get(c["pdb"]):
+            c["samePaper"] = lists[c["pdb"]]
+        else:
+            c.pop("samePaper", None)
+    return len(lists)
 
 # ---------------------------------------------------------------- same-paper siblings
 
@@ -1935,8 +2085,9 @@ def add_siblings(path: Path | None = None, db: Database | None = None, find=None
     with them (the lead may now be an older structure: batch_leads takes the first deposited),
     keep every field the placement does not own, and have their listing re-drafted (the
     lead's description gains the related lines). Every other candidate, and the compact
-    JSON format, stay as they are. Returns {"added": [...], "studies": [{paper, before,
-    after}], "counts": {...}}; nothing is written when there is nothing to add."""
+    JSON format, stay as they are. Every candidate's "samePaper" list is brought up to date
+    (mark_same_paper). Returns {"added": [...], "studies": [{paper, before, after}],
+    "counts": {...}}; with nothing to add, the file is written only if a samePaper list changed."""
     from . import autoreject
     path = path or SITE_DATA / "candidates.json"
     db = db or load(source_xml())
@@ -1967,6 +2118,11 @@ def add_siblings(path: Path | None = None, db: Database | None = None, find=None
                                       fallback=siblings_mod.known_entries(cands))
     out = {"added": [], "studies": [], "counts": counts}
     if not sibs:
+        # Nothing to add; the same-publication lists are still brought up to date.
+        before = [c.get("samePaper") for c in cands]
+        mark_same_paper(cands, db)
+        if before != [c.get("samePaper") for c in cands]:
+            path.write_text(json.dumps(doc, separators=(",", ":")), encoding="utf-8")
         return out
     key_of = lambda c: siblings_mod.paper_key(c.get("doi"), c.get("pmid"))
     touched_papers = {s["paper"] for s in sibs.values()}
@@ -2027,6 +2183,7 @@ def add_siblings(path: Path | None = None, db: Database | None = None, find=None
     doc["candidates"] = [by_pdb.get(c["pdb"], c) for c in cands] + [by_pdb[p] for p in sorted(sibs) if p in by_pdb]
     if ordered:  # the weekly run's order
         doc["candidates"].sort(key=lambda c: (-(c.get("membrane") or 0), c["pdb"]))
+    mark_same_paper(doc["candidates"], db)
     added = [p for p in sorted(sibs) if p in by_pdb]
     stats = doc.setdefault("stats", {})
     stats[siblings_mod.STAT] = stats.get(siblings_mod.STAT, 0) + len(added)
@@ -2063,7 +2220,8 @@ def main() -> None:
     if args.cmd == "relist":
         r = relist(Path(args.file) if args.file else None, db)
         print(f"relist: re-drafted {r['redrafted']} of {r['candidates']} candidates; changed: {r['names']} names, "
-              f"{r['descriptions']} descriptions, {r['relatedLines']} related lines")
+              f"{r['descriptions']} descriptions, {r['relatedLines']} related lines; {r['samePaper']} with other structures "
+              f"of the same paper ({r['samePaperChanged']} changed)")
         return
 
     if args.cmd == "siblings":
@@ -2206,7 +2364,10 @@ def main() -> None:
     # PDB has no DOI for yet count as out; the rest wait as 'accepted, not out yet'.
     all_cits = {**fresh_cits, **cits}
     stats["papers found by title"] = awaiting.resolve_titles(all_cits)
-    add_listings(props)
+    add_listings(props, db)
+    # The curators' 'Other structures reported in the same publication' line, for a paper
+    # on several different proteins (after the siblings joined, so any release week counts).
+    stats["with other structures of the same paper"] = mark_same_paper(props, db)
     awaiting.fill_found(props, all_cits)
     run_day = dt.datetime.now(dt.timezone.utc).date().isoformat()
     wait_rec, wait_stats = awaiting.update(props, all_cits, wait_rec, run_day, hold=unpub_rejected)

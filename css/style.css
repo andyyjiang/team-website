@@ -952,6 +952,7 @@ a.mp-pdb:hover { color: var(--color-accent); text-decoration-color: currentColor
 /* Structures waiting for their paper ("To be published" in the PDB) */
 .mp-await-note { margin: 10px 0 4px; max-width: 75ch; overflow-wrap: anywhere; }
 .mp-sib-note { margin: 4px 0; max-width: 75ch; font-size: 0.8rem; color: var(--color-muted); overflow-wrap: anywhere; }
+.mp-samepaper { margin: 6px 0 8px; max-width: 75ch; font-size: 0.86rem; line-height: 1.55; color: var(--color-text); overflow-wrap: anywhere; }
 .mp-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .mp-edit {
   display: flex; flex-wrap: wrap; gap: 12px 14px; align-items: end; margin-top: 12px; padding: 14px;

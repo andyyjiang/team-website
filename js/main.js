@@ -1165,6 +1165,35 @@ links.addEventListener("click", (event) => {
     const why = s.sameProteinAs ? `it is the same protein as ${esc(String(s.sameProteinAs))}, from the same paper` : `it is from the same paper${mates}`;
     return `<p class="mp-sib-note">Released ${esc(rel)}, ${where}; included because ${why}.</p>`;
   }
+  // The curators' "Other structures reported in the same publication" line (c.samePaper,
+  // automation.same_paper_lists): only on a parent or daughter of a paper on several
+  // different proteins, listing every other structure of the paper. It goes on the card and
+  // in the copied text, never into the mpstruc entry itself (mpstruc entries do not use it).
+  const SAME_PAPER = "Other structures reported in the same publication";
+  function samePaperIds(c) {
+    if (!c || !Array.isArray(c.samePaper) || placeOf(c).placement === "related") return [];
+    return [...new Set(c.samePaper.map((x) => String(x).toUpperCase()).filter(isPdbId))].filter((id) => id !== c.pdb);
+  }
+  // "A.", "A and B.", "A, B, and C." (the curators' own punctuation); item: each ID as text or a link.
+  function samePaperList(ids, item) {
+    const xs = ids.map(item);
+    if (xs.length < 3) return `${xs.join(" and ")}.`;
+    return `${xs.slice(0, -1).join(", ")}, and ${xs[xs.length - 1]}.`;
+  }
+  // Each ID goes to its own card, or to where mpstruc lists it.
+  function samePaperHref(id) {
+    if (auto.cands && candIndex().has(id)) return `#/automation/card/${id}`;
+    return officialHash(id) || `#/find/${id}`;
+  }
+  function samePaperNote(c) {
+    const ids = samePaperIds(c);
+    if (!ids.length) return "";
+    const link = (id) => {
+      const listed = !(auto.cands && candIndex().has(id)) && inMpNow(id);
+      return `<a href="${esc(samePaperHref(id))}"${listed ? ` title="${esc(id)} is in mpstruc: open its listing"` : ` title="Open the card of ${esc(id)}"`}>${esc(id)}</a>${listed ? ' <span class="mp-of">(in mpstruc)</span>' : ""}`;
+    };
+    return `<p class="mp-samepaper">${SAME_PAPER}: ${samePaperList(ids, link)}</p>`;
+  }
   const newlyPublished = (c) => !!c.publishedOn && c.publishedOn === runDay();
   const shortDay = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
   function awaitingNote(c) {
@@ -1800,6 +1829,7 @@ links.addEventListener("click", (event) => {
       ${c.awaiting ? awaitingNote(c) : ""}
       ${c.sibling ? siblingNote(c) : ""}
       ${mpListing(c, shownMp, shownRel)}
+      ${samePaperNote(c)}
       <div class="mp-like">
         <span>Membrane protein</span><meter min="0" max="1" low="0.3" high="0.7" optimum="1" value="${c.membrane}"></meter><b>${pct(c.membrane)} likely</b>
       </div>
@@ -3173,6 +3203,9 @@ links.addEventListener("click", (event) => {
     const same = (x) => x;
     const seen = new Set();
     const rest = [method, ...lines].filter((l) => l && !seen.has(copyPlain(l)) && seen.add(copyPlain(l)));
+    // After the method and related lines: the paper's other structures, when the curators list them.
+    const others = samePaperIds(c);
+    if (others.length && !relatedOnly) rest.push(`${SAME_PAPER}: ${samePaperList(others, esc)}`);
     return {
       plain: [first(copyPlain, same, same, same), ...rest.map(copyPlain)].join("\n"),
       html: wrap([first(copyHtml, esc, (x) => `<b>${x}</b>`, copyItalic), ...rest.map(copyHtml)]),

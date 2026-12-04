@@ -31,6 +31,7 @@ python3 -m mpstruc.template_style          # what the supervisor corrects -> rep
 python3 -m mpstruc.template_eval --split all --write   # drafts vs approved entries -> reports/template_baseline.md
 python3 -m mpstruc.template_rules build    # conventions learned from approved + official entries -> template_rules.json
 python3 -m mpstruc.listing_eval            # drafts vs official mpstruc entries (guard for listing changes)
+python3 -m mpstruc.fusion_names            # how official names treat fused partners -> reports/fusion_names.md
 python3 -m mpstruc.blind prepare           # blind splits r1/r2/r3/test -> cache/blind/ (dossiers, truth, blinded KB)
 python3 -m mpstruc.blind kb r1 "ABC transporter"   # search mpstruc as a blind curator of r1 may see it
 python3 -m mpstruc.blind score r1 decisions.json   # compare decisions with what mpstruc did
@@ -79,6 +80,7 @@ that file with `python3 -m mpstruc.web` whenever the XML snapshot changes. Previ
 | `guard_sample.json` | That sample, frozen (public PDB IDs only), so every checkout scores the same entries |
 | `model.json` | Fitted likelihood model, default cut-off and per-rule confidence (from `backtest`) |
 | `mpstruc/blind.py` | Blind curation harness: frozen week splits, PDB-only dossiers, blinded mpstruc search (`kb`), scoring of decisions against mpstruc, the automation run blind (`reports/blind/baseline.md`) |
+| `mpstruc/fusion_names.py` | How official names treat fused partners (BRIL, T4L, designed fiducials): `reports/fusion_names.md` |
 | `CURATION_LESSONS.md` | General curation rules learned in the blind rounds (inclusion, placement, naming, fields, related lines), with counts and public examples |
 | `../.github/workflows/mpstruc-weekly.yml` | Thursday job: refresh `../data/candidates.json` and `../data/mpstruc.json` |
 
@@ -198,3 +200,17 @@ them are added), picks the right subfamily first 93% of the time, and gets the w
   than every 9xxx ID); `python -m mpstruc.automation siblings` adds them to the current file without a weekly
   run. The paper lookup is cached for 3 days; if the PDB search fails, a paper keeps its last cached entries,
   or in CI (no cache) the entries the previous `data/candidates.json` held.
+- **Other structures of the same paper.** A paper on two or more significantly different proteins
+  (its structures fall into more than one entry as the automation places them: separate parents or
+  daughters, not related lines of one entry, and not two entries of exactly the same membrane
+  proteins) gets the curators' line "Other structures reported in the same publication: …" on each of
+  its parents and daughters (never on a related line). The list (`samePaper` in `data/candidates.json`)
+  holds every other PDB ID of the paper that is a suggestion or already in mpstruc, whatever week it was
+  released in; `run`, `relist`, `siblings` and `apply-rules` fill it. The Automation tab shows it on the
+  card, each ID linking to its card or mpstruc listing, and puts it in the copied text; it is not part of
+  the mpstruc entry (mpstruc entries do not use it, 0 in the official file).
+- **Designed fusion partners in names.** A designed partner fused to the protein (no UniProt entry, named
+  in the chain's PDB name, the entry or paper saying it is designed or a fiducial) is named with its
+  insertion site from the UniProt alignment and the membrane segments: "<protein> - BROL (designed
+  fiducial protein) ICL3 fusion with bound E23". Routine partners (BRIL, T4 lysozyme, PGS, GFP, LgBiT,
+  rubredoxin, ...) stay out of the name, as in official mpstruc (`reports/fusion_names.md`).
