@@ -22871,12 +22871,12 @@
   "43YC": {
    "status": "approved",
    "placement": "parent",
-   "subgroup": "G03-S041",
+   "subgroup": "G03-S040",
    "owner": "",
    "edited": true,
    "by": "andyyjiang",
    "byName": "andyyjiang",
-   "at": "2026-12-04T00:27:54.787Z",
+   "at": "2026-12-04T00:31:56.141Z",
    "title": "Cryo-EM structure of AGAP001487 in a nanodisc",
    "released": "2026-11-11",
    "organism": "Anopheles gambiae",
@@ -22923,7 +22923,7 @@
    "suggestedOwner": "",
    "membrane": 0.947,
    "mpEdited": {
-    "name": "Innexin shaking-B (AGAP001487) gap junction hemichannel in nanodiscs, wild-type",
+    "name": "Innexin shaking-B (AGAP001487) gap junction hemichannel in nanodisc, wild-type",
     "species": "Anopheles gambiae",
     "taxonomicDomain": "Eukaryota",
     "expressedInSpecies": "Homo sapiens",
@@ -27719,6 +27719,14 @@
    "action": "edit",
    "pdb": "43YC",
    "detail": "Edited 43YC as a new parent in Channels: Other Ion Channels (G03-S041): changed Name"
+  },
+  {
+   "at": "2026-12-04T00:31:56.141Z",
+   "by": "andyyjiang",
+   "byName": "andyyjiang",
+   "action": "edit",
+   "pdb": "43YC",
+   "detail": "Edited 43YC as a new parent in Channels: Gap Junctions and Related Channels (G03-S040) (was a new parent in Channels: Other Ion Channels (G03-S041)): changed Subfamily, Name"
   }
  ]
 }
