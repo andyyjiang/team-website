@@ -1,7 +1,7 @@
 {
- "version": "1.20",
- "pr": 20,
- "title": "Database links, password sign-in and checklist-trained drafts",
- "mergedAt": "2026-12-04T01:24:19Z",
- "sha": "49f3beb5da894da62de3cfb2fb6ee83dcdc8df27"
+ "version": "1.21",
+ "pr": 21,
+ "title": "Turn on username and password sign-in",
+ "mergedAt": "2026-12-04T05:42:49Z",
+ "sha": "d4441ed7008acfe10578de3fc7f61b12b447c47d"
 }
