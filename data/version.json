@@ -1,7 +1,7 @@
 {
- "version": "1.23",
- "pr": 23,
- "title": "Invite links, display names and curator colours",
- "mergedAt": "2026-12-04T21:16:48Z",
- "sha": "8970bd37ef33b50137ef2c1fc60b8e3227f331af"
+ "version": "1.24",
+ "pr": 24,
+ "title": "Learning results: teach the weekly automation from blind curation rounds",
+ "mergedAt": "2026-12-04T23:00:21Z",
+ "sha": "13f8f5b8490580a98a34327fe0b3f73b6eccae10"
 }
