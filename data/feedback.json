@@ -84,6 +84,61 @@
     "relatedLine": "x-ray: additional structure, 3.56 &Aring;: 33WJ",
     "generated": "2026-11-19T03:39+00:00"
    }
+  },
+  {
+   "id": "fb-mx88t7rb-z2ea57",
+   "pdb": "43YC",
+   "category": "description",
+   "text": "nnexin shaking-B (AGAP001487) gap junction hemichannel in nanodisc, wild-type : Anopheles gambiae E (expressed in Homo sapiens), 3.00 Å\ncryo-EM structure\nN-terminal deletion mutant, 2.76 Å: 43YG\n\n\nthis is what is should be.",
+   "similar": false,
+   "by": "andyyjiang",
+   "byName": "andyyjiang",
+   "at": "2026-12-04T00:25:56.615Z",
+   "status": "open",
+   "context": {
+    "title": "Cryo-EM structure of AGAP001487 in a nanodisc",
+    "placement": "parent",
+    "subgroup": "G03-S041",
+    "subgroupName": "Channels: Other Ion Channels",
+    "ownerPdb": null,
+    "membrane": 0.947,
+    "membraneWhy": [
+     "4 membrane-crossing segments are resolved in the structure",
+     "its protein family (IPR000990) is a membrane protein in 8 of 8 training structures",
+     "UniProt lists a protein in it as crossing the membrane"
+    ],
+    "name": "Innexin shaking-B, in nanodiscs",
+    "description": "cryo-EM structure<br /> N-terminal deletion mutant, 2.76 &Aring;: 43YG",
+    "relatedLine": "",
+    "generated": "2026-12-03T21:53+00:00"
+   }
+  },
+  {
+   "id": "fb-mx89la92-ohubwl",
+   "pdb": "9W91",
+   "category": "membrane",
+   "text": "Not a membrane protein. soluble-like viral core portal complex",
+   "similar": false,
+   "by": "andyyjiang",
+   "byName": "andyyjiang",
+   "at": "2026-12-04T00:47:46.214Z",
+   "status": "open",
+   "context": {
+    "title": "poxvirus central pore composed of E8, E6 and L3",
+    "placement": "review",
+    "subgroup": "",
+    "subgroupName": "",
+    "ownerPdb": null,
+    "membrane": 0.63,
+    "membraneWhy": [
+     "2 membrane-crossing segments are resolved in the structure, all in Protein OPG070 (P23372)",
+     "UniProt lists a protein in it as crossing the membrane"
+    ],
+    "name": "Protein OPG070",
+    "description": "cryo-EM structure",
+    "relatedLine": "",
+    "generated": "2026-12-03T21:53+00:00"
+   }
   }
  ]
 }

@@ -1,7 +1,7 @@
 {
- "version": "1.14",
- "pr": 14,
- "title": "Awaiting papers: a journal name alone is not \"published\"",
- "mergedAt": "2026-11-19T22:52:38Z",
- "sha": "10a2788c34092c167d15f16b98d4411ad6e6f1fe"
+ "version": "1.21",
+ "pr": 21,
+ "title": "Turn on username and password sign-in",
+ "mergedAt": "2026-12-04T05:42:49Z",
+ "sha": "d4441ed7008acfe10578de3fc7f61b12b447c47d"
 }
