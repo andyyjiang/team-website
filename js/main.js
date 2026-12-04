@@ -3972,7 +3972,10 @@ links.addEventListener("click", (event) => {
     if (isPushed(d)) { toast(`${pdb} is in the database: remove it from the database first, then move it back to Editing.`, { kind: "error" }); return; }
     if (lastDecision && lastDecision.pdb === pdb) lastDecision = null;
     const { pushed: _p, submitted: _s, edited: _e, ...rest } = d;
-    const entry = { ...rest, status: "editing", ...stamp() };
+    // Keep who confirmed it: an approval from before the Editing step has no confirmed
+    // record, and its curator (by) confirmed and approved it in one step.
+    const keep = isObj(rest.confirmed) || !(d.by || d.byName) ? {} : { confirmed: { by: d.by, byName: d.byName, at: d.at } };
+    const entry = { ...rest, ...keep, status: "editing", ...stamp() };
     decide({
       pdb, entry, action: "unapprove",
       detail: `Moved ${pdb} back to Editing (was approved ${where(d).replace(/^as /, "")}); its edits are kept`,
@@ -4440,14 +4443,46 @@ links.addEventListener("click", (event) => {
     });
     return curatorPalette;
   }
-  // A curator's default colour: the same for everyone, from their login (FNV-1a hash).
-  function defaultColor(login) {
+  // A curator's hash slot in the palette, from their login (FNV-1a).
+  function hashSlot(login) {
     let h = 0x811c9dc5;
     for (const ch of String(login || "").toLowerCase()) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
-    return palette()[h % palette().length].color;
+    return h % palette().length;
   }
   const curatorsMap = () => curation.curators || Object.create(null);
   const chosenColor = (login) => (login && Object.hasOwn(curatorsMap(), login) ? curatorsMap()[login].color : "");
+  // Default colours, the same for everyone with the same record: colours chosen by a
+  // curator are taken first; then each curator without a choice, in order of first
+  // appearance in the log (so earlier curators keep theirs as new ones join), gets the
+  // first free palette slot from their hash slot onwards. Only once all slots are taken
+  // do defaults repeat (the plain hash slot). Worked out once per view of the record.
+  let defaultsMemo = { of: null, n: -1, map: null };
+  function defaultAssignment() {
+    if (defaultsMemo.of === curation && defaultsMemo.n === curation.log.length) return defaultsMemo.map;
+    const order = [], seen = new Set();
+    const add = (login) => { login = typeof login === "string" ? plain(login) : ""; if (login && !seen.has(login)) { seen.add(login); order.push(login); } };
+    for (const x of curation.log) if (isObj(x)) add(x.by);
+    const rest = [];
+    for (const d of Object.values(curation.entries || {})) {
+      if (!isObj(d)) continue;
+      if (isObj(d.confirmed)) rest.push(d.confirmed.by || d.confirmed.byName);
+      rest.push(d.by || d.byName);
+    }
+    rest.push(...Object.keys(curatorsMap()));
+    rest.filter((l) => typeof l === "string").map(plain).sort().forEach(add);
+    const pal = palette(), used = new Set(order.map(chosenColor).filter(Boolean)), map = new Map();
+    for (const login of order) {
+      if (chosenColor(login)) continue;
+      const h = hashSlot(login);
+      let slot = h;
+      for (let k = 0; k < pal.length; k++) { const i = (h + k) % pal.length; if (!used.has(pal[i].color)) { slot = i; break; } }
+      used.add(pal[slot].color);
+      map.set(login, pal[slot].color);
+    }
+    defaultsMemo = { of: curation, n: curation.log.length, map };
+    return map;
+  }
+  const defaultColor = (login) => defaultAssignment().get(login) || palette()[hashSlot(login)].color;
   const curatorColor = (login) => chosenColor(login) || defaultColor(login);
   // Contrast: relative luminance and ratio (WCAG 2).
   const hexRgb = (hex) => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16));
@@ -4511,7 +4546,7 @@ links.addEventListener("click", (event) => {
           <label class="mp-color-pick" for="mp-color-input"><span class="mp-visually-hidden">Custom colour</span>
             <input type="color" id="mp-color-input" value="${esc(pick)}"${myColor.busy ? " disabled" : ""}></label>
         </fieldset>
-        <p class="mp-mycolor-preview" aria-live="polite"><span class="mp-of">Looks like:</span> <span id="mp-mycolor-chip">${curatorChipFor(u.login, u.name, pick)}</span></p>
+        <p class="mp-mycolor-preview"><span class="mp-of">Looks like:</span> <span id="mp-mycolor-chip">${curatorChipFor(u.login, u.name, pick)}</span></p>
         <p class="mp-form-note${myColor.ok ? " ok" : ""}" id="mp-mycolor-note" aria-live="polite">${esc(myColor.note)}</p>
         <div class="mp-actions"><button class="mp-btn" type="submit" id="mp-mycolor-save"${myColor.busy || pick === saved ? " disabled" : ""}>${myColor.busy ? "Saving…" : "Save my colour"}</button></div>
       </form>
@@ -4544,9 +4579,9 @@ links.addEventListener("click", (event) => {
   function saveMyColor(color) {
     if (!signedIn() || myColor.busy) return;
     color = String(color || "").toLowerCase();
-    if (!/^#[0-9a-f]{6}$/.test(color)) { myColor.note = "Choose a colour first."; rerender(); return; }
+    if (!/^#[0-9a-f]{6}$/.test(color)) { myColor.note = "Choose a colour first."; rerender(); focusMyColor(true); return; }
     const login = cur.user.login;
-    if (!CURATOR_KEY_RE.test(login)) { myColor.note = "Your sign-in name cannot hold a colour."; rerender(); return; }
+    if (!CURATOR_KEY_RE.test(login)) { myColor.note = "Your sign-in name cannot hold a colour."; rerender(); focusMyColor(true); return; }
     const name = palette().find((p) => p.color === color)?.name || color;
     myColor.busy = true; myColor.note = ""; myColor.ok = false;
     colorPending = { login, color };
@@ -4566,8 +4601,15 @@ links.addEventListener("click", (event) => {
       myColor.busy = false;
       colorPending = null;
       refreshView();
-      if (lastRoute === "curators") rerender(); else render();
+      if (lastRoute === "curators") { rerender(); focusMyColor(!myColor.ok); } else render();
     });
+  }
+  // Keep keyboard focus in the form after it is drawn again: on the chosen swatch, or on
+  // the save button after an error so the note beside it is read.
+  function focusMyColor(error) {
+    const el = error ? document.getElementById("mp-mycolor-save") : document.querySelector("#mp-mycolor input[name=color]:checked");
+    if (el && !el.disabled) el.focus({ preventScroll: true });
+    else document.querySelector("#mp-mycolor input[name=color]:checked")?.focus({ preventScroll: true });
   }
   // The legend at the top of Decisions › Editing: each curator with structures listed, and their colour.
   function curatorLegend(rows) {
@@ -4576,6 +4618,7 @@ links.addEventListener("click", (event) => {
       const w = confirmerOf(r.d);
       if (!w) continue;
       const x = by.get(w.login) || { name: w.name, n: 0 };
+      if (x.name === w.login && w.name !== w.login) x.name = w.name; // an old record may hold only the login
       x.n++; by.set(w.login, x);
     }
     if (!by.size) return "";
@@ -6757,8 +6800,8 @@ links.addEventListener("click", (event) => {
     const id = esc(r.pdb), d = r.d, saving = optimistic.has(r.pdb), off = saving ? " disabled" : "", sent = isObj(d.submitted);
     const checked = up.selected.has(r.pdb), c = candOf(r.pdb);
     const badge = d.placement === "daughter" ? " daughter" : d.placement === "related" ? " related" : "";
-    const listing = listingHash(r.pdb);
-    return `<article class="mp-rej-row mp-appr-row mp-ready-row${checked ? " selected" : ""}${saving ? " saving" : ""}" id="c-${id}" aria-labelledby="up-h-${id}">
+    const listing = listingHash(r.pdb), conf = confirmerOf(d);
+    return `<article class="mp-rej-row mp-appr-row mp-ready-row${conf ? " mp-cur" : ""}${checked ? " selected" : ""}${saving ? " saving" : ""}" id="c-${id}" aria-labelledby="up-h-${id}"${conf ? ` style="${curatorVars(conf.login)}" data-curator="${esc(conf.login)}"` : ""}>
       <input type="checkbox" class="mp-rej-check mp-up-check" id="up-sel-${id}" data-pdb="${id}"${checked ? " checked" : ""}${off} aria-label="Select ${id}">
       <div class="mp-rej-main">
         <div class="mp-rej-head">
