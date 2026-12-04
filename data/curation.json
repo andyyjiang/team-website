@@ -27915,12 +27915,23 @@
    "action": "edit",
    "pdb": "9ZJH",
    "detail": "Edited 9ZJH as a daughter of 2R4R in G Protein-Coupled Receptors: Class A (G03-S051): changed Name"
+  },
+  {
+   "at": "2026-12-04T23:29:56.619Z",
+   "by": "gye_won_han",
+   "byName": "gyewonhan",
+   "action": "color",
+   "detail": "Chose Teal (#0e7490) as their curator colour"
   }
  ],
  "curators": {
   "andy_jiang": {
    "color": "#ffa8a8",
    "at": "2026-12-04T23:01:38.407Z"
+  },
+  "gye_won_han": {
+   "color": "#0e7490",
+   "at": "2026-12-04T23:29:56.619Z"
   }
  }
 }
