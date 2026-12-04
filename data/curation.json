@@ -21440,7 +21440,7 @@
    "title": "Human muscle nAChR intermediate 2",
    "released": "2026-12-02",
    "organism": "Homo sapiens",
-   "res": 3.0,
+   "res": 3,
    "method": "ELECTRON MICROSCOPY",
    "pmid": null,
    "doi": null,
@@ -22867,6 +22867,60 @@
    "suggestedSubgroup": "G03-S051",
    "suggestedOwner": "9YCX",
    "membrane": 0.904
+  },
+  "43YC": {
+   "status": "approved",
+   "placement": "parent",
+   "subgroup": "G03-S041",
+   "owner": "",
+   "by": "andyyjiang",
+   "byName": "andyyjiang",
+   "at": "2026-12-04T00:27:04.001Z",
+   "title": "Cryo-EM structure of AGAP001487 in a nanodisc",
+   "released": "2026-11-11",
+   "organism": "Anopheles gambiae",
+   "res": 3,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": "43008025",
+   "doi": "10.1073/pnas.2627957123",
+   "mp": {
+    "name": "Innexin shaking-B, in nanodiscs",
+    "species": "Anopheles gambiae",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "Homo sapiens",
+    "resolution": "3",
+    "description": "cryo-EM structure<br /> N-terminal deletion mutant, 2.76 &Aring;: 43YG",
+    "bibliography": {
+     "pubMedId": "43008025",
+     "authors": "Kawaguchi S, Nakano T, Hirano H, Watanabe M, Suzuki S, Nishikawa K, Fujiyoshi Y, &amp; Oshima A",
+     "year": "2026",
+     "title": "N-terminal integrity governs heptamer assembly and maturation in a mosquito innexin hemichannel.",
+     "journal": "Proc.Natl.Acad.Sci.USA",
+     "volume": "123",
+     "issue": null,
+     "pages": "e2627957123",
+     "doi": "10.1073/pnas.2627957123"
+    },
+    "pdbTitle": "Cryo-EM structure of AGAP001487 in a nanodisc",
+    "ligandNotes": [
+     {
+      "id": "CLR",
+      "name": "CHOLESTEROL",
+      "decision": "omitted",
+      "why": "curators named CHOLESTEROL in 4 of the 742 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "LBN",
+      "name": "1-palmitoyl-2-oleoyl-sn-glycero-3-phosphocholine",
+      "decision": "omitted",
+      "why": "curators named 1-palmitoyl-2-oleoyl-sn-glycero-3-phosphocholine in 0 of the 63 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ]
+   },
+   "suggested": "parent",
+   "suggestedSubgroup": "G03-S041",
+   "suggestedOwner": "",
+   "membrane": 0.947
   }
  },
  "log": [
@@ -27613,6 +27667,14 @@
    "action": "auto-unreject",
    "pdb": "30CI",
    "detail": "Paper for 30CI is now published (2026-12-03): back in To decide"
+  },
+  {
+   "at": "2026-12-04T00:27:04.001Z",
+   "by": "andyyjiang",
+   "byName": "andyyjiang",
+   "action": "approve",
+   "pdb": "43YC",
+   "detail": "Added 43YC as a new parent in Channels: Other Ion Channels (G03-S041)"
   }
  ]
 }
