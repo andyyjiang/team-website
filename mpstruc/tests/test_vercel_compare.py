@@ -262,3 +262,11 @@ def test_memprotmd_alone_needs_some_support():
 def test_swapped():
     assert vc.swapped("6IJ6", "6I6J") and vc.swapped("6SMX", "6XMS") and vc.swapped("7LIC", "7LCI")
     assert not vc.swapped("6IJ6", "6IJ6") and not vc.swapped("1ABC", "1BCA") and not vc.swapped("1ABC", "1ABD")
+
+
+def test_curators_editing_counts_as_membrane():
+    src, _ = _src()
+    src.curation["4EDT"] = {"status": "editing", "placement": "parent"}
+    v, ev, _, by = judge("4EDT", src)
+    assert v == "membrane" and by == "curators" and "confirmed it as a membrane protein" in ev[0]["text"]
+    assert vc.decided_without_model("4EDT", src)

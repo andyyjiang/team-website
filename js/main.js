@@ -273,7 +273,8 @@ links.addEventListener("click", (event) => {
     .then(([data, shared, runs]) => {
       index(data);
       snapshotBase();
-      remote = normaliseCuration(shared);
+      remote = overlayRecent(normaliseCuration(shared), shared, true);
+      drafts.restore();
       importRuns = runs && Array.isArray(runs.runs) ? runs.runs : [];
       refreshView();
       window.addEventListener("hashchange", route);
@@ -876,6 +877,7 @@ links.addEventListener("click", (event) => {
     if (d && signedIn()) {
       if (d.status === "rejected" || d.status === "deleted") { rej.q = id; return `#/rejected/${d.status === "deleted" ? "deleted" : reasonCode(d)}`; }
       if (d.status === "approved") { appr.q = id; appr.qLink = true; appr.edited = false; return `#/approved${inOfficial(id) ? "/inmpstruc" : isPushed(d) ? "/pushed" : ""}`; }
+      if (isEditing(d)) return `#/editing/${id}`;
     }
     return null;
   }
@@ -894,7 +896,7 @@ links.addEventListener("click", (event) => {
         <a href="#/automation/vercel">Compared with the Vercel demo</a></p>`
       : v === null ? '<p class="mp-find-vc">The Vercel demo does not list it either.</p>'
       : vc.loading || vc.snapLoading ? '<p class="mp-find-vc mp-of">Checking the Vercel demo…</p>' : "";
-    const decided = d && !signedIn() ? `<p class="mp-newnote">A curator ${d.status === "approved" ? "approved it" : d.status === "deleted" ? "deleted it from the suggestions" : `rejected it (${esc(reasonLabel(d))})`}${d.at ? ` on ${esc(fmtDate(plain(d.at)))}` : ""}.
+    const decided = d && !signedIn() ? `<p class="mp-newnote">A curator ${d.status === "approved" ? "approved it" : isEditing(d) ? "confirmed it as a membrane protein (its listing is being edited)" : d.status === "deleted" ? "deleted it from the suggestions" : `rejected it (${esc(reasonLabel(d))})`}${d.at ? ` on ${esc(fmtDate(plain(d.at)))}` : ""}.
         <a href="#/curators">Sign in</a> to see it in Decisions.</p>` : "";
     return `<div class="mp-view mp-find">
       <p class="mp-crumbs"><a href="#/">Database</a> › PDB</p>
@@ -1008,7 +1010,8 @@ links.addEventListener("click", (event) => {
   // this browser (localStorage); curators are offered to upload them.
   const auto = { cands: null, base: null, backtest: null, error: null, loading: false,
                  view: { min: null, placement: "", status: "undecided", q: "", age: "", sort: "newest" }, rejecting: null,
-                 // editing: the approved structure whose editor is open in Decisions › Approved.
+                 // editing: the approved structure whose editor is open in Decisions › Approved
+                 // (structures in Decisions › Editing always show theirs).
                  // placing: the suggestion whose 'Choose placement' form is open on its Automation card;
                  // place: what is typed in it ({ pdb, placement, subgroup, owner }), kept across re-renders.
                  editing: null, placing: null, place: null,
@@ -1205,8 +1208,9 @@ links.addEventListener("click", (event) => {
     const refs = (state.byPdb.get(owner) || []).filter((r) => r.type === "parent" || (placement === "related" && r.type === "daughter"));
     if (!refs.length) {
       // Approved but not yet pushed to the database: it can still be the owner (pushing this one then pushes it too).
+      // Or still in Editing (approve it there too; it is pushed with this one).
       const ap = curation.entries[owner];
-      if (isStaged(ap) && (ap.placement === "parent" || (placement === "related" && ap.placement === "daughter"))) {
+      if ((isStaged(ap) || (isEditing(ap) && state.sgOf.has(ap.subgroup))) && (ap.placement === "parent" || (placement === "related" && ap.placement === "daughter"))) {
         return { subgroup: ap.subgroup, moved: ap.subgroup !== subgroup };
       }
       const fresh = candIndex().get(owner);
@@ -1249,7 +1253,7 @@ links.addEventListener("click", (event) => {
     </div>`;
   }
 
-  // ---- the entry editor (Decisions › Approved) --------------------------------
+  // ---- the entry editor (Decisions › Editing and Decisions › Approved) ------
   // Edit on an approved structure opens a form for everything in its mpstruc
   // entry: where it goes, every listing field, the paper, related PDB entries
   // and a note for other curators, with a live preview drawn by mpListing().
@@ -1272,7 +1276,38 @@ links.addEventListener("click", (event) => {
   // Fields that hold mpstruc markup (the rest are numbers, codes or plain words).
   const ED_MARKUP = new Set(["name", "species", "expressedInSpecies", "description", "relatedLine", "bibliography.authors",
                              "bibliography.title", "bibliography.journal", "bibliography.volume", "bibliography.issue", "bibliography.pages"]);
-  const drafts = new Map(); // PDB -> { placement, subgroup, owner, mp, note, restored }
+  // PDB -> { placement, subgroup, owner, mp, note, base, restored }. Drafts with unsaved
+  // changes are also kept in this browser (localStorage), so a reload, a closed tab or a
+  // crash does not lose what was typed; they come back marked as restored. A draft
+  // started from an older saved version is rebased on Save as usual (see rebaseDraft).
+  const DRAFTS_KEY = "mpstruc-edit-drafts-v1", DRAFT_DAYS = 30;
+  class DraftStore extends Map {
+    set(k, v) { super.set(k, v); this.persist(); return this; }
+    delete(k) { const had = super.delete(k); if (had) this.persist(); return had; }
+    persist() {
+      try {
+        const out = {};
+        for (const [k, v] of this) {
+          if (!isObj(v) || !v.base || !draftChanges(v).length) continue;
+          out[k] = { placement: v.placement, subgroup: v.subgroup, owner: v.owner, mp: v.mp, note: v.note, base: v.base, savedAt: Date.now() };
+        }
+        if (Object.keys(out).length) localStorage.setItem(DRAFTS_KEY, JSON.stringify(out)); else localStorage.removeItem(DRAFTS_KEY);
+      } catch { /* storage full or blocked: drafts stay in memory only */ }
+    }
+    restore() {
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem(DRAFTS_KEY) || "{}") || {}; } catch { saved = {}; }
+      const str = (v) => (typeof v === "string" ? v : "");
+      const shape = (x) => ({ placement: ["parent", "daughter", "related"].includes(x.placement) ? x.placement : "daughter",
+                              subgroup: str(x.subgroup), owner: str(x.owner), mp: fullMp(x.mp), note: str(x.note) });
+      for (const [k, x] of Object.entries(isObj(saved) ? saved : {})) {
+        if (!/^[0-9][A-Z0-9]{3}$/.test(k) || !isObj(x) || !isObj(x.base) || !(Date.now() - Number(x.savedAt) < DRAFT_DAYS * 864e5)) continue;
+        Map.prototype.set.call(this, k, { ...shape(x), base: { ...shape(x.base), at: typeof x.base.at === "string" ? x.base.at : null,
+                                                                status: str(x.base.status) || null }, restored: true });
+      }
+    }
+  }
+  const drafts = new DraftStore(); // restore() runs once the page has loaded (see data loading)
   const edId = (pdb, path) => `ed-${pdb}-${path.replace(".", "-")}`;
   const getPath = (m, path) => (path.startsWith("bibliography.") ? (m.bibliography || {})[path.slice(13)] : m[path]);
 
@@ -1313,18 +1348,24 @@ links.addEventListener("click", (event) => {
     if ([...x.related].sort().join() !== [...y.related].sort().join()) out.push("related");
     return out;
   }
-  // The mp object saved as mpEdited: the same keys as the suggestion's mp
-  // (empty fields as null, like the weekly job writes them), plus related.
-  function savedMp(c, typed) {
-    const orig = isObj(c.mp) ? c.mp : {}, ob = isObj(orig.bibliography) ? orig.bibliography : {};
+  // The mp object saved as mpEdited: the listing fields only (empty fields as null,
+  // like the weekly job writes them), the bibliography and related. Nothing else of
+  // the suggestion is copied in (its ligandNotes, pdbTitle...): mpEdited is the
+  // curator's listing, and copying the rest once made the page drop every edit.
+  // base: the text the entry was saved with (the decision's mp), else the suggestion.
+  function baseMp(c, d) {
+    return isConfirmed(d) && isObj(d.mp) ? d.mp : isObj(c && c.mp) ? c.mp : {};
+  }
+  function savedMp(c, typed, d = decisionOf(c)) {
+    const orig = baseMp(c, d), ob = isObj(orig.bibliography) ? orig.bibliography : {};
     const t = cleanMp(typed), changed = new Set(diffMp(orig, typed)), nul = (v) => (v === "" ? null : v);
-    const out = { ...orig };
-    // Fields the curator did not change keep the suggestion's exact text.
+    const out = {};
+    // Fields the curator did not change keep the saved text exactly.
     for (const k of MP_TEXT) {
       if (changed.has(k)) out[k] = nul(t[k]);
-      else if (k !== "relatedLine" || k in orig) out[k] = orig[k] ?? null;
+      else if (k !== "relatedLine" || k in orig) out[k] = scalar(orig[k]) ? orig[k] ?? null : null;
     }
-    out.bibliography = { ...ob, ...Object.fromEntries(MP_BIB.map((k) => [k, changed.has(`bibliography.${k}`) ? nul(t.bibliography[k]) : ob[k] ?? null])) };
+    out.bibliography = Object.fromEntries(MP_BIB.map((k) => [k, changed.has(`bibliography.${k}`) ? nul(t.bibliography[k]) : scalar(ob[k]) ? ob[k] ?? null : null]));
     out.related = t.related;
     return out;
   }
@@ -1332,15 +1373,18 @@ links.addEventListener("click", (event) => {
   // An approved entry reads the text that was saved with the approval (as the database
   // does), not this week's suggestion, so Approved, the XML export and the database
   // always show the same text, whatever happens to the suggestion or its draft later.
-  const effectiveMp = (d, c) => (d && d.status === "approved"
+  // A structure being edited (Decisions › Editing) reads the same way.
+  const effectiveMp = (d, c) => (isConfirmed(d)
     ? (isObj(d.mpEdited) ? d.mpEdited : isObj(d.mp) ? d.mp : (c && c.mp) || null)
     : (c && c.mp) || (d && d.mp) || null);
 
   function seedDraft(c) {
-    // The editor is only drawn for approved entries (Decisions › Approved); should the
-    // approval be gone by the time a form is rebuilt, it starts from the suggestion.
-    const d = decisionOf(c), ap = d && d.status === "approved" ? d : null;
-    const seed = () => (ap ? { placement: ap.placement, subgroup: ap.subgroup, owner: ap.owner || "", mp: fullMp(effectiveMp(ap, c)), note: plain(ap.note) }
+    // The editor is drawn for structures being edited (Decisions › Editing) and approved
+    // ones (Decisions › Approved), from what was saved; should the decision be gone by
+    // the time a form is rebuilt, it starts from the suggestion.
+    const d = decisionOf(c), ap = isConfirmed(d) ? d : null;
+    const seed = () => (ap ? { placement: ["parent", "daughter", "related"].includes(ap.placement) ? ap.placement : "daughter",
+                               subgroup: plain(ap.subgroup), owner: plain(ap.owner), mp: fullMp(effectiveMp(ap, c)), note: plain(ap.note) }
       : suggestionDraft(c, ""));
     // base: the saved version the form started from, and its time stamp, so a
     // save can tell what this curator changed from what someone else saved since.
@@ -1456,8 +1500,9 @@ links.addEventListener("click", (event) => {
     const rels = dr.mp.related.map((r) => `<li><a class="mp-chip" href="#/pdb/${r}">${r}</a><button type="button" class="mp-ed-rm" data-ed="rm" data-id="${r}"
         aria-label="Remove ${r} from the related PDB entries">×</button></li>`).join("");
     return `<form class="mp-ed" id="${id("form")}" data-pdb="${P}" novalidate aria-labelledby="${id("title")}">
-      <h4 class="mp-ed-title" id="${id("title")}">Edit the mpstruc entry for ${P}</h4>
-      <p class="mp-ed-intro">Every field below is saved with the approval${isPushed(d) ? ", and the database shows the change straight away" : ""}. The text fields use mpstruc's own markup:
+      <h4 class="mp-ed-title" id="${id("title")}">${isEditing(d) ? "Check and edit" : "Edit"} the mpstruc entry for ${P}</h4>
+      <p class="mp-ed-intro">${isEditing(d) ? "Every field below starts from the weekly suggestion. <b>Approve</b> saves them with the approval in one step and moves it to Decisions › Approved, where it waits to be pushed to the database."
+        : `Every field below is saved with the approval${isPushed(d) ? ", and the database shows the change straight away" : ""}.`} The text fields use mpstruc's own markup:
         select text and use the buttons to make it subscript or superscript, or type tags such as <code>&lt;sub&gt;2&lt;/sub&gt;</code>
         and entities such as <code>&amp;Aring;</code>. A new line in the description becomes a line break.</p>
       ${dr.notice ? `<p class="mp-ed-restored" id="${id("notice")}" tabindex="-1" role="status">${esc(dr.notice)}</p>`
@@ -1474,7 +1519,7 @@ links.addEventListener("click", (event) => {
                   state.sgOf.has(dr.subgroup) ? "" : '<option value="" selected>Choose a subfamily</option>'}${sgOptions}</select>
                 <p class="mp-field-err" id="${id("subgroup")}-err"></p></div>
               <div class="mp-ed-field"><label for="${id("owner")}">Parent or owner PDB ID</label>
-                <input id="${id("owner")}" data-path="owner" value="${esc(dr.owner)}" maxlength="4" autocomplete="off" spellcheck="false"
+                <input id="${id("owner")}" data-path="owner" value="${esc(dr.owner)}" autocomplete="off" spellcheck="false"
                   aria-describedby="${id("owner")}-hint ${id("owner")}-err"${dr.placement === "parent" ? " disabled" : ""}>
                 <p class="mp-ed-hint" id="${id("owner")}-hint">For a daughter: its parent. For a related entry: the entry it is listed under.</p>
                 <p class="mp-field-err" id="${id("owner")}-err"></p></div>
@@ -1505,7 +1550,7 @@ links.addEventListener("click", (event) => {
           <fieldset><legend>Paper</legend>
             <div class="mp-ed-row">
               ${field("bibliography.pubMedId", { extra: ' inputmode="numeric" spellcheck="false"' })}
-              ${field("bibliography.year", { extra: ' inputmode="numeric" maxlength="4"' })}
+              ${field("bibliography.year", { extra: ' inputmode="numeric"' })}
               ${field("bibliography.doi", { wide: true, extra: ' spellcheck="false"' })}
               ${field("bibliography.authors", { wide: true, hint: "As mpstruc writes them: 'Smith AB, Jones C, &amp;amp; Lee D'." })}
               ${field("bibliography.title", { wide: true, type: "textarea" })}
@@ -1537,10 +1582,13 @@ links.addEventListener("click", (event) => {
       </div>
       <p class="mp-form-note" id="${id("note-msg")}" aria-live="polite"></p>
       <div class="mp-ed-bar">
-        <button class="mp-btn" type="submit">Save changes</button>
-        <button class="mp-btn secondary" type="button" data-ed="cancel">Cancel</button>
+        ${isEditing(d) ? `<button class="mp-btn" type="submit" id="${id("approve")}">Approve</button>
+        <button class="mp-btn secondary" type="button" data-ed="cancel" title="Throw away the changes typed here since the last save">Discard changes</button>`
+        : `<button class="mp-btn" type="submit">Save changes</button>
+        <button class="mp-btn secondary" type="button" data-ed="cancel">Cancel</button>`}
         <button class="mp-btn secondary" type="button" data-ed="reset">Reset to suggestion</button>
       </div>
+      ${isEditing(d) ? `<p class="mp-ed-hint mp-ed-drafthint">What you type is kept in this browser until you approve or discard it, also after a reload.</p>` : ""}
     </form>`;
   }
 
@@ -1573,6 +1621,7 @@ links.addEventListener("click", (event) => {
   function refreshEditor(f, c) {
     const dr = readEditor(f);
     if (!dr) return;
+    drafts.persist(); // keep what was typed in this browser (see DraftStore)
     const pdb = f.dataset.pdb;
     document.getElementById(edId(pdb, "preview")).innerHTML = editorPreview(c, dr);
     document.getElementById(edId(pdb, "owner")).disabled = dr.placement === "parent";
@@ -1644,6 +1693,8 @@ links.addEventListener("click", (event) => {
         refreshEditor(f, c);
       } else if (act === "cancel") {
         drafts.delete(pdb);
+        // In Editing the form stays open, back at the saved version.
+        if (isEditing(decisionOf(c))) { afterAction(pdb, `#${edId(pdb, "name")}`); return; }
         auto.editing = null;
         afterAction(pdb, "[data-act=edit]");
       } else if (act === "reset") {
@@ -1685,7 +1736,7 @@ links.addEventListener("click", (event) => {
     });
     // Escape closes the form but keeps what was typed: only Cancel throws it away.
     f.addEventListener("keydown", (ev) => {
-      if (ev.key !== "Escape" || ev.defaultPrevented) return;
+      if (ev.key !== "Escape" || ev.defaultPrevented || isEditing(decisionOf(c))) return;
       ev.preventDefault();
       const dr = readEditor(f);
       if (!dr || !draftChanges(dr).length) { f.querySelector('[data-ed="cancel"]').click(); return; }
@@ -1733,15 +1784,15 @@ links.addEventListener("click", (event) => {
           document.getElementById(edId(pdb, "subgroup")).value = sg;
           dr.subgroup = sg;
           refreshEditor(f, c);
-          msg.textContent = `${owner} is in ${sgName(sg)} (${groupOf(sg)}), so ${pdb} will go there. The subfamily has been changed to match: press Save again to confirm.`;
+          msg.textContent = `${owner} is in ${sgName(sg)} (${groupOf(sg)}), so ${pdb} will go there. The subfamily has been changed to match: press ${isEditing(now) ? "Approve" : "Save"} again to confirm.`;
           return;
         }
       }
       if (!signedIn()) { toast("Sign in on the Curators tab to decide.", { kind: "error" }); return; }
       // The line for the owner's entry is only kept for a related entry.
-      const typed = dr.placement === "related" ? dr.mp : { ...dr.mp, relatedLine: fullMp(effectiveMp(now && now.status === "approved" ? now : null, c)).relatedLine };
+      const typed = dr.placement === "related" ? dr.mp : { ...dr.mp, relatedLine: fullMp(effectiveMp(isConfirmed(now) ? now : null, c)).relatedLine };
       const saved = approve(c, { placement: dr.placement, subgroup: sg, owner: dr.placement === "parent" ? "" : owner },
-                            { mp: savedMp(c, typed), note: dr.note.trim().replace(/\s+/g, " "),
+                            { mp: savedMp(c, typed, now), note: dr.note.trim().replace(/\s+/g, " "),
                               // Saving failed: bring the form back with what was typed. When someone
                               // else saved the entry meanwhile, the form is rebuilt on their version.
                               failed: (e) => { dr.restored = true; dr.rebase = Boolean(e && e.code === "stale"); drafts.set(pdb, dr); auto.editing = pdb; } });
@@ -1754,6 +1805,7 @@ links.addEventListener("click", (event) => {
     const d = decisionOf(c);
     const saving = optimistic.has(c.pdb);
     const status = (d ? (d.status === "approved" ? `<span class="mp-badge daughter">Approved</span>`
+      : isEditing(d) ? `<span class="mp-badge editing">In editing</span>`
       : `<span class="mp-badge related">${d.status === "deleted" ? "Deleted" : "Rejected"}</span>`) : "")
       + (saving ? '<span class="mp-saving">Saving…</span>' : "");
     const who = d && (d.byName || d.by) ? ` <span class="mp-of">by ${esc(d.byName || d.by)}${d.at ? `, ${esc(fmtDate(d.at))}` : ""}</span>` : "";
@@ -1762,19 +1814,21 @@ links.addEventListener("click", (event) => {
           ${saving ? "" : isPushed(d) ? (d.placement !== "related" && state.byKey.has(`NEW-${c.pdb}`) ? ` · <a href="#/entry/NEW-${esc(c.pdb)}">View in the database</a>`
             : d.placement === "related" && !state.unplaced.includes(c.pdb) ? ` · <a href="#/pdb/${esc(c.pdb)}">In the database</a>` : "")
             : ` · <span class="mp-badge staged">Not yet pushed</span> <a href="#/approved">Push it from Decisions › Approved</a>`}</p>
-        ${saving ? "" : `<p class="mp-final mp-edit-where">Editing is done in Decisions › Approved${signedIn() ? `: <a href="#/approved/edit/${esc(c.pdb)}">edit ${esc(c.pdb)} there</a>` : ""}.</p>`}
+        ${saving ? "" : `<p class="mp-final mp-edit-where">Approved entries can still be corrected in Decisions › Approved${signedIn() ? `: <a href="#/approved/edit/${esc(c.pdb)}">edit ${esc(c.pdb)} there</a>` : ""}.</p>`}
         ${d.note ? `<p class="mp-final mp-ed-savednote"><b>Curator note:</b> ${esc(plain(d.note))}</p>` : ""}`
+      : isEditing(d) ? `<p class="mp-final"><b>Confirmed as a membrane protein</b>${who}. Its listing is being checked in Decisions › Editing${
+          saving ? "" : signedIn() ? `: <a href="#/editing/${esc(c.pdb)}">edit and approve ${esc(c.pdb)} there</a>` : ""}.</p>`
       : d && d.status === "rejected" ? `<p class="mp-final"><b>Rejected:</b> ${esc(d.reason || REASON_LABEL[reasonCode(d)])}${who}
           · <a href="#/rejected/${reasonCode(d)}">See it in Rejected</a></p>` : "";
     const can = signedIn() && !saving;
     const off = can ? "" : " disabled";
-    // An approved card shows the entry as approved (the curator's edited copy, and its placement).
-    const ap = d && d.status === "approved" ? d : null;
+    // An approved card (or one in Editing) shows the entry as saved (the curator's edited copy, and its placement).
+    const ap = isConfirmed(d) ? d : null;
     // A suggestion with no placement (or no subfamily) yet: Choose placement stands in for Approve.
     const needsPlace = !ap && needsPlacement(c);
     const placing = needsPlace && can && auto.placing === c.pdb ? placeForm(c) : "";
     const shownMp = effectiveMp(ap, c);
-    const shownRel = ap ? { placement: ap.placement, owner: ap.owner } : { placement: c.placement, owner: c.ownerPdb };
+    const shownRel = ap && ap.placement !== "review" ? { placement: ap.placement, owner: ap.owner } : { placement: c.placement, owner: c.ownerPdb };
     const rejectForm = auto.rejecting === c.pdb ? `<form class="mp-edit mp-reject" data-pdb="${esc(c.pdb)}" novalidate>
         <label>Why reject? (required)<select name="reason" id="rej-reason-${esc(c.pdb)}" required aria-describedby="rej-err-${esc(c.pdb)}">${reasonOptions(c.awaiting ? "unpublished" : "", !c.awaiting)}</select></label>
         <label>Note (optional)<input name="note" maxlength="200" autocomplete="off" placeholder="For example: only the soluble domain"></label>
@@ -1820,13 +1874,13 @@ links.addEventListener("click", (event) => {
       ${placing || auto.rejecting === c.pdb ? "" : `<div class="mp-actions">
         ${ap ? "" : needsPlace
           ? `<button class="mp-btn${c.awaiting && !d ? " secondary" : ""}" type="button" id="act-place-${esc(c.pdb)}" data-act="place" data-pdb="${esc(c.pdb)}"${can ? ' title="Choose where it goes (placement, subfamily, parent or owner), then approve it"' : off}>Choose placement</button>`
-          : `<button class="mp-btn${c.awaiting && !d ? " secondary" : ""}" type="button" id="act-approve-${esc(c.pdb)}" data-act="approve" data-pdb="${esc(c.pdb)}"${!can ? off : c.awaiting && !d ? " title='The paper is not out yet: approve only if you know it is published'" : " title='Approve it as suggested. It can be edited afterwards in Decisions › Approved'"}>${c.awaiting && !d ? "Approve anyway" : "Approve"}</button>`}
+          : `<button class="mp-btn${c.awaiting && !d ? " secondary" : ""}" type="button" id="act-approve-${esc(c.pdb)}" data-act="approve" data-pdb="${esc(c.pdb)}"${!can ? off : c.awaiting && !d ? " title='The paper is not out yet: approve only if you know it is published'" : " title='Yes, this is a membrane protein mpstruc should list. It moves to Decisions › Editing, where its listing is checked, edited and approved'"}>${c.awaiting && !d ? "Approve anyway" : "Approve"}</button>`}
         <button class="mp-btn secondary" type="button" id="act-reject-${esc(c.pdb)}" data-act="reject" data-pdb="${esc(c.pdb)}"${off}>Reject</button>
         ${c.awaiting && !d ? `<button class="mp-btn secondary" type="button" id="act-unpub-${esc(c.pdb)}" data-act="reject-unpublished" data-pdb="${esc(c.pdb)}"${off}>Reject: not published yet</button>` : ""}
         ${d ? `<button class="mp-btn secondary" type="button" id="act-undo-${esc(c.pdb)}" data-act="undo" data-pdb="${esc(c.pdb)}"${off}>Undo</button>` : ""}
         ${studyActs}
         ${signedIn() ? "" : '<p class="mp-signin-note">Sign in on the <a href="#/curators">Curators tab</a> to decide</p>'}
-        ${needsPlace && can ? `<p class="mp-place-hint">${esc(c.pdb)} has no ${c.placement === "review" ? "placement" : "subfamily"} yet: choose where it goes to approve it. Everything else is edited after approval, in Decisions › Approved.</p>` : ""}
+        ${needsPlace && can ? `<p class="mp-place-hint">${esc(c.pdb)} has no ${c.placement === "review" ? "placement" : "subfamily"} yet: choose where it goes to approve it. Everything else is edited next, in Decisions › Editing.</p>` : ""}
       </div>`}
     </article>`;
   }
@@ -1835,8 +1889,8 @@ links.addEventListener("click", (event) => {
   // A suggestion the weekly job could not place ('Needs a decision', or no
   // subfamily found) cannot be approved as suggested. Its card has a short form
   // for where it goes only: placement, subfamily, parent or owner. Submitting
-  // approves it there; the name, listing and paper are edited afterwards in
-  // Decisions › Approved, like every other approved entry.
+  // confirms it there; the name, listing and paper are edited next, in
+  // Decisions › Editing, like every other confirmed structure.
   const needsPlacement = (c) => c.placement === "review" || !c.subgroup;
   function placeForm(c) {
     const P = esc(c.pdb);
@@ -1848,12 +1902,12 @@ links.addEventListener("click", (event) => {
       `<option value="${sg.k}"${sg.k === p.subgroup ? " selected" : ""}>${asText(sg.name)}</option>`).join("")}</optgroup>`).join("");
     return `<form class="mp-edit mp-place" id="place-${P}" data-pdb="${P}" novalidate aria-labelledby="place-h-${P}">
         <p class="mp-place-what" id="place-h-${P}"><b>Choose where ${P} goes, then approve it.</b>
-          The name, listing and paper can be edited after approval, in Decisions › Approved.</p>
+          Approving confirms it as a membrane protein; the name, listing and paper are edited next, in Decisions › Editing.</p>
         <label>Placement<select name="placement" id="place-placement-${P}">${["parent", "daughter", "related"].map((x) =>
           `<option value="${x}"${x === p.placement ? " selected" : ""}>${PLACEMENT_LABEL[x]}</option>`).join("")}</select></label>
         <label class="mp-place-sg">Group and subfamily<select name="subgroup" id="place-subgroup-${P}" aria-describedby="place-err-${P}">
           ${p.subgroup ? "" : '<option value="" selected>Choose a subfamily</option>'}${sgOptions}</select></label>
-        <label>Parent or owner PDB ID<input name="owner" id="place-owner-${P}" value="${esc(p.owner)}" maxlength="4" autocomplete="off" spellcheck="false"
+        <label>Parent or owner PDB ID<input name="owner" id="place-owner-${P}" value="${esc(p.owner)}" autocomplete="off" spellcheck="false"
           placeholder="e.g. 9ABC" aria-describedby="place-err-${P}"${p.placement === "parent" ? " disabled" : ""}></label>
         <p class="mp-form-note" id="place-err-${P}" aria-live="polite"></p>
         <div class="mp-actions"><button class="mp-btn" type="submit">${c.awaiting && !decisionOf(c) ? "Approve anyway" : "Approve"}</button>
@@ -1896,7 +1950,7 @@ links.addEventListener("click", (event) => {
       }
       if (!sg) { bad(f.elements.subgroup, "Choose the group and subfamily it goes in."); return; }
       if (!signedIn()) { toast("Sign in on the Curators tab to decide.", { kind: "error" }); return; }
-      if (optimistic.has(pdb) || (curation.entries[pdb] && curation.entries[pdb].status === "approved")) return;
+      if (optimistic.has(pdb) || isConfirmed(curation.entries[pdb])) return;
       auto.placing = null;
       auto.place = null;
       approve(c, { placement: p.placement, subgroup: sg, owner: p.placement === "parent" ? "" : owner });
@@ -1908,11 +1962,12 @@ links.addEventListener("click", (event) => {
   function candMiss(c, v = auto.view, latest = latestRelease()) {
     const d = decisionOf(c);
     if (d && d.status === "deleted") return "deleted"; // deleted for good: never suggested again
-    if (v.status === "undecided" && d) return d.status === "approved" ? "approved" : "rejected";
+    if (v.status === "undecided" && d) return d.status === "approved" ? "approved" : isEditing(d) ? "in editing" : "rejected";
     // Listed by the official mpstruc since the suggestions were made: nothing to decide.
     if (v.status === "undecided" && inMpNow(c.pdb)) return "already in mpstruc";
-    if (v.status === "approved" && d?.status !== "approved") return d ? "rejected" : "not decided yet";
-    if (v.status === "rejected" && d?.status !== "rejected") return d ? "approved" : "not decided yet";
+    if (v.status === "approved" && d?.status !== "approved") return !d ? "not decided yet" : isEditing(d) ? "in editing" : "rejected";
+    if (v.status === "editing" && !isEditing(d)) return !d ? "not decided yet" : d.status === "approved" ? "approved" : "rejected";
+    if (v.status === "rejected" && d?.status !== "rejected") return !d ? "not decided yet" : isEditing(d) ? "in editing" : "approved";
     if (v.placement && c.placement !== v.placement) return `suggested as ${(PLACEMENT_LABEL[c.placement] || c.placement).toLowerCase()}`;
     if (c.membrane < Number(v.min || 0)) return `below the ${pct(Number(v.min))} membrane-protein filter`;
     if (v.age) {
@@ -1960,7 +2015,7 @@ links.addEventListener("click", (event) => {
   // Where c goes now: { placement, owner (PDB ID), ownerKey }.
   function placeOf(c) {
     const d = decisionOf(c);
-    if (d && d.status === "approved" && d.placement) {
+    if (isConfirmed(d) && ["parent", "daughter", "related"].includes(d.placement)) {
       const owner = String(d.owner || "").toUpperCase();
       return { placement: d.placement, owner, ownerKey: owner === c.ownerPdb ? c.ownerKey || "" : "" };
     }
@@ -2086,14 +2141,14 @@ links.addEventListener("click", (event) => {
     const lead = s.lead, ld = lead && decisionOf(lead);
     let block = "";
     if (lead && !ld && (lead.placement === "review" || !lead.subgroup)) block = `Choose where ${lead.pdb} goes first (Choose placement on its card, which approves it); its related entries can then be approved together.`;
-    else if (lead && ld && ld.status !== "approved") block = `${lead.pdb} was ${ld.status}: the related entries go under it, so approve them one by one if they should stay.`;
+    else if (lead && ld && !isConfirmed(ld)) block = `${lead.pdb} was ${ld.status}: the related entries go under it, so approve them one by one if they should stay.`;
     const noPlace = kids.filter((c) => !c.subgroup);
     const approve = [], held = [];
     if (!block) {
       if (lead && free(lead)) approve.push(lead);
       const walk = (nodes, ownerOk) => nodes.forEach((n) => {
         const c = n.c, d = decisionOf(c);
-        let ok = Boolean((d && d.status === "approved") || optimistic.has(c.pdb));
+        let ok = Boolean(isConfirmed(d) || optimistic.has(c.pdb));
         if (free(c) && c.subgroup) {
           if (ownerOk) { approve.push(c); ok = true; } else held.push(c);
         }
@@ -2142,12 +2197,12 @@ links.addEventListener("click", (event) => {
     if (d && d.status === "deleted") return "";
     const id = esc(c.pdb), open = auto.open.has(c.pdb) || auto.placing === c.pdb || auto.rejecting === c.pdb;
     const saving = optimistic.has(c.pdb), can = signedIn() && !saving, off = can ? "" : " disabled";
-    const ap = d && d.status === "approved" ? d : null;
+    const ap = isConfirmed(d) ? d : null;
     const m = safeMp(effectiveMp(ap, c) || {});
     // The search finds studies: a related entry is not dimmed only because its own text does not match.
     const miss0 = hit.has(c.pdb) ? "" : candMiss(c), miss = miss0 === "does not match the search" ? "" : miss0;
-    const why = miss && !/^(approved|rejected|not decided yet)$/.test(miss) ? miss : "";
-    const status = d ? `<span class="mp-badge ${d.status === "approved" ? "daughter" : "related"}">${d.status === "approved" ? "Approved" : "Rejected"}</span>` : "";
+    const why = miss && !/^(approved|in editing|rejected|not decided yet)$/.test(miss) ? miss : "";
+    const status = d ? `<span class="mp-badge ${d.status === "approved" ? "daughter" : isEditing(d) ? "editing" : "related"}">${d.status === "approved" ? "Approved" : isEditing(d) ? "In editing" : "Rejected"}</span>` : "";
     const who = d && (d.byName || d.by) ? ` <span class="mp-of">by ${esc(d.byName || d.by)}</span>` : "";
     const kids = node.kids.map((n) => relRow(n, hit, depth + 1)).join("");
     return `<li class="mp-relnode">
@@ -2163,7 +2218,8 @@ links.addEventListener("click", (event) => {
         <p class="mp-relitem-title"><span class="mp-of">PDB title:</span> ${esc(c.title || "")}</p>
         <p class="mp-relitem-facts"><span class="mp-relitem-mem${c.membrane < Number(auto.view.min || 0) ? " low" : ""}">${pct(c.membrane)} membrane protein</span>
           <span>released ${esc(c.released || "")}</span>${why ? `<span class="mp-relitem-why">${esc(why)}</span>` : ""}
-          ${ap && !saving ? `<span>Editing is done in Decisions › Approved${signedIn() ? `: <a href="#/approved/edit/${id}">edit ${id} there</a>` : ""}</span>` : ""}</p>
+          ${ap && !saving ? (isEditing(ap) ? `<span>Being edited in Decisions › Editing${signedIn() ? `: <a href="#/editing/${id}">edit and approve ${id} there</a>` : ""}</span>`
+            : `<span>Approved; it can be corrected in Decisions › Approved${signedIn() ? `: <a href="#/approved/edit/${id}">edit ${id} there</a>` : ""}</span>`) : ""}</p>
         ${c.sibling && !open ? siblingNote(c) : ""}
         ${open ? "" : fbBlock(c.pdb)}
         <div class="mp-relitem-acts">
@@ -2196,14 +2252,14 @@ links.addEventListener("click", (event) => {
     }
     const c = s.lead, d = decisionOf(c), miss = candMiss(c);
     const why = d && d.status === "deleted" ? `${c.pdb} was deleted on the Rejected tab`
-      : d && /^(approved|rejected)$/.test(miss) ? `${c.pdb} is ${d.status}${d.byName || d.by ? ` (by ${plain(d.byName || d.by)})` : ""}, so it is not listed with ‘Show: ${auto.view.status === "undecided" ? "To decide" : auto.view.status}’`
+      : d && /^(approved|in editing|rejected)$/.test(miss) ? `${c.pdb} is ${isEditing(d) ? "in Editing" : d.status}${d.byName || d.by ? ` (by ${plain(d.byName || d.by)})` : ""}, so it is not listed with ‘Show: ${auto.view.status === "undecided" ? "To decide" : auto.view.status}’`
       : `${c.pdb} itself is not listed: ${miss}`;
-    const m = safeMp(effectiveMp(d && d.status === "approved" ? d : null, c) || {});
+    const m = safeMp(effectiveMp(isConfirmed(d) ? d : null, c) || {});
     return `<div class="mp-study-head" id="sh-${esc(s.key)}">
       ${studyCrumbs(c)}
       <h3 class="mp-study-title" id="gt-${esc(s.key)}">Related to <a href="${rcsb(c.pdb)}" rel="noopener">${esc(c.pdb)} ↗</a> – ${m.name || esc(c.title || "")}
         <span class="mp-badge${c.placement === "daughter" ? " daughter" : ""}">${esc(PLACEMENT_LABEL[c.placement] || c.placement)}</span>
-        ${d ? `<span class="mp-badge ${d.status === "approved" ? "daughter" : "dropped"}">${esc(d.status === "approved" ? "Approved" : d.status === "deleted" ? "Deleted" : "Rejected")}</span>` : ""}</h3>
+        ${d ? `<span class="mp-badge ${d.status === "approved" ? "daughter" : isEditing(d) ? "editing" : "dropped"}">${esc(d.status === "approved" ? "Approved" : isEditing(d) ? "In editing" : d.status === "deleted" ? "Deleted" : "Rejected")}</span>` : ""}</h3>
       <p class="mp-study-note">${esc(why)}. The related entries below go under it.</p>
       <div class="mp-actions">
         ${d && d.status === "deleted" ? "" : `<button class="mp-btn secondary" type="button" id="g-lead-${esc(s.key)}" data-gact="lead" data-group="${esc(s.key)}">Show ${esc(c.pdb)}'s card</button>`}
@@ -2454,7 +2510,7 @@ links.addEventListener("click", (event) => {
     const list = inMode ? alreadyList(v.q) : filteredStudies();
     const shown = list.slice(0, state.limit);
     const nStructs = inMode ? list.length : list.reduce((n, x) => n + x.hit.size, 0);
-    const counts = { approved: 0, rejected: 0 };
+    const counts = { approved: 0, editing: 0, rejected: 0 };
     Object.values(decisions).forEach((d) => { if (counts[d.status] != null) counts[d.status]++; });
     const older = Object.keys(decisions).filter((pdb) => !c.candidates.some((x) => x.pdb === pdb)).length;
     // Counted with the same filters as the list (all but Show), so the number in
@@ -2464,7 +2520,7 @@ links.addEventListener("click", (event) => {
     const latestDay = latestRelease();
     const latestLabel = `Latest: ${esc(shortDay(latestDay))}${c.candidates.some((x) => newlyPublished(x) && x.released !== latestDay) ? " releases + new papers" : ""}`;
     const nowOut = c.candidates.filter((x) => newlyPublished(x) && !decisionOf(x) && !inMpNow(x.pdb)).length;
-    const nStaged = Object.values(decisions).filter(isStaged).length;
+    const nStaged = Object.values(decisions).filter(isStaged).length, nEditing = Object.values(decisions).filter(isEditing).length;
     const opt = (val, label, cur) => `<option value="${val}"${String(cur) === String(val) ? " selected" : ""}>${label}</option>`;
     return `<div class="mp-view">
       <h2>New structures to review</h2>
@@ -2481,7 +2537,7 @@ links.addEventListener("click", (event) => {
         ${nowOut ? `<b>${nowOut.toLocaleString()} ${nowOut === 1 ? "paper has" : "papers have"} come out</b> since the last check; ${nowOut === 1 ? "that structure is" : "those structures are"} back in 'To decide'.` : ""}</p>` : ""}
       ${accuracySummary()}
       <form class="mp-filters" id="mp-auto-filters" aria-label="Filter suggestions">
-        <label>Show<select name="status">${opt("undecided", "To decide", v.status)}${opt("approved", `Approved (${counts.approved})`, v.status)}${opt("rejected", `Rejected (${counts.rejected})`, v.status)}${opt("all", "All", v.status)}${hasInMpList() || nAlready || inMode ? opt("inmpstruc", `Already in mpstruc (${nAlready.toLocaleString()})`, v.status) : ""}</select></label>
+        <label>Show<select name="status">${opt("undecided", "To decide", v.status)}${opt("editing", `In editing (${counts.editing})`, v.status)}${opt("approved", `Approved (${counts.approved})`, v.status)}${opt("rejected", `Rejected (${counts.rejected})`, v.status)}${opt("all", "All", v.status)}${hasInMpList() || nAlready || inMode ? opt("inmpstruc", `Already in mpstruc (${nAlready.toLocaleString()})`, v.status) : ""}</select></label>
         <label>Suggestion<select name="placement">${opt("", "Any", v.placement)}${["parent", "daughter", "related", "review"].map((p) => opt(p, PLACEMENT_LABEL[p], v.placement)).join("")}</select></label>
         <label>Membrane protein at least<select name="min">${[0.1, 0.3, 0.5, 0.7, 0.9].map((t) =>
           opt(t, `${pct(t)}${t === c.threshold ? " (default)" : ""}`, v.min)).join("")}</select></label>
@@ -2498,11 +2554,14 @@ links.addEventListener("click", (event) => {
         <button type="button" class="mp-btn secondary" id="mp-dl-xml">Download approved as mpstruc XML</button></span></div>
       <p class="mp-summary mp-dl-note" id="mp-dl-note" role="status"></p>
       ${uploadOffer()}
+      ${nEditing ? `<p class="mp-flags mp-staged-banner"><b>${nEditing} confirmed ${nEditing === 1 ? "structure is" : "structures are"} in Editing</b> -
+        check and edit ${nEditing === 1 ? "its listing" : "their listings"}, then approve, in ${signedIn() ? '<a href="#/editing">Decisions › Editing</a>' : "Decisions › Editing (once signed in)"}.</p>` : ""}
       ${nStaged ? `<p class="mp-flags mp-staged-banner"><b>${nStaged} approved ${nStaged === 1 ? "structure is" : "structures are"} waiting to be pushed</b> to the database -
         review ${nStaged === 1 ? "it" : "them"} in ${signedIn() ? '<a href="#/approved">Decisions › Approved</a>' : "Decisions › Approved (once signed in)"}.</p>` : ""}
-      <p class="mp-summary">Decisions are shared: each one is saved to the repository by the curator who made it. <b>Approve</b> takes a suggestion
-        as it is; approved structures wait in Decisions › Approved, where curators <b>edit</b> them (name, listing, paper, where they go) and then
-        press <b>Push to database</b>; then they appear in the <a href="#/">Database</a> tab.
+      <p class="mp-summary">Decisions are shared: each one is saved to the repository by the curator who made it. <b>Approve</b> here only says
+        a suggestion is a membrane protein mpstruc should list: it moves to Decisions › Editing, where curators <b>edit</b> its listing (name, listing,
+        paper, where it goes) and <b>approve</b> it. Approved structures wait in Decisions › Approved until a curator presses
+        <b>Push to database</b>; then they appear in the <a href="#/">Database</a> tab.
         Download them to send to the mpstruc maintainers.
         ${older ? `${older} earlier ${older === 1 ? "decision is" : "decisions are"} no longer in this week's list but still included in the downloads.` : ""}
         ${state.unplaced.length ? `<br><b>${state.unplaced.length} pushed ${state.unplaced.length === 1 ? "structure is" : "structures are"} not shown in the
@@ -2726,7 +2785,7 @@ links.addEventListener("click", (event) => {
   // Re-render after a decision and keep keyboard focus nearby: on the same card
   // if it is still listed, otherwise on the next card (or the list heading).
   function afterAction(pdb, selector = "[data-act]") {
-    const cards = [...app.querySelectorAll(".mp-cand, .mp-relitem, .mp-appr-row")].map((el) => el.id);
+    const cards = [...app.querySelectorAll(".mp-cand, .mp-relitem, .mp-appr-row, .mp-edit-row")].map((el) => el.id);
     const idx = cards.indexOf(`c-${pdb}`);
     const y = window.scrollY;
     render();
@@ -2975,21 +3034,35 @@ links.addEventListener("click", (event) => {
   // Approving a structure stages it; it is in the Database tab only once a
   // curator has pushed it (entries[PDB].pushed = { by, byName, at }).
   const isPushed = (d) => isObj(d) && d.status === "approved" && isObj(d.pushed);
+  // Confirmed as a membrane protein: being edited (status "editing", Decisions › Editing) or approved.
+  const isConfirmed = (d) => isObj(d) && (d.status === "approved" || d.status === "editing");
+  const isEditing = (d) => isObj(d) && d.status === "editing";
   const isStaged = (d) => isObj(d) && d.status === "approved" && !isObj(d.pushed);
   function usableEntry(d) {
     if (!isObj(d)) return false;
     if (d.status === "rejected" || d.status === "deleted") return true;
+    // Confirmed as a membrane protein and being edited (Decisions › Editing): where it goes
+    // may still be open, so any placement is kept; the Editing tab's editor asks for one.
+    if (d.status === "editing") return true;
     if (d.status !== "approved" || !state.sgOf.has(d.subgroup)) return false;
     if (d.placement === "parent") return true;
     return (d.placement === "daughter" || d.placement === "related") && PDB_RE.test(String(d.owner || ""));
   }
   // A curator's edited entry: an object of text fields (or null), a bibliography
   // object of the same, and related as a list of PDB IDs.
+  // Anything else in it (such as the weekly job's ligandNotes, a list of objects that older
+  // saves copied in from the suggestion) is left out of the page's copy, not the whole edit:
+  // dropping the whole edit made every saved change look lost after a save or reload.
   const scalar = (v) => v == null || typeof v === "string" || typeof v === "number";
-  function goodMpEdited(m) {
-    if (!isObj(m)) return false;
-    return Object.entries(m).every(([k, v]) => (k === "related" ? Array.isArray(v) && v.every((x) => typeof x === "string")
-      : k === "bibliography" ? v == null || (isObj(v) && Object.values(v).every(scalar)) : scalar(v)));
+  function cleanMpEdited(m) {
+    if (!isObj(m)) return null;
+    const out = {};
+    for (const [k, v] of Object.entries(m)) {
+      if (k === "related") { if (Array.isArray(v)) out.related = v.filter((x) => typeof x === "string"); }
+      else if (k === "bibliography") { if (isObj(v)) out.bibliography = Object.fromEntries(Object.entries(v).filter(([, x]) => scalar(x))); }
+      else if (scalar(v)) out[k] = v;
+    }
+    return out;
   }
   function normaliseCuration(doc) {
     const out = emptyCuration();
@@ -2997,9 +3070,9 @@ links.addEventListener("click", (event) => {
     for (const [pdb, d] of Object.entries(isObj(doc.entries) ? doc.entries : {})) {
       if (!PDB_RE.test(pdb) || !usableEntry(d)) continue;
       let e = d;
-      if (e.mpEdited !== undefined && !goodMpEdited(e.mpEdited)) {
-        const { mpEdited, ...rest } = e;
-        e = rest;
+      if (e.mpEdited !== undefined) {
+        const { mpEdited, ...rest } = e, m = cleanMpEdited(mpEdited);
+        e = m ? { ...rest, mpEdited: m } : rest;
       }
       // A push record must say who and when; anything else counts as not pushed.
       if (e.pushed !== undefined && !(isObj(e.pushed) && typeof e.pushed.at === "string" && (typeof e.pushed.by === "string" || typeof e.pushed.byName === "string"))) {
@@ -3140,11 +3213,11 @@ links.addEventListener("click", (event) => {
       // lead's own description was edited after them. (A lead that was itself turned
       // down keeps its drafted list: the whole study was set aside together.)
       const study = studies().find((s) => s.lead && s.lead.pdb === pdb);
-      const mine = d && d.status === "approved" && isObj(d.mpEdited) && plain(d.mpEdited.description) !== plain(c.mp && c.mp.description) ? plain(d.at) : "";
+      const mine = isConfirmed(d) && isObj(d.mpEdited) && plain(d.mpEdited.description) !== plain(c.mp && c.mp.description) ? plain(d.at) : "";
       for (const k of study ? study.members.slice(1) : []) {
         const kd = decisionOf(k), newer = kd && !(mine && mine >= plain(kd.at));
-        if (kd && kd.status !== "approved") { // rejected or deleted: not listed
-          if (newer && !(d && d.status !== "approved")) lines = lines.filter((l) => { const ids = relIds(l); return !ids.length || !ids.every((id) => { const x = candOf(id), xd = x && decisionOf(x); return id === k.pdb || (study.members.includes(x) && xd && xd.status !== "approved"); }); });
+        if (kd && !isConfirmed(kd)) { // rejected or deleted: not listed
+          if (newer && !(d && !isConfirmed(d))) lines = lines.filter((l) => { const ids = relIds(l); return !ids.length || !ids.every((id) => { const x = candOf(id), xd = x && decisionOf(x); return id === k.pdb || (study.members.includes(x) && xd && !isConfirmed(xd)); }); });
           continue;
         }
         const km = effectiveMp(kd, k) || {}, kres = copyRes(km.resolution);
@@ -3382,7 +3455,75 @@ links.addEventListener("click", (event) => {
     if (body == null) body = fromB64((await gh(`/repos/${REPO}/git/blobs/${f.sha}`)).content);
     let raw;
     try { raw = JSON.parse(body); } catch { throw new GhError(0, `${CUR_PATH} in the repository is not valid JSON; fix it before saving decisions.`); }
-    return { raw, doc: normaliseCuration(raw), sha: f.sha };
+    // behind: GitHub sent a copy older than a save this browser made a moment ago (see below).
+    return { raw, doc: overlayRecent(normaliseCuration(raw), raw), sha: f.sha, behind: missingWrites(raw).length > 0 };
+  }
+
+  // ---- saves GitHub does not show yet ----
+  // Right after a save, GitHub can for a while still send the older file: GitHub
+  // Pages (the static data/curation.json) for a minute or more, and now and then the
+  // API too. So every save this browser makes is remembered for RECENT_TTL (in
+  // localStorage, so it survives a reload), by the log line it added and the entries
+  // it changed. A copy of the file without that log line is older than the save: the
+  // page shows the saved entries on top of it (overlayRecent), and a new save waits
+  // for GitHub to catch up (readFresh) instead of starting from the older copy, which
+  // used to put the page back and refuse the save as "just edited by" yourself.
+  const RECENT_KEY = "mpstruc-recent-writes-v1", RECENT_TTL = 20 * 60 * 1000;
+  let recentWrites = (() => {
+    try { const v = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); return Array.isArray(v) ? v.filter((w) => w && typeof w === "object" && typeof w.sig === "string") : []; } catch { return []; }
+  })();
+  let lastWrite = null; // { text, sha } of the file as this page last wrote it
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const logSig = (l) => (isObj(l) ? `${l.at}|${l.by}|${l.action}|${l.pdb}` : "");
+  function saveRecent() {
+    try { if (recentWrites.length) localStorage.setItem(RECENT_KEY, JSON.stringify(recentWrites)); else localStorage.removeItem(RECENT_KEY); } catch { /* blocked: kept in memory */ }
+  }
+  function missingWrites(raw) {
+    recentWrites = recentWrites.filter((w) => Date.now() - Number(w.t) < RECENT_TTL);
+    if (!recentWrites.length) return [];
+    const have = new Set((isObj(raw) && Array.isArray(raw.log) ? raw.log : []).map(logSig));
+    return recentWrites.filter((w) => !have.has(w.sig));
+  }
+  // before: { logLen, entries: PDB -> JSON of the entry } of the file as read, raw: as written.
+  function recordWrite(before, raw) {
+    const last = raw.log[raw.log.length - 1];
+    if (raw.log.length <= before.logLen || !isObj(last)) return;
+    const changes = {};
+    for (const pdb of new Set([...Object.keys(before.entries), ...Object.keys(raw.entries)])) {
+      const now = raw.entries[pdb] === undefined ? null : raw.entries[pdb];
+      if (JSON.stringify(now) !== (before.entries[pdb] ?? "null")) changes[pdb] = now;
+    }
+    recentWrites = [...recentWrites, { t: Date.now(), sig: logSig(last), log: raw.log.slice(before.logLen), changes }].slice(-30);
+    saveRecent();
+  }
+  // doc: the normalised copy of raw. fromPages: the static file (the slowest copy), so
+  // saves it already has are forgotten.
+  function overlayRecent(doc, raw, fromPages = false) {
+    const missing = missingWrites(raw);
+    if (fromPages && missing.length !== recentWrites.length) { recentWrites = missing; saveRecent(); }
+    if (!missing.length) return doc;
+    const out = { ...doc, entries: { ...doc.entries }, log: [...doc.log] };
+    for (const w of missing) {
+      const ch = isObj(w.changes) ? w.changes : {};
+      const ok = normaliseCuration({ entries: Object.fromEntries(Object.entries(ch).filter(([, e]) => isObj(e))) }).entries;
+      for (const pdb of Object.keys(ch)) { if (ok[pdb]) out.entries[pdb] = ok[pdb]; else delete out.entries[pdb]; }
+      out.log.push(...(Array.isArray(w.log) ? w.log.filter(isObj) : []));
+    }
+    return out;
+  }
+  // The file to change: read again (a few times, waiting a little longer each time)
+  // while GitHub still sends a copy without this browser's latest save. If it still
+  // does, the copy this page wrote is used (the save then fails with a conflict if
+  // anyone saved after it, and is read again); without one, nothing is saved.
+  async function readFresh() {
+    let r = await readRemote();
+    for (let i = 0; i < 5 && r.behind; i++) { await sleep(600 * (i + 1)); r = await readRemote(); }
+    if (!r.behind) return r;
+    if (lastWrite) {
+      const raw = JSON.parse(lastWrite.text);
+      return { raw, doc: normaliseCuration(raw), sha: lastWrite.sha, behind: false };
+    }
+    throw new GhError(0, `GitHub is still sending a copy of ${CUR_PATH} from before your last save, so this change was not saved yet. Wait a minute and try again; what you typed is kept on this page.`, { code: "behind" });
   }
 
   // Read-modify-write of data/curation.json. apply(raw, view) changes the file
@@ -3396,7 +3537,7 @@ links.addEventListener("click", (event) => {
   function commit(message, apply) {
     const run = async () => {
       for (let attempt = 0; attempt <= 3; attempt++) {
-        const { raw, doc, sha } = await readRemote();
+        const { raw, doc, sha } = await readFresh();
         const keep = () => { remote = doc; remoteSha = sha; };
         if (!isObj(raw) || (raw.entries !== undefined && !isObj(raw.entries)) || (raw.log !== undefined && !Array.isArray(raw.log))) {
           keep();
@@ -3404,6 +3545,7 @@ links.addEventListener("click", (event) => {
         }
         raw.entries ||= {};
         raw.log ||= [];
+        const before = { logLen: raw.log.length, entries: Object.fromEntries(Object.entries(raw.entries).map(([k, v]) => [k, JSON.stringify(v)])) };
         try { apply(raw, doc); } catch (e) { keep(); throw e; }
         try {
           const res = await gh(`/repos/${REPO}/contents/${CUR_PATH}`, {
@@ -3412,6 +3554,8 @@ links.addEventListener("click", (event) => {
           });
           remote = normaliseCuration(raw);
           remoteSha = res && res.content ? res.content.sha : null;
+          recordWrite(before, raw);
+          lastWrite = remoteSha ? { text: JSON.stringify(raw), sha: remoteSha } : null;
           return remote;
         } catch (e) {
           if ((e.status === 409 || e.status === 422) && attempt < 3) continue;
@@ -3586,7 +3730,8 @@ links.addEventListener("click", (event) => {
     return `as ${d.placement === "daughter" ? "a daughter" : "a related entry"} of ${d.owner}`;
   }
   function staleError(pdb, now, before) {
-    const who = now && (now.byName || now.by || "another curator");
+    const mine = now && cur.user && now.by === cur.user.login;
+    const who = mine ? "you (in another tab or window)" : now && (now.byName || now.by || "another curator");
     return new GhError(-1, now && before && before.status === "approved" && now.status === "approved"
       ? `${pdb} was just edited by ${who}; the list now shows their version.`
       : now ? `${pdb} was just ${now.status} by ${who}; the list now shows their decision.`
@@ -3605,7 +3750,7 @@ links.addEventListener("click", (event) => {
     optimistic.set(pdb, entry);
     also.forEach((a) => optimistic.set(a.pdb, a.entry));
     refreshView();
-    if (/^(automation|approved)/.test(lastRoute)) afterAction(pdb); else render();
+    if (/^(automation|approved|editing)/.test(lastRoute)) afterAction(pdb); else render();
     commit(message, (raw, view) => {
       const now = view.entries[pdb] || null;
       if ((now ? now.at || null : null) !== expect) throw staleError(pdb, now, prev);
@@ -3656,67 +3801,126 @@ links.addEventListener("click", (event) => {
 
   function stamp() { return { by: cur.user.login, byName: cur.user.name, at: new Date().toISOString() }; }
 
-  // Approve a suggestion, or save changes to an approved one. choice: where it
-  // goes; edit (from the editor in Decisions › Approved): { mp, note, failed } where mp is the
-  // full entry as typed (saved as mpEdited when it differs from the suggestion).
-  // Returns false, saving nothing, when an approved entry would not change.
+  // The three steps a structure takes here: Approve on the Automation tab only says
+  // it is a membrane protein mpstruc should list (status "editing": it moves to
+  // Decisions › Editing, keeping the suggested placement); Approve in Editing saves
+  // the curator's edits with the approval in one commit (status "approved": it waits
+  // in Decisions › Approved to be pushed); approved entries can still be edited there.
+  // choice: where it goes. edit (from the editor): { mp, note, failed, saved, more,
+  // stay } where mp is the listing as typed (saved as mpEdited when it differs from the
+  // text saved with the decision); stay: save the edits of a structure being edited
+  // without approving it (Re-generate with the AI does). Without edit, a suggestion is
+  // confirmed (to Editing). Returns false, saving nothing, when nothing would change.
   function approve(c, choice, edit) {
-    const prev = curation.entries[c.pdb];
+    const prev = curation.entries[c.pdb] || null;
     const prevAp = prev && prev.status === "approved" ? prev : null;
-    const mpNew = edit ? edit.mp : prevAp && isObj(prevAp.mpEdited) ? prevAp.mpEdited : null;
-    const fromSuggestion = mpNew ? diffMp(c.mp, mpNew) : [];
-    const note = edit ? edit.note : plain(prevAp && prevAp.note);
-    const moved = choice.placement !== c.placement || choice.subgroup !== c.subgroup
-      || (choice.placement !== "parent" && choice.owner !== (c.ownerPdb || ""));
-    const entry = { status: "approved", placement: choice.placement, subgroup: choice.subgroup, owner: choice.owner || "",
-                    ...(moved || fromSuggestion.length ? { edited: true } : {}), ...stamp(), ...snapshot(c),
-                    ...(fromSuggestion.length ? { mpEdited: mpNew } : {}), ...(note ? { note } : {}),
+    const prevEd = isEditing(prev) ? prev : null;
+    const prevConf = prevAp || prevEd;
+    if (!edit && prevConf) return false; // already confirmed: edit it in Editing or Approved
+    const status = !edit || (prevEd && edit.stay) ? "editing" : "approved";
+    // The text saved with the decision stays the base (not this week's redrafted suggestion).
+    const base = prevConf && isObj(prevConf.mp) ? prevConf.mp : c.mp;
+    const mpNew = edit ? edit.mp : prevConf && isObj(prevConf.mpEdited) ? prevConf.mpEdited : null;
+    const fromBase = mpNew ? diffMp(base, mpNew) : [];
+    const note = edit ? edit.note : plain(prevConf && prevConf.note);
+    const sugg = prevConf ? { placement: prevConf.suggested ?? c.placement, subgroup: prevConf.suggestedSubgroup ?? c.subgroup, owner: prevConf.suggestedOwner ?? c.ownerPdb ?? "" }
+      : { placement: c.placement, subgroup: c.subgroup, owner: c.ownerPdb || "" };
+    const moved = choice.placement !== sugg.placement || choice.subgroup !== sugg.subgroup
+      || (choice.placement !== "parent" && choice.owner !== (sugg.owner || ""));
+    const entry = { status, placement: choice.placement, subgroup: choice.subgroup || "", owner: choice.owner || "",
+                    ...((moved && status === "approved") || fromBase.length ? { edited: true } : {}), ...stamp(), ...snapshot(c),
+                    ...(prevConf ? { mp: prevConf.mp ?? c.mp, suggested: sugg.placement, suggestedSubgroup: sugg.subgroup, suggestedOwner: sugg.owner || "" } : {}),
+                    ...(prevConf && prevConf.confirmed ? { confirmed: prevConf.confirmed } : prevEd ? { confirmed: { by: prevEd.by, byName: prevEd.byName, at: prevEd.at } } : {}),
+                    ...(fromBase.length ? { mpEdited: mpNew } : {}), ...(note ? { note } : {}),
                     // Editing a structure already pushed keeps it in the database.
                     ...(prevAp && isObj(prevAp.pushed) ? { pushed: prevAp.pushed, ...(isObj(prevAp.submitted) ? { submitted: prevAp.submitted } : {}) } : {}) };
     // What changed, for the log: against the saved entry when editing one, else against the suggestion.
-    const before = prevAp || { placement: c.placement, subgroup: c.subgroup, owner: c.ownerPdb || "" };
+    const before = prevConf || { placement: c.placement, subgroup: c.subgroup, owner: c.ownerPdb || "" };
     const changed = [
       ...(before.placement !== entry.placement ? ["placement"] : []),
-      ...(before.subgroup !== entry.subgroup ? ["subfamily"] : []),
-      ...(entry.placement !== "parent" && (before.owner || "") !== entry.owner ? ["owner"] : []),
-      ...(edit ? diffMp(prevAp ? effectiveMp(prevAp, c) || {} : c.mp, mpNew) : []),
-      ...(edit && note !== plain(prevAp ? prevAp.note : "") ? ["note"] : []),
+      ...(plain(before.subgroup) !== entry.subgroup ? ["subfamily"] : []),
+      ...(entry.placement !== "parent" && plain(before.owner) !== entry.owner ? ["owner"] : []),
+      ...(edit ? diffMp(effectiveMp(prevConf, c) || base || {}, mpNew) : []),
+      ...(edit && note !== plain(prevConf ? prevConf.note : "") ? ["note"] : []),
     ];
     if (prevAp && !changed.length) return false;
+    if (prevEd && edit && edit.stay && !changed.length) return false;
     const fields = changeLabels(changed);
-    const action = prevAp ? "edit" : prev ? "change" : "approve";
+    const action = prevAp ? "edit" : prevEd ? (status === "approved" ? "approve" : "edit") : prev ? "change" : "confirm";
+    const placed = status === "approved" || (entry.subgroup && state.sgOf.has(entry.subgroup) && entry.placement !== "review");
     const was = prevAp ? (before.placement !== entry.placement || before.subgroup !== entry.subgroup || (before.owner || "") !== entry.owner ? ` (was ${where(prevAp).replace(/^as /, "")})` : "")
-      : prev ? " (had been rejected)"
-      : moved ? ` (suggested: ${c.placement === "review" ? "curator to decide" : where({ placement: c.placement, subgroup: c.subgroup, owner: c.ownerPdb }).replace(/^as /, "")})` : "";
+      : prev && !prevEd ? " (had been rejected)"
+      : moved && !prevEd ? ` (suggested: ${c.placement === "review" ? "curator to decide" : where({ placement: c.placement, subgroup: c.subgroup, owner: c.ownerPdb }).replace(/^as /, "")})` : "";
     if (edit) { drafts.delete(c.pdb); auto.editing = null; }
+    const detail = prevAp ? `Edited ${c.pdb} ${where(entry)}${was}: changed ${fields}`
+      : prevEd && status === "approved" ? `Approved ${c.pdb} ${where(entry)} after editing${fields ? `; changed ${fields}` : ""}`
+      : prevEd ? `Edited ${c.pdb} in Editing${fields ? `: changed ${fields}` : ""}`
+      : `Confirmed ${c.pdb} as a membrane protein for mpstruc${placed ? ` (suggested ${where(entry).replace(/^as /, "")})` : " (where it goes is still to be chosen)"}${was}; it moves to Editing`;
     decide({
-      pdb: c.pdb, entry, action,
-      detail: prevAp ? `Edited ${c.pdb} ${where(entry)}${was}: changed ${fields}`
-        : `Added ${c.pdb} ${where(entry)}${was}${fields ? `; changed ${fields}` : ""}`,
-      message: `Curator ${cur.user.login}: ${action} ${c.pdb} ${shortWhere(entry)}${fields ? ` (changed ${fields})` : ""}`,
+      pdb: c.pdb, entry, action, detail,
+      message: `Curator ${cur.user.login}: ${prevEd && status === "approved" ? "approve" : action === "confirm" ? "confirm" : action} ${c.pdb}`
+        + (status === "approved" ? ` ${shortWhere(entry)}` : action === "confirm" ? " as a membrane protein (to Editing)" : "")
+        + (fields && action !== "confirm" ? ` (changed ${fields})` : ""),
       failed: edit && edit.failed, more: (edit && edit.more) || [],
       done: () => {
         if (edit && edit.saved) edit.saved();
         const saved = curation.entries[c.pdb] || entry;
-        const placed = isPushed(saved) && !state.unplaced.includes(c.pdb) && !state.merged.includes(c.pdb);
-        const view = placed ? [{ label: "View", run: () => { location.hash = entry.placement === "related" ? `#/pdb/${c.pdb}` : `#/entry/NEW-${c.pdb}`; } }] : [];
         if (prevAp) {
+          const inDb = isPushed(saved) && !state.unplaced.includes(c.pdb) && !state.merged.includes(c.pdb);
+          const view = inDb ? [{ label: "View", run: () => { location.hash = entry.placement === "related" ? `#/pdb/${c.pdb}` : `#/entry/NEW-${c.pdb}`; } }] : [];
           const t = toast(`Saved your changes to ${c.pdb} (${fields}).${isPushed(saved) ? " The database shows them now." : " It is still waiting to be pushed to the database."} Alt+Z undoes them.`, {
             kind: "success", actions: [...view, { label: "Undo", keys: "Alt+Z", run: () => undoEdit(c.pdb, prevAp) }] });
           noteDecision(c.pdb, entry, t, () => undoEdit(c.pdb, prevAp));
           return;
         }
-        // Editing happens in Decisions › Approved: the toast opens this structure's editor there.
-        const editIt = [{ label: "Edit in Approved", run: () => { location.hash = `#/approved/edit/${c.pdb}`; } }];
-        noteDecision(c.pdb, entry, toast(`Approved ${c.pdb} ${role(entry)} in ${sgName(entry.subgroup)}.`
-                     + " It waits in Decisions › Approved, where it can be edited, until a curator pushes it to the database. Alt+Z undoes the approval.", {
+        if (prevEd && status === "editing") {
+          const t = toast(`Saved your changes to ${c.pdb} (${fields}). It is still in Editing. Alt+Z undoes them.`, {
+            kind: "success", actions: [{ label: "Undo", keys: "Alt+Z", run: () => undoEdit(c.pdb, prevEd) }] });
+          noteDecision(c.pdb, entry, t, () => undoEdit(c.pdb, prevEd));
+          return;
+        }
+        if (prevEd) {
+          // Undo goes back to Editing, keeping what was typed (as saved with the approval).
+          const back = () => backToEditing(c.pdb);
+          noteDecision(c.pdb, entry, toast(`Approved ${c.pdb} ${role(entry)} in ${sgName(entry.subgroup)}${fields ? `, with your changes (${fields})` : ""}.`
+                       + " It waits in Decisions › Approved until a curator pushes it to the database. Alt+Z moves it back to Editing.", {
+            kind: "success", timeout: 10000,
+            actions: [{ label: "View in Approved", run: () => { appr.q = ""; appr.qLink = false; location.hash = "#/approved"; } },
+                      { label: "Undo", keys: "Alt+Z", run: back }],
+          }), back);
+          return;
+        }
+        noteDecision(c.pdb, entry, toast(`Confirmed ${c.pdb} as a membrane protein. It is now in Decisions › Editing, where you check and edit its listing, then approve it. Alt+Z undoes this.`, {
           kind: "success", timeout: 10000,
-          actions: [...editIt, { label: "Push to database", run: () => pushToDatabase([c.pdb]) },
+          actions: [{ label: "Edit now", run: () => { location.hash = `#/editing/${c.pdb}`; } },
                     { label: "Undo", keys: "Alt+Z", run: () => undoDecision(c.pdb) }],
         }));
       },
     });
     return true;
+  }
+
+  // Approved -> Editing: an approved structure not pushed yet goes back to Decisions ›
+  // Editing with its saved edits, placement and note (the undo of Approve in Editing).
+  function backToEditing(pdb) {
+    const d = curation.entries[pdb];
+    if (!d || d.status !== "approved" || optimistic.has(pdb)) return;
+    if (!signedIn()) { toast("Sign in on the Curators tab to decide.", { kind: "error" }); return; }
+    if (isPushed(d)) { toast(`${pdb} is in the database: remove it from the database first, then move it back to Editing.`, { kind: "error" }); return; }
+    if (lastDecision && lastDecision.pdb === pdb) lastDecision = null;
+    const { pushed: _p, submitted: _s, edited: _e, ...rest } = d;
+    const entry = { ...rest, status: "editing", ...stamp() };
+    decide({
+      pdb, entry, action: "unapprove",
+      detail: `Moved ${pdb} back to Editing (was approved ${where(d).replace(/^as /, "")}); its edits are kept`,
+      message: `Curator ${cur.user.login}: move ${pdb} back to Editing`,
+      done: () => {
+        const t = toast(`Moved ${pdb} back to Decisions › Editing. Its edits are kept. Alt+Z approves it again.`, {
+          actions: [{ label: "Open in Editing", run: () => { location.hash = `#/editing/${pdb}`; } },
+                    { label: "Undo", keys: "Alt+Z", run: () => undoEdit(pdb, d, "move") }] });
+        noteDecision(pdb, entry, t, () => undoEdit(pdb, d, "move"));
+      },
+    });
   }
 
   // Put back the entry as it was before an edit, or before a rejection replaced
@@ -3727,14 +3931,17 @@ links.addEventListener("click", (event) => {
     if (!signedIn()) { toast("Sign in on the Curators tab to decide.", { kind: "error" }); return; }
     if (lastDecision && lastDecision.pdb === pdb) lastDecision = null;
     const savedBy = `${plain(before.byName || before.by)}${before.at ? ` on ${fmtDate(before.at)}` : ""}`;
-    const was = before.status === "approved" ? `approved ${where(before).replace(/^as /, "")}` : `rejected (${plain(before.reason)})`;
+    const was = before.status === "approved" ? `approved ${where(before).replace(/^as /, "")}`
+      : before.status === "editing" ? "in Editing" : `rejected (${plain(before.reason)})`;
     decide({
       pdb, entry: before, action: "undo",
       detail: what === "edit" ? `Undid the edit of ${pdb}: back to the version saved by ${savedBy}`
+        : what === "move" ? `Undid moving ${pdb} back to Editing: ${was} again, as saved by ${savedBy}`
         : `Undid the rejection of ${pdb}: back to ${was}, as saved by ${savedBy}`,
-      message: `Curator ${cur.user.login}: undo ${what} of ${pdb}`,
+      message: `Curator ${cur.user.login}: undo ${what === "move" ? "move to Editing" : what} of ${pdb}`,
       done: () => toast(what === "edit" ? `Undid your changes to ${pdb}: it is back as it was before.`
-        : `Undid the rejection of ${pdb}: it is ${before.status === "approved" ? "approved again, with its saved details" : "back as it was rejected before"}.`),
+        : what === "move" ? `${pdb} is approved again, with its saved details.`
+        : `Undid the rejection of ${pdb}: it is ${before.status === "approved" ? "approved again, with its saved details" : before.status === "editing" ? "back in Editing" : "back as it was rejected before"}.`),
     });
   }
 
@@ -3745,11 +3952,11 @@ links.addEventListener("click", (event) => {
     const reason = text || reasonText(code, note);
     const entry = { status: "rejected", reasonCode: code, reason, ...stamp(), ...snapshot(c) };
     // Undo puts back what the rejection replaced (an approval keeps its edits and note).
-    const back = prev && (prev.status === "approved" || prev.status === "rejected") ? prev : null;
+    const back = prev && (isConfirmed(prev) || prev.status === "rejected") ? prev : null;
     const undo = back ? () => undoEdit(c.pdb, back, "rejection") : () => undoDecision(c.pdb);
     decide({
       pdb: c.pdb, entry, action: prev ? "change" : "reject",
-      detail: `Rejected ${c.pdb}: ${reason}${prev && prev.status === "approved" ? ` (was approved ${where(prev).replace(/^as /, "")})` : ""}`,
+      detail: `Rejected ${c.pdb}: ${reason}${prev && prev.status === "approved" ? ` (was approved ${where(prev).replace(/^as /, "")})` : isEditing(prev) ? " (was in Editing)" : ""}`,
       message: `Curator ${cur.user.login}: reject ${c.pdb} (${reason})`,
       done: () => noteDecision(c.pdb, entry, toast(`Rejected ${c.pdb} - reason: ${reason}. It is now in Decisions › Rejected. Alt+Z undoes it.`, {
         actions: [{ label: "Undo", keys: "Alt+Z", run: undo },
@@ -3762,29 +3969,29 @@ links.addEventListener("click", (event) => {
   // job suggested (as its own Approve button would), owners before the entries
   // listed under them: an entry whose owner could not be saved is held back.
   // Undo (also Alt+Z) puts them all back in To decide.
+  // (Approve on the Automation tab confirms: each goes to Decisions › Editing.)
   function approveStudy(s, list) {
     list = list.filter((c) => !curation.entries[c.pdb] && !optimistic.has(c.pdb) && c.subgroup && c.placement !== "review");
     if (!list.length || !signedIn()) return;
     const ids = list.map((c) => c.pdb), written = new Map();
     const lead = s && s.lead && ids.includes(s.lead.pdb) ? s.lead.pdb : "";
     const changes = list.map((c) => {
-      const entry = { status: "approved", placement: c.placement, subgroup: c.subgroup, owner: c.ownerPdb || "", ...stamp(), ...snapshot(c) };
+      const entry = { status: "editing", placement: c.placement, subgroup: c.subgroup, owner: c.ownerPdb || "", ...stamp(), ...snapshot(c) };
       written.set(c.pdb, JSON.stringify(entry));
       const others = ids.filter((p) => p !== c.pdb);
       return { pdb: c.pdb, entry, needs: c.ownerPdb && ids.includes(c.ownerPdb) ? [c.ownerPdb] : [],
-               detail: `Added ${c.pdb} ${where(entry)}${others.length ? ` (approved together with ${listIds(others)})` : ""}` };
+               detail: `Confirmed ${c.pdb} as a membrane protein for mpstruc (suggested ${where(entry).replace(/^as /, "")})${others.length ? `, together with ${listIds(others)}` : ""}; it moves to Editing` };
     });
     const nRel = changes.filter((ch) => ch.entry.placement === "related").length;
-    mutate({ changes, action: "approve", what: `approve ${subject(ids)}`,
-             message: `Curator ${cur.user.login}: approve ${listIds(ids)}${lead ? ` (${lead} and related entries)` : ""}`,
+    mutate({ changes, action: "confirm", what: `approve ${subject(ids)}`,
+             message: `Curator ${cur.user.login}: confirm ${listIds(ids)} as membrane proteins (to Editing)${lead ? ` (${lead} and related entries)` : ""}`,
              done: (ok, miss, before, held = []) => {
                const okLead = lead && ok.includes(lead);
-               const text = `Approved ${subject(ok)}${okLead ? `: ${lead} and ${ok.length - 1} related ${ok.length - 1 === 1 ? "entry" : "entries"}` : nRel ? " as related entries" : ""}.`
+               const text = `Confirmed ${subject(ok)} as membrane ${ok.length === 1 ? "protein" : "proteins"}${okLead ? `: ${lead} and ${ok.length - 1} related ${ok.length - 1 === 1 ? "entry" : "entries"}` : nRel ? " (related entries)" : ""}.`
                  + (held.length ? ` ${listIds(held)} ${held.length === 1 ? "was" : "were"} not saved because the entry ${held.length === 1 ? "it goes" : "they go"} under could not be.` : "")
-                 + ` ${ok.length === 1 ? "It waits" : "They wait"} in Decisions › Approved, where ${ok.length === 1 ? "it" : "they"} can be edited, until a curator pushes ${ok.length === 1 ? "it" : "them"} to the database.`;
+                 + ` ${ok.length === 1 ? "It is" : "They are"} now in Decisions › Editing: check and edit ${ok.length === 1 ? "its listing" : "their listings"} there, then approve.`;
                afterRej(text, ok, miss, before, written, "the approval", {
-                 actions: [{ label: "Edit in Approved", run: () => { appr.q = ""; appr.qLink = false; location.hash = ok.length === 1 ? `#/approved/edit/${ok[0]}` : "#/approved"; } },
-                           { label: "Push to database", run: () => pushToDatabase(ok.filter((p) => isStaged(curation.entries[p]))) }] });
+                 actions: [{ label: "Open Editing", run: () => { location.hash = ok.length === 1 ? `#/editing/${ok[0]}` : "#/editing"; } }] });
              } });
   }
 
@@ -3817,7 +4024,7 @@ links.addEventListener("click", (event) => {
     for (let x = c.placement === "related" && c.ownerPdb ? by.get(c.ownerPdb) : null; x && !chain.includes(x) && x !== c;
          x = x.placement === "related" && x.ownerPdb ? by.get(x.ownerPdb) : null) {
       const xd = curation.entries[x.pdb];
-      if ((xd && xd.status === "approved") || optimistic.has(x.pdb)) break;
+      if (isConfirmed(xd) || optimistic.has(x.pdb)) break;
       chain.push(x);
     }
     if (!chain.length) { approve(c, choice); return; }
@@ -3833,9 +4040,9 @@ links.addEventListener("click", (event) => {
       ? ` ${o.pdb} is itself a related entry of ${chain[1].pdb}${chain.length > 2 ? `, which goes under ${listIds(chain.slice(2).map((x) => x.pdb))}` : ""}; ${chain.length > 2 ? "none of them is" : `${chain[1].pdb} is not`} approved yet either.`
       : "";
     const ans = await confirmDialog({
-      title: canAll ? `Approve ${listIds(chain.map((x) => x.pdb))} too?` : `${o.pdb} is not approved`,
+      title: canAll ? `Approve ${listIds(chain.map((x) => x.pdb))} too?` : `${o.pdb} is not confirmed`,
       text: `${c.pdb} is a related entry: in mpstruc it is a line in ${o.pdb}'s entry, and ${o.pdb} is a new structure this week that `
-        + (od ? `was ${od.status === "deleted" ? "deleted" : "rejected"}.` : `is not approved yet.`) + upText
+        + (od ? `was ${od.status === "deleted" ? "deleted" : "rejected"}.` : `is not confirmed as a membrane protein yet.`) + upText
         + (canAll ? ` Approve ${chain.length > 1 ? "them" : "both"} in one save, or only ${c.pdb}`
           : `${stuck !== o || !od ? ` ${stuck.pdb} ${stuckWhy}.` : ""} You can still approve ${c.pdb}`)
         + `; it cannot be pushed to the database until ${listIds(chain.map((x) => x.pdb))} ${chain.length > 1 ? "are" : "is"} approved and pushed.`,
@@ -3870,8 +4077,9 @@ links.addEventListener("click", (event) => {
     decide({
       pdb, entry: null, action: "undo", also,
       detail: (prev.status === "approved" ? `Undid the approval of ${pdb} (was ${where(prev).replace(/^as /, "")}); back in ${backTo}`
-                                           : `Undid the rejection of ${pdb}; back in ${backTo}`) + (stranded ? `; ${stranded}` : ""),
-      message: `Curator ${cur.user.login}: undo ${prev.status === "approved" ? "approval" : prev.status === "deleted" ? "deletion" : "rejection"} of ${pdb}`,
+        : isEditing(prev) ? `Undid the confirmation of ${pdb} (it was in Editing); back in ${backTo}`
+        : `Undid the rejection of ${pdb}; back in ${backTo}`) + (stranded ? `; ${stranded}` : ""),
+      message: `Curator ${cur.user.login}: undo ${prev.status === "approved" ? "approval" : isEditing(prev) ? "confirmation" : prev.status === "deleted" ? "deletion" : "rejection"} of ${pdb}`,
       done: (removed) => toast(`Undid the decision on ${pdb}: it is back in ${backTo}${isPushed(prev) ? " and out of the database" : ""}.`
         + (removed.length ? ` ${listIds(removed)} ${removed.length === 1 ? "was" : "were"} removed from the database with it and ${removed.length === 1 ? "stays" : "stay"} approved, in Decisions › Approved › Ready to push.` : "")
         + (also.length > removed.length ? ` ${listIds(also.filter((a) => !removed.includes(a.pdb)).map((a) => a.pdb))} changed meanwhile, so ${also.length - removed.length === 1 ? "it was" : "they were"} left alone and may now not be shown in the database.` : "")
@@ -3962,6 +4170,8 @@ links.addEventListener("click", (event) => {
     if (logTab) logTab.hidden = !signedIn();
     const rejTab = document.getElementById("mp-rej-tab");
     if (rejTab) rejTab.hidden = !signedIn();
+    const editTab = document.querySelector('.mp-tabs a[data-tab="editing"]');
+    if (editTab) editTab.hidden = !signedIn();
     if (!signedIn()) rejMenu.close(false);
     if (!who) return;
     who.hidden = !signedIn();
@@ -4332,7 +4542,8 @@ links.addEventListener("click", (event) => {
           <button class="mp-btn secondary" type="button" id="mp-signout">Sign out</button>
         </div>
         <p>Your approvals and rejections on the <a href="#/automation">Automation</a> tab are saved as commits to
-          <code>${esc(CUR_PATH)}</code> on the ${esc(BRANCH)} branch. Approved structures wait in <a href="#/approved">Decisions › Approved</a>
+          <code>${esc(CUR_PATH)}</code> on the ${esc(BRANCH)} branch. Approve there confirms a membrane protein: it moves to
+          <a href="#/editing">Decisions › Editing</a>, where its listing is edited and approved. Approved structures wait in <a href="#/approved">Decisions › Approved</a>
           until a curator pushes them to the <a href="#/">Database</a> tab. Rejected structures are listed, with their reasons, in
           <a href="#/rejected">Decisions › Rejected</a>.
           Every change is listed in the <a href="#/log">Activity log</a>. ${mine ? `You have ${mine} current ${mine === 1 ? "decision" : "decisions"}.` : ""}</p>
@@ -4543,14 +4754,15 @@ links.addEventListener("click", (event) => {
   const LOG_ACT = { approve: "APPROVE", reject: "REJECT", undo: "UNDO", change: "CHANGE", edit: "EDIT", reason: "REASON",
                     unarchive: "UNARCHIVE", delete: "DELETE", restore: "RESTORE", "auto-reject": "AUTO-REJECT", "auto-unreject": "AUTO-UNREJECT",
                     push: "PUSH", unpush: "UNPUSH", submit: "SUBMIT", unsubmit: "UNSUBMIT", "in-mpstruc": "IN-MPSTRUC",
-                    regenerate: "REGENERATE", "revert-draft": "REVERT-DRAFT" };
+                    regenerate: "REGENERATE", "revert-draft": "REVERT-DRAFT", confirm: "CONFIRM", unapprove: "TO-EDITING" };
   const LOG_SAY = { approve: "Approved", reject: "Rejected", undo: "Undid the last decision on", change: "Changed the decision on",
                     edit: "Edited the mpstruc entry for", reason: "Changed the reject reason of", unarchive: "Moved back to To decide:",
                     delete: "Deleted permanently (never suggested again):", restore: "Restored from Deleted to To decide:",
                     "auto-reject": "Rejected automatically as not published yet:", "auto-unreject": "Paper now published, back in To decide:",
                     push: "Pushed to the database:", unpush: "Removed from the database (still approved):",
                     submit: "Marked as submitted to mpstruc:", unsubmit: "Marked as not submitted to mpstruc:", "in-mpstruc": "Now in the official mpstruc:",
-                    regenerate: "Re-generated the draft with the AI for", "revert-draft": "Went back to the original draft of" };
+                    regenerate: "Re-generated the draft with the AI for", "revert-draft": "Went back to the original draft of",
+                    confirm: "Confirmed as a membrane protein (to Editing):", unapprove: "Moved back to Editing:" };
   const isAuto = (x) => x && x.by === AUTO_BY;
   function logLines() {
     const lines = curation.log.map((x) => {
@@ -5165,15 +5377,16 @@ links.addEventListener("click", (event) => {
   }
 
   // ---- Decisions › Approved -------------------------------------------------
-  // Approving a structure on the Automation tab stages it: it waits here until
+  // Approving a structure in Decisions › Editing stages it: it waits here until
   // a curator checks it and presses Push to database, which sets
   // entries[PDB].pushed = { by, byName, at } (one commit, logged as 'push');
   // only pushed structures are placed in the Database tab (applyCuration).
   // Remove from database deletes .pushed again ('unpush'); the approval stays.
   // Pushed structures keep their own copy of the listing (mp / mpEdited, title,
   // released...), so they stay in the database after they leave the weekly
-  // suggestions. This is also where approved entries are edited (Edit on a row
-  // opens the full editor), pushed or not. Lists: ready to push (staged),
+  // suggestions. Approved entries can still be corrected here (Edit on a row
+  // opens the same editor as Decisions › Editing), pushed or not; Back to Editing
+  // moves one not pushed yet back there with its edits. Lists: ready to push (staged),
   // pushed, now in mpstruc, and 'Edited only' (approved with mpEdited, pushed
   // or not): a choice in the Show menu at #/approved, not an address of its
   // own (appr.edited; the old #/approved/edited is sent there by renderNow).
@@ -5284,6 +5497,8 @@ links.addEventListener("click", (event) => {
           ? `<button class="mp-btn secondary" type="button" id="ap-unpush-${id}" data-act="unpush" data-pdb="${id}"${off}>Remove from database</button>`
           : `<button class="mp-btn" type="button" id="ap-push-${id}" data-act="push" data-pdb="${id}"${off}>Push to database</button>`}
         ${dbLink}
+        ${r.pushed ? "" : `<button class="mp-btn secondary" type="button" id="ap-toedit-${id}" data-act="toedit" data-pdb="${id}"${off}
+          title="Move it back to Decisions › Editing, keeping its edits">Back to Editing</button>`}
         <button class="mp-btn secondary danger" type="button" id="ap-undo-${id}" data-act="undo" data-pdb="${id}"${off}>Undo approval</button>
       </div>`;
     return `<article class="mp-rej-row mp-appr-row${checked ? " selected" : ""}${saving ? " saving" : ""}${r.pushed ? " pushed" : ""}" id="c-${id}" aria-labelledby="ap-h-${id}">
@@ -5404,16 +5619,16 @@ links.addEventListener("click", (event) => {
       : filter === "edited"
         ? `Approved structures whose listing a curator changed from the weekly suggestion, pushed or not. Open <i>Changed</i> on a structure to see
            each change, before and after; press <b>Edit</b> to change it again.`
-        : `Structures curators approved on the <a href="#/automation">Automation</a> tab. They are <b>not in the Database tab yet</b>: check each one,
-           press <b>Edit</b> to change its name, listing, paper or where it goes, then press <b>Push to database</b>.
+        : `Structures curators edited and approved in <a href="#/editing">Decisions › Editing</a>. They are <b>not in the Database tab yet</b>: check each one,
+           press <b>Edit</b> to correct its name, listing, paper or where it goes, then press <b>Push to database</b>.
            Pushed ones move to <a href="#/approved/pushed">Pushed to database</a>.`;
-    const editLine = filter === "" || filter === "edited" ? "Edit approved entries here before pushing them to the database."
+    const editLine = filter === "" || filter === "edited" ? "Approved entries can still be corrected here before pushing them to the database (or moved back to Editing)."
       : filter === "pushed" ? "Pushed entries can still be edited here: the database shows the change straight away." : "";
     const empty = appr.q ? "No structure matches the search."
       : filter === "pushed" ? "No structure has been pushed to the database yet."
       : filter === "inmpstruc" ? `No approved structure is in the official mpstruc yet. <a href="#/notinmpstruc">See what is ready to upload</a>.`
       : filter === "edited" ? "No approved structure has been edited by a curator."
-      : `Nothing is waiting to be pushed. Approve suggestions on the <a href="#/automation">Automation</a> tab.`;
+      : `Nothing is waiting to be pushed. Approve structures in <a href="#/editing">Decisions › Editing</a> (suggestions confirmed on the <a href="#/automation">Automation</a> tab go there).`;
     return `<div class="mp-view">
       <p class="mp-crumbs">Decisions › Approved${filter ? ` › ${esc(APPR_NAME[filter])}` : ""}</p>
       <h2>${esc(title)}</h2>
@@ -5476,6 +5691,8 @@ links.addEventListener("click", (event) => {
               ? `${p} is a daughter of ${o}, but ${o} is approved as ${PLACEMENT_LABEL[od.placement].toLowerCase()}, not as a parent. Edit ${p} to put it under a parent.`
               : isObj(od) && od.status === "approved"
                 ? `${p} is ${kind} of ${o}, which is pushed but not shown in the database. Edit ${p} to put it under another entry.`
+              : isEditing(od)
+                ? `${p} is ${kind} of ${o}, which is still in Decisions › Editing. Approve ${o} there and push it first, or edit ${p} to put it under another entry.`
                 : `${p} is ${kind} of ${o}, which is not in the database${d.placement === "daughter" ? " as a parent" : ""} and has not been approved. Approve and push ${o} first, or edit ${p} to put it under another entry.`;
             blocked.push({ pdb: p, why });
             failed.add(p);
@@ -5681,6 +5898,8 @@ links.addEventListener("click", (event) => {
         pushToDatabase([pdb], btn).then(() => focusAfter(pdb, before));
       } else if (act === "unpush") {
         removeFromDatabase([pdb], btn).then(() => focusAfter(pdb, before));
+      } else if (act === "toedit") {
+        backToEditing(pdb);
       } else if (act === "undo") {
         undoApproval(pdb, btn);
       }
@@ -5700,6 +5919,133 @@ links.addEventListener("click", (event) => {
         state.focusHeading = false;
         el.focus({ preventScroll: true });
         // Scroll to the top of the form (its title says which structure it is), not to the focused field.
+        pendingScroll.set(el.form.id);
+      }
+    }
+    if (pendingScroll.id) requestAnimationFrame(() => pendingScroll.apply());
+  }
+
+  // ---- Decisions › Editing ---------------------------------------------------
+  // Approve on the Automation tab only confirms that a structure is a membrane
+  // protein mpstruc should list (status "editing"). Each confirmed structure is
+  // listed here with the full entry editor (the same one Decisions › Approved
+  // uses), filled in from the suggestion and its placement: Approve saves the
+  // edits with the approval in one commit and moves it to Approved. What is typed
+  // is kept in this browser until it is approved or discarded (see DraftStore).
+  // #/editing/<ID> scrolls to that structure's editor.
+  const edv = { q: "", sort: "newest", focus: null };
+  const EDV_SORTS = [["newest", "Newest confirmed first"], ["pdb", "PDB ID"], ["subfamily", "Subfamily"], ["curator", "Curator who confirmed it"]];
+  function editRows() {
+    return Object.entries(curation.entries).filter(([, d]) => isEditing(d)).map(([pdb, d]) => {
+      const c = candOf(pdb), m = safeMp(effectiveMp(d, c) || {});
+      return { pdb, d, c, m, name: m.name || "", title: plain((c && c.title) ?? d.title), who: plain(d.byName || d.by), at: plain(d.at),
+               sg: sgName(d.subgroup), unsaved: Boolean(drafts.get(pdb) && drafts.get(pdb).base && draftChanges(drafts.get(pdb)).length) };
+    });
+  }
+  function editList() {
+    const rows = editRows(), terms = edv.q.toLowerCase().split(/\s+/).filter(Boolean);
+    const cmp = {
+      newest: (a, b) => b.at.localeCompare(a.at),
+      pdb: () => 0,
+      subfamily: (a, b) => a.sg.localeCompare(b.sg, "en", { sensitivity: "base" }),
+      curator: (a, b) => a.who.localeCompare(b.who, "en", { sensitivity: "base" }) || b.at.localeCompare(a.at),
+    };
+    const shown = rows.filter((r) => {
+      const t = `${r.pdb} ${strip(r.name)} ${r.title} ${r.sg} ${groupOf(r.d.subgroup)} ${r.d.owner || ""} ${PLACEMENT_LABEL[r.d.placement] || ""} ${r.who} ${r.d.by || ""}`.toLowerCase();
+      return terms.every((x) => t.includes(x));
+    }).sort((a, b) => (cmp[edv.sort] || cmp.newest)(a, b) || a.pdb.localeCompare(b.pdb));
+    return { rows, shown };
+  }
+  function editRow(r) {
+    const id = esc(r.pdb), d = r.d, saving = optimistic.has(r.pdb), off = saving ? " disabled" : "";
+    const c = r.c;
+    const placed = ["parent", "daughter", "related"].includes(d.placement) && state.sgOf.has(d.subgroup);
+    const badge = d.placement === "daughter" ? " daughter" : d.placement === "related" ? " related" : "";
+    return `<article class="mp-rej-row mp-edit-row${saving ? " saving" : ""}" id="c-${id}" aria-labelledby="ed-h-${id}">
+      <div class="mp-rej-main">
+        <div class="mp-rej-head">
+          ${pdbOut(r.pdb, { labelId: `ed-h-${r.pdb}` })}${emdbLinks(r.pdb)}
+          <a class="mp-of" href="#/pdb/${id}">PDB details</a>
+          ${copyBtn(r.pdb, d.placement === "related")}
+          <span class="mp-badge${badge}">${esc(placed ? PLACEMENT_LABEL[d.placement] || d.placement : "Where it goes: to choose")}</span>
+          <span class="mp-badge editing">In editing</span>
+          ${candMark(r.pdb)}
+          ${r.unsaved ? '<span class="mp-badge edited">Unsaved changes</span>' : ""}
+          ${saving ? '<span class="mp-saving">Saving…</span>' : ""}
+        </div>
+        <p class="mp-rej-name">${r.name || esc(r.title || r.pdb)}</p>
+        ${stageLine(r.pdb, d)}
+        <p class="mp-appr-where"><span class="mp-of">Suggested:</span> ${placed ? apprWhere(d) : "the weekly job left where it goes to a curator: choose it below."}</p>
+        <dl class="mp-rej-facts">
+          <div><dt>Confirmed by</dt><dd>${esc(r.who || "unknown")}</dd></div>
+          <div><dt>Confirmed on</dt><dd><time datetime="${esc(r.at)}">${esc(fmtDate(r.at) || "—")}</time></dd></div>
+          <div><dt>PDB title</dt><dd>${esc(r.title || "—")}</dd></div>
+        </dl>
+        ${fbBlock(r.pdb)}
+        ${c && signedIn() && !saving ? editorForm(c, d) : ""}
+        <div class="mp-actions mp-edit-acts">
+          <button class="mp-btn secondary" type="button" id="edv-back-${id}" data-act="back" data-pdb="${id}"${off}
+            title="Undo the confirmation: back to To decide on the Automation tab">Back to Automation</button>
+          <a class="mp-btn secondary" href="#/automation/card/${id}">Automation card</a>
+        </div>
+      </div>
+    </article>`;
+  }
+  function viewEditing(arg) {
+    const title = "Editing";
+    if (cur.verifying) return `<div class="mp-view"><h2>${title}</h2><p class="mp-loading">Checking your sign-in with GitHub…</p></div>`;
+    if (!signedIn()) {
+      return `<div class="mp-view"><h2>${title}</h2>
+        <p class="mp-empty">Decisions are for curators. <a href="#/curators">Sign in on the Curators tab</a> to see them.</p></div>`;
+    }
+    loadAutomation();
+    const { rows, shown } = editList();
+    const want = PDB_RE.test(String(arg || "").toUpperCase()) ? String(arg).toUpperCase() : "";
+    // The structure a link opened is always on the page.
+    const at = want ? shown.findIndex((r) => r.pdb === want) : -1;
+    if (at >= state.limit) state.limit = Math.ceil((at + 1) / PAGE) * PAGE;
+    const page = shown.slice(0, state.limit);
+    const opt = (val, label, curv) => `<option value="${val}"${String(curv) === String(val) ? " selected" : ""}>${label}</option>`;
+    const nUnsaved = rows.filter((r) => r.unsaved).length;
+    return `<div class="mp-view">
+      <p class="mp-crumbs">Decisions › Editing</p>
+      <h2>${title}</h2>
+      ${pipeline("edit")}
+      <p class="mp-summary">Structures a curator confirmed as membrane proteins on the <a href="#/automation">Automation</a> tab. Check and edit each
+        listing here (where it goes, name, species, method line, related lines, paper and a note), then press <b>Approve</b>: the edits are saved
+        with the approval in one step and the structure moves to <a href="#/approved">Decisions › Approved</a>, where it waits to be pushed to the
+        database. <b>Back to Automation</b> undoes the confirmation.</p>
+      <form class="mp-filters mp-rej-filters" id="mp-edv-filters" role="search" aria-label="Filter structures in editing">
+        <label>Sort<select name="sort" id="mp-edv-sort">${EDV_SORTS.map(([v, l]) => opt(v, l, edv.sort)).join("")}</select></label>
+        <label class="mp-rej-q">Search<input type="search" name="q" id="mp-edv-q" value="${esc(edv.q)}" placeholder="PDB ID, name, subfamily, curator" autocomplete="off"></label>
+      </form>
+      <div class="mp-toolbar"><p class="mp-summary" id="mp-edv-count">${shown.length} ${shown.length === 1 ? "structure" : "structures"} in editing${edv.q ? " match the search" : ""}${
+        nUnsaved ? ` · ${nUnsaved} with unsaved changes in this browser` : ""}</p></div>
+      <div class="mp-rej-list">${page.map(editRow).join("") || `<p class="mp-empty">${edv.q ? "No structure matches the search."
+        : `Nothing is being edited. Approve suggestions on the <a href="#/automation">Automation</a> tab: they come here to be checked and edited.`}</p>`}</div>
+      ${more(page.length, shown.length)}
+    </div>`;
+  }
+  function wireEditing(arg) {
+    const form = document.getElementById("mp-edv-filters");
+    if (form) {
+      form.addEventListener("submit", (ev) => ev.preventDefault());
+      form.elements.sort.addEventListener("change", () => { edv.sort = form.elements.sort.value; state.limit = PAGE; rerender(); });
+      form.elements.q.addEventListener("input", () => { edv.q = form.elements.q.value; state.limit = PAGE; rerender(); });
+    }
+    app.querySelectorAll(".mp-edit-row [data-act=back]").forEach((btn) => btn.addEventListener("click", () => {
+      const pdb = btn.dataset.pdb;
+      if (!signedIn() || !isEditing(curation.entries[pdb]) || optimistic.has(pdb)) return;
+      undoDecision(pdb);
+    }));
+    app.querySelectorAll("form.mp-ed").forEach(wireEditor);
+    const want = PDB_RE.test(String(arg || "").toUpperCase()) ? String(arg).toUpperCase() : "";
+    if (want && edv.focus !== lastRoute) {
+      edv.focus = lastRoute;
+      const el = document.getElementById(edId(want, "name"));
+      if (el) {
+        state.focusHeading = false;
+        el.focus({ preventScroll: true });
         pendingScroll.set(el.form.id);
       }
     }
@@ -5796,6 +6142,7 @@ links.addEventListener("click", (event) => {
     if (r.inMpstruc || state.byPdb.has(r.pdb)) out.push(`<a href="#/pdb/${esc(r.pdb)}">In official mpstruc</a>`);
     const live = auto.cands && auto.cands.candidates.find((c) => c.pdb === r.pdb);
     if (isObj(d) && d.status === "approved") out.push(`<a href="${isPushed(d) ? "#/approved/pushed" : "#/approved"}">Approved${isPushed(d) ? " and pushed" : ""} - Decisions</a>`);
+    else if (isEditing(d)) out.push(`<a href="#/editing/${esc(r.pdb)}">Confirmed, in Editing - Decisions</a>`);
     else if (isObj(d) && d.status === "rejected") out.push(`<a href="#/rejected/${reasonCode(d)}">Rejected: ${esc(REASON_LABEL[reasonCode(d)])} - Decisions</a>`);
     else if (isObj(d) && d.status === "deleted") out.push(`<a href="#/rejected/deleted">Deleted - Decisions</a>`);
     if (live && !(isObj(d) && d.status === "deleted")) out.push(`<a href="#/automation/card/${esc(r.pdb)}">Card in our Automation list</a>`);
@@ -6014,20 +6361,22 @@ links.addEventListener("click", (event) => {
     }));
   }
 
-  // ---- the curation steps: automation -> approve -> push -> upload to mpstruc -> in mpstruc ----
-  // (There is no separate edit step: approved entries are edited in Decisions › Approved.)
+  // ---- the curation steps: automation -> editing -> approve -> push -> upload to mpstruc -> in mpstruc ----
+  // Approve on the Automation tab confirms a membrane protein (to Decisions › Editing);
+  // its listing is edited and approved there; approved entries can still be corrected.
   // A structure goes through these steps; the strip at the top of the
   // Automation tab, the Decisions lists and Ready to upload shows how many are
   // at each one, and each structure in those lists says which step it is at.
   // The last step needs no curator: each week the site reads the newest
   // official mpstruc file, and a pushed structure it lists counts as in mpstruc.
-  const PIPE = [["automation", "Automation", "#/automation"], ["approve", "Approve", "#/approved"],
+  const PIPE = [["automation", "Automation", "#/automation"], ["edit", "Editing", "#/editing"], ["approve", "Approve", "#/approved"],
                 ["push", "Push to database", "#/approved/pushed"], ["upload", "Upload to mpstruc", "#/notinmpstruc"], ["inmp", "In mpstruc", "#/approved/inmpstruc"]];
   const snapDate = () => fmtDate(parseSnapshotTime(state.data.meta.timestamp)) || plain(state.data.meta.timestamp);
 
   function pipeCounts() {
     const ap = Object.entries(curation.entries).filter(([, d]) => d.status === "approved");
     return {
+      edit: Object.values(curation.entries).filter(isEditing).length,
       // What the Automation tab lists with its default filters (To decide, at least the
       // weekly job's membrane-protein threshold, last 26 weeks), so the number matches the link.
       automation: auto.cands ? filteredCands({ status: "undecided", min: auto.cands.threshold ?? 0.5, placement: "", q: "", age: "", sort: "" }).length : null,
@@ -6042,7 +6391,7 @@ links.addEventListener("click", (event) => {
   // current: the step this view is about ("" for none).
   function pipeline(current) {
     const n = pipeCounts(), num = (v) => (v == null ? "…" : v.toLocaleString());
-    const say = { automation: `${num(n.automation)} to decide`, approve: `${num(n.approve)} waiting to push`,
+    const say = { automation: `${num(n.automation)} to decide`, edit: `${num(n.edit)} being edited`, approve: `${num(n.approve)} waiting to push`,
                   push: `${num(n.push)} pushed`, upload: `${num(n.upload)} to upload`, inmp: `${num(n.inmp)} now in mpstruc` };
     return `<nav class="mp-pipe" aria-label="Curation steps, with how many structures are at each"><ol>${PIPE.map(([k, label, href], i) =>
       `<li${k === current ? ' class="current"' : ""}><a href="${href}"${k === current ? ' aria-current="step"' : ""}>`
@@ -6051,11 +6400,13 @@ links.addEventListener("click", (event) => {
 
   // The step an approved structure is at: [index into PIPE, plain sentence].
   function stageOf(pdb, d) {
+    const at = (k) => PIPE.findIndex((x) => x[0] === k);
+    if (isEditing(d)) return [at("edit"), "Confirmed as a membrane protein: check and edit its listing, then approve it."];
     if (!isObj(d) || d.status !== "approved") return null;
     if (inOfficial(pdb)) return [PIPE.length - 1, isPushed(d) ? `done, the official snapshot of ${snapDate()} lists it.` : "already listed there, so there is no need to push it."];
-    if (!isPushed(d)) return [2, "Approved, waiting to be pushed to the database."];
-    if (isObj(d.submitted)) return [3, `Submitted to mpstruc${d.submitted.at ? ` on ${fmtDate(d.submitted.at)}` : ""}, waiting for the official file to list it.`];
-    return [3, "In the database, ready to upload to mpstruc."];
+    if (!isPushed(d)) return [at("push"), "Approved, waiting to be pushed to the database."];
+    if (isObj(d.submitted)) return [at("upload"), `Submitted to mpstruc${d.submitted.at ? ` on ${fmtDate(d.submitted.at)}` : ""}, waiting for the official file to list it.`];
+    return [at("upload"), "In the database, ready to upload to mpstruc."];
   }
   function stageLine(pdb, d) {
     const s = stageOf(pdb, d);
@@ -6300,7 +6651,7 @@ links.addEventListener("click", (event) => {
     }));
   }
 
-  // ---- the Decisions tab's menu (Approved, Rejected and Deleted lists) (a menu button in the tab bar) ----
+  // ---- the Decisions tab's menu (Editing, Approved, Rejected and Deleted lists) (a menu button in the tab bar) ----
   // The menu lives outside the tab bar (which scrolls sideways on phones and
   // would clip it) and is placed under the button while open.
   const rejMenu = (() => {
@@ -6323,7 +6674,10 @@ links.addEventListener("click", (event) => {
           <span>${esc(label)}</span>${count == null ? "" : ` <span class="mp-count">(${count})</span>`}</a>`;
       // Groups of menu items, each with a visible heading (the group's accessible name).
       const group = (id, label, html) => `<div role="group" aria-labelledby="${id}"><p class="mp-menu-head" id="${id}" role="presentation">${esc(label)}</p>${html}</div>`;
-      menu.innerHTML = group("mp-menu-h-ap", "Approved",
+      menu.innerHTML = group("mp-menu-h-ed", "Editing",
+          item("#/editing", "Editing – confirmed, to check and approve", Object.values(curation.entries).filter(isEditing).length, kind === "editing"))
+        + '<div role="separator" class="mp-menu-sep"></div>'
+        + group("mp-menu-h-ap", "Approved",
           item("#/approved", "Approved – ready to push", a.ready, curA === "")
           + item("#/approved/pushed", "Pushed to database", a.pushed, curA === "pushed"))
         + '<div role="separator" class="mp-menu-sep"></div>'
@@ -7183,7 +7537,7 @@ links.addEventListener("click", (event) => {
       cands = cands.map((c) => {
         if (ent[c.pdb] || c.regenPlaced || !c.ownerPdb || c.ownerPdb === c.pdb || (c.placement !== "related" && c.placement !== "daughter")) return c;
         const o = by.get(c.ownerPdb), od = o && ent[o.pdb];
-        const key = !o ? "" : od ? (od.status === "approved" ? od.subgroup : "") : o.placement === "review" ? "" : o.subgroup;
+        const key = !o ? "" : od ? (isConfirmed(od) ? plain(od.subgroup) : "") : o.placement === "review" ? "" : o.subgroup;
         if (!key || key === c.subgroup || !state.sgOf.has(key)) return c;
         const sg = state.sgOf.get(key), n = { ...c, subgroup: key, subgroupName: strip(sg.name), group: sg.group.topology, followed: o.pdb };
         by.set(c.pdb, n);
@@ -7200,8 +7554,8 @@ links.addEventListener("click", (event) => {
   function rgCurrent(pdb) {
     const c = candOf(pdb), d = (Object.hasOwn(curation.entries, pdb) && curation.entries[pdb]) || null;
     if (!c) return null;
-    const ap = d && d.status === "approved" ? d : null;
-    return { c, d, ap, mp: fullMp(effectiveMp(ap, c)), placement: plain(ap ? ap.placement : c.placement),
+    const ap = isConfirmed(d) ? d : null;
+    return { c, d, ap, mp: fullMp(effectiveMp(ap, c)), placement: plain(ap && ap.placement !== "review" ? ap.placement : c.placement),
              subgroup: plain(ap ? ap.subgroup : c.subgroup), owner: plain(ap ? ap.owner : c.ownerPdb).toUpperCase() };
   }
   const rgOpenFor = (pdb) => fbFor(pdb).filter((i) => !fbIsDone(i)).reverse(); // oldest first
@@ -7669,7 +8023,7 @@ links.addEventListener("click", (event) => {
         // The owner as it stands on this page: in mpstruc, decided this week, or still a suggestion.
         const od = (Object.hasOwn(curation.entries, owner) && curation.entries[owner]) || null, oc = candIndex().get(owner) || null;
         const listed = (state.byPdb.get(owner) || []).some((r) => r.type === "parent" || (pl === "related" && r.type === "daughter"));
-        if (!listed && od && od.status !== "approved") rgFail(`The placement cannot be used: ${owner} was ${od.status === "deleted" ? "deleted" : "rejected"}, so nothing can be listed under it.`);
+        if (!listed && od && !isConfirmed(od)) rgFail(`The placement cannot be used: ${owner} was ${od.status === "deleted" ? "deleted" : "rejected"}, so nothing can be listed under it.`);
         if (!listed && (od ? od.placement !== "parent" && plain(od.owner).toUpperCase() === pdb : oc && oc.placement !== "parent" && oc.ownerPdb === pdb)) {
           rgFail(`The placement cannot be used: ${owner} is itself listed under ${pdb}, so ${pdb} cannot go under it.`);
         }
@@ -7831,7 +8185,8 @@ links.addEventListener("click", (event) => {
       : { placement: s.ap.placement, subgroup: s.ap.subgroup, owner: s.ap.owner || "" };
     // The line for the owner's entry is only kept for a related entry (as in the editor).
     const mp = choice.placement === "related" ? typed : { ...typed, relatedLine: s.mp.relatedLine };
-    const saved = approve(s.c, choice, { mp: savedMp(s.c, mp), note: plain(s.ap.note),
+    // A structure in Editing stays there (the edits are saved with it); an approved one is edited.
+    const saved = approve(s.c, choice, { mp: savedMp(s.c, mp, s.ap), note: plain(s.ap.note), stay: isEditing(s.ap),
       more: [{ action: "regenerate", detail: rgDetail(res, ids.length) }],
       saved: () => { rgMarkDone([{ pdb: res.pdb, ids, notes: res.notes }]); if (left) toast(rgLeftText(left, res.pdb).trim()); } });
     if (saved === false && !res.synced) toast(`Nothing in the approved entry of ${res.pdb} would change, so nothing was saved.`);
@@ -8186,7 +8541,7 @@ links.addEventListener("click", (event) => {
   let lastRoute = "";
   function route() {
     const h = location.hash.replace(/^#\/?/, "");
-    if (h !== lastRoute) state.limit = PAGE;
+    if (h !== lastRoute) { state.limit = PAGE; edv.focus = null; }
     pendingScroll.clear();
     state.focusHeading = lastRoute !== "" || h !== "";
     if (h.split("/")[0] !== lastRoute.split("/")[0]) { rej.selected.clear(); rej.changing = null; appr.selected.clear(); up.selected.clear(); }
@@ -8233,7 +8588,7 @@ links.addEventListener("click", (event) => {
       let el = focusName.startsWith("[") ? app.querySelector(focusName) : document.getElementById(focusName);
       // A card that had focus while saving: move to its first usable control.
       // (Not the card opened from a link, which keeps focus while it is pending.)
-      if (el && el.matches(".mp-cand, .mp-relitem, .mp-appr-row") && el.id !== pendingScroll.id) el = el.querySelector("[data-act]:not([disabled])") || el;
+      if (el && el.matches(".mp-cand, .mp-relitem, .mp-appr-row, .mp-edit-row") && el.id !== pendingScroll.id) el = el.querySelector("[data-act]:not([disabled])") || el;
       if (el && !el.disabled) ok = focusEl(el);
     } else if (state.focusHeading && head) {
       ok = focusEl(head);
@@ -8292,7 +8647,8 @@ links.addEventListener("click", (event) => {
       const id = editLink[1].toUpperCase();
       const d = Object.hasOwn(curation.entries, id) && isObj(curation.entries[id]) ? curation.entries[id] : null;
       let to = kind === "automation" ? `#/automation/card/${id}` : "#/approved";
-      if (d && d.status === "approved" && signedIn()) {
+      if (isEditing(d) && signedIn()) to = `#/editing/${id}`;
+      else if (d && d.status === "approved" && signedIn()) {
         to = `#/approved${inOfficial(id) ? "/inmpstruc" : isPushed(d) ? "/pushed" : ""}`;
         appr.edited = false;
         // No search for the ID: it would stay in the box and hide every other structure
@@ -8322,7 +8678,7 @@ links.addEventListener("click", (event) => {
       }
     }
     const tab = kind === "rejected" || kind === "approved" || (kind === "feedback" && signedIn()) || (kind === "notinmpstruc" && signedIn()) ? "decisions"
-      : ["automation", "curators", "log"].includes(kind) ? kind : "database";
+      : ["automation", "editing", "curators", "log"].includes(kind) ? kind : "database";
     state.focusPdb = "";
     document.querySelectorAll(".mp-tabs [data-tab]").forEach((a) => {
       a.classList.toggle("active", a.dataset.tab === tab);
@@ -8336,7 +8692,7 @@ links.addEventListener("click", (event) => {
       if (l < bar.scrollLeft) bar.scrollLeft = l;
       else if (r > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = r - bar.clientWidth;
     }
-    if (["automation", "curators", "log", "rejected", "approved", "notinmpstruc", "feedback"].includes(kind)) {
+    if (["automation", "editing", "curators", "log", "rejected", "approved", "notinmpstruc", "feedback"].includes(kind)) {
       state.scrollHit = false;
       if (kind === "automation") {
         app.innerHTML = viewAutomation(arg);
@@ -8346,6 +8702,7 @@ links.addEventListener("click", (event) => {
       else if (kind === "curators") { app.innerHTML = viewCurators(); wireCurators(); }
       else if (kind === "rejected") { app.innerHTML = viewRejected(arg); wireRejected(arg); }
       else if (kind === "approved") { app.innerHTML = viewApproved(arg); wireApproved(arg); }
+      else if (kind === "editing") { app.innerHTML = viewEditing(arg); wireEditing(arg); }
       else if (kind === "feedback") app.innerHTML = viewFeedback();
       else { app.innerHTML = viewLog(); wireLog(); }
       mountPreviews();
