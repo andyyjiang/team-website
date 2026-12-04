@@ -34,7 +34,7 @@ const parentsOf = new Map(); // subfamily key -> PDB IDs of its parents
 for (const g of db.groups) for (const sg of g.subgroups) parentsOf.set(sg.k, sg.parents.map((p) => p.pdb.toUpperCase()));
 const free = cands.filter((c) => !seed.entries[c.pdb] && ["parent", "daughter"].includes(c.placement) && c.subgroup
   && !c.awaiting && !c.sibling && (parentsOf.get(c.subgroup) || []).length && c.mp && c.mp.name);
-if (free.length < 3) throw new Error("not enough undecided suggestions in data/candidates.json for the test");
+if (free.length < 5) throw new Error("not enough undecided suggestions in data/candidates.json for the test");
 const [A, B, C] = free; // A: the full flow; B: undo from Editing; C: quick reject
 const OWNER = parentsOf.get(A.subgroup).find((p) => p !== A.pdb);
 // An approved entry saved before this change: its mpEdited holds the weekly job's ligandNotes.
@@ -315,6 +315,46 @@ async function main() {
     ok(await page.inputValue(O("name")) === "Name that fails to save", "the form comes back with what was typed");
     await ctx.unroute(`https://api.github.com${REPO}/contents/**`, failRoute);
     await page.locator(`${O("form")} [data-ed="cancel"]`).click();
+    await clearToasts(page);
+
+    // ---- 9b. Unsaved drafts: two tabs, and a reload while a save is running ----
+    console.log("9b. Drafts in two tabs; reload during a save");
+    const [D, E] = free.slice(3);
+    for (const x of [D, E]) {
+      await page.goto(`${base}#/automation/card/${x.pdb}`);
+      const n = putCount();
+      await page.locator(`#act-approve-${x.pdb}`).click();
+      await waitPuts(page, n + 1);
+      await clearToasts(page);
+    }
+    const tab2 = await ctx.newPage();
+    tab2.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(`${base}#/editing/${D.pdb}`); await page.waitForSelector(`#ed-${D.pdb}-form`);
+    await tab2.goto(`${base}#/editing/${E.pdb}`); await signedIn(tab2); await tab2.waitForSelector(`#ed-${E.pdb}-form`);
+    await page.fill(`#ed-${D.pdb}-species`, "Species typed in tab 1");
+    await tab2.fill(`#ed-${E.pdb}-species`, "Species typed in tab 2");
+    const stored = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("mpstruc-edit-drafts-v1") || "{}")));
+    ok(stored.includes(D.pdb) && stored.includes(E.pdb), "both tabs' drafts are stored", stored);
+    await tab2.close();
+    await page.reload(); await signedIn(page); await page.waitForSelector(`#ed-${D.pdb}-form`);
+    ok(await page.inputValue(`#ed-${D.pdb}-species`) === "Species typed in tab 1", "tab 1's draft comes back after a reload");
+    // The API serves the file from before the last save, so Approve waits; reload meanwhile.
+    gh.lagMs = 60000; gh.at = Date.now();
+    const nd = putCount();
+    await page.locator(`#ed-${D.pdb}-approve`).click();
+    await page.waitForTimeout(1500);
+    const mid = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("mpstruc-edit-drafts-v1") || "{}")));
+    ok(mid.includes(D.pdb), "the draft stays stored while the save runs", mid);
+    await page.reload(); await signedIn(page);
+    gh.lagMs = 0;
+    await page.goto(`${base}#/editing/${D.pdb}`); await page.waitForSelector(`#ed-${D.pdb}-form`);
+    ok(putCount() === nd && await page.inputValue(`#ed-${D.pdb}-species`) === "Species typed in tab 1", "after a reload mid-save the typed species is still there");
+    await page.locator(`#ed-${D.pdb}-approve`).click();
+    await waitPuts(page, nd + 1);
+    ok(gh.entry(D.pdb)?.mpEdited?.species === "Species typed in tab 1", "Approve then saves it", gh.entry(D.pdb)?.mpEdited);
+    await page.waitForTimeout(500);
+    const after = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("mpstruc-edit-drafts-v1") || "{}")));
+    ok(!after.includes(D.pdb) && after.includes(E.pdb), "saved draft removed, the other tab's kept", after);
     await clearToasts(page);
 
     // ---- 10. Phone width and dark mode ----

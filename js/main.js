@@ -1281,17 +1281,30 @@ links.addEventListener("click", (event) => {
   // crash does not lose what was typed; they come back marked as restored. A draft
   // started from an older saved version is rebased on Save as usual (see rebaseDraft).
   const DRAFTS_KEY = "mpstruc-edit-drafts-v1", DRAFT_DAYS = 30;
+  // Several tabs share the stored copy: each tab writes only the drafts it holds and
+  // removes only the ones it threw away or saved (gone), keeping the other tabs' drafts.
   class DraftStore extends Map {
-    set(k, v) { super.set(k, v); this.persist(); return this; }
-    delete(k) { const had = super.delete(k); if (had) this.persist(); return had; }
+    constructor() { super(); this.gone = new Set(); this.wrote = new Set(); }
+    set(k, v) { super.set(k, v); this.gone.delete(k); this.persist(); return this; }
+    delete(k) { const had = super.delete(k); if (had) { this.gone.add(k); this.wrote.delete(k); this.persist(); } return had; }
+    // Off the page while a save runs, but still stored: a reload before the save
+    // finishes brings it back. forget() drops the stored copy once the save is done.
+    hide(k) { return super.delete(k); }
+    forget(k) { if (super.has(k)) return; this.gone.add(k); this.wrote.delete(k); this.persist(); }
     persist() {
       try {
+        let stored = {};
+        try { stored = JSON.parse(localStorage.getItem(DRAFTS_KEY) || "{}") || {}; } catch { stored = {}; }
         const out = {};
+        // A form open here with nothing typed keeps another tab's draft for it, unless this tab wrote that copy.
+        for (const [k, x] of Object.entries(isObj(stored) ? stored : {})) if (!this.gone.has(k) && (!super.has(k) || !this.wrote.has(k))) out[k] = x;
         for (const [k, v] of this) {
-          if (!isObj(v) || !v.base || !draftChanges(v).length) continue;
+          if (!isObj(v) || !v.base || !draftChanges(v).length) { if (this.wrote.delete(k)) delete out[k]; continue; }
+          this.wrote.add(k);
           out[k] = { placement: v.placement, subgroup: v.subgroup, owner: v.owner, mp: v.mp, note: v.note, base: v.base, savedAt: Date.now() };
         }
         if (Object.keys(out).length) localStorage.setItem(DRAFTS_KEY, JSON.stringify(out)); else localStorage.removeItem(DRAFTS_KEY);
+        this.gone.clear(); // removed now; a draft another tab starts later for the same entry is kept
       } catch { /* storage full or blocked: drafts stay in memory only */ }
     }
     restore() {
@@ -1302,6 +1315,7 @@ links.addEventListener("click", (event) => {
                               subgroup: str(x.subgroup), owner: str(x.owner), mp: fullMp(x.mp), note: str(x.note) });
       for (const [k, x] of Object.entries(isObj(saved) ? saved : {})) {
         if (!/^[0-9][A-Z0-9]{3}$/.test(k) || !isObj(x) || !isObj(x.base) || !(Date.now() - Number(x.savedAt) < DRAFT_DAYS * 864e5)) continue;
+        this.wrote.add(k);
         Map.prototype.set.call(this, k, { ...shape(x), base: { ...shape(x.base), at: typeof x.base.at === "string" ? x.base.at : null,
                                                                 status: str(x.base.status) || null }, restored: true });
       }
@@ -1421,13 +1435,16 @@ links.addEventListener("click", (event) => {
     const both = mine.filter((p) => theirs.includes(p));
     const who = d ? plain(d.byName || d.by) || "another curator" : "another curator";
     const what = !d ? `${who} undid the decision on ${c.pdb}, so it is back in To decide`
+      : isEditing(d) && dr.base && dr.base.status === "approved" ? `${who} moved ${c.pdb} back to Editing`
+      : isEditing(d) && dr.base && dr.base.status === "editing" ? `${who} saved a different version of ${c.pdb} in Editing${theirs.length ? ` (they changed ${changeLabels(theirs)})` : ""}`
+      : isEditing(d) ? `${who} moved ${c.pdb} to Editing`
       : d.status !== "approved" ? `${who} ${d.status === "deleted" ? "deleted" : "rejected"} ${c.pdb}`
       : `${who} saved a different version of ${c.pdb}${theirs.length ? ` (they changed ${changeLabels(theirs)})` : ""}`;
     fresh.restored = true;
     fresh.notice = `Not saved yet: ${what} while you were editing. The form now shows their version`
       + (mine.length ? ` with your own changes (${changeLabels(mine)}) put back on top` : "") + "."
       + (both.length ? ` You both changed ${changeLabels(both)}: the form keeps yours, so check ${both.length === 1 ? "it" : "them"}.` : "")
-      + " Check the form, then press Save again.";
+      + ` Check the form, then press ${isEditing(d) ? "Approve" : "Save"} again.`;
     drafts.set(c.pdb, fresh);
     return fresh;
   }
@@ -3025,6 +3042,8 @@ links.addEventListener("click", (event) => {
   let curation = emptyCuration(); // what the page shows: remote plus changes still being saved
   let remoteSha = null, importRuns = [], logLoaded = null, logBusy = false, logFilter = "";
   const optimistic = new Map();   // PDB -> entry (or null for an undo) while its commit is in flight
+  // Leaving while a save is still running would lose it: ask first.
+  window.addEventListener("beforeunload", (ev) => { if (optimistic.size) { ev.preventDefault(); ev.returnValue = ""; } });
 
   function emptyCuration() { return { version: 1, entries: {}, log: [] }; }
   // The page's view of the record: only well-formed entries are shown (the file
@@ -3475,8 +3494,19 @@ links.addEventListener("click", (event) => {
   let lastWrite = null; // { text, sha } of the file as this page last wrote it
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const logSig = (l) => (isObj(l) ? `${l.at}|${l.by}|${l.action}|${l.pdb}` : "");
+  // Merged with what other tabs stored (by sig): a tab keeps its own list and drops
+  // only the writes it saw arrive (droppedWrites) or that are too old.
+  const droppedWrites = new Set();
   function saveRecent() {
-    try { if (recentWrites.length) localStorage.setItem(RECENT_KEY, JSON.stringify(recentWrites)); else localStorage.removeItem(RECENT_KEY); } catch { /* blocked: kept in memory */ }
+    try {
+      let stored = [];
+      try { stored = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); } catch { stored = []; }
+      const mine = new Set(recentWrites.map((w) => w.sig));
+      const others = (Array.isArray(stored) ? stored : []).filter((w) => w && typeof w === "object" && typeof w.sig === "string"
+        && !mine.has(w.sig) && !droppedWrites.has(w.sig) && Date.now() - Number(w.t) < RECENT_TTL);
+      const all = [...others, ...recentWrites].sort((a, b) => Number(a.t) - Number(b.t)).slice(-30);
+      if (all.length) localStorage.setItem(RECENT_KEY, JSON.stringify(all)); else localStorage.removeItem(RECENT_KEY);
+    } catch { /* blocked: kept in memory */ }
   }
   function missingWrites(raw) {
     recentWrites = recentWrites.filter((w) => Date.now() - Number(w.t) < RECENT_TTL);
@@ -3500,7 +3530,10 @@ links.addEventListener("click", (event) => {
   // saves it already has are forgotten.
   function overlayRecent(doc, raw, fromPages = false) {
     const missing = missingWrites(raw);
-    if (fromPages && missing.length !== recentWrites.length) { recentWrites = missing; saveRecent(); }
+    if (fromPages && missing.length !== recentWrites.length) {
+      for (const w of recentWrites) if (!missing.includes(w)) droppedWrites.add(w.sig);
+      recentWrites = missing; saveRecent();
+    }
     if (!missing.length) return doc;
     const out = { ...doc, entries: { ...doc.entries }, log: [...doc.log] };
     for (const w of missing) {
@@ -3734,7 +3767,7 @@ links.addEventListener("click", (event) => {
     const who = mine ? "you (in another tab or window)" : now && (now.byName || now.by || "another curator");
     return new GhError(-1, now && before && before.status === "approved" && now.status === "approved"
       ? `${pdb} was just edited by ${who}; the list now shows their version.`
-      : now ? `${pdb} was just ${now.status} by ${who}; the list now shows their decision.`
+      : now ? `${pdb} was just ${isEditing(now) ? "moved to Editing" : now.status} by ${who}; the list now shows their decision.`
       : `${pdb} was just undone by another curator; the list now shows that.`, { code: "stale" });
   }
 
@@ -3755,6 +3788,12 @@ links.addEventListener("click", (event) => {
       const now = view.entries[pdb] || null;
       if ((now ? now.at || null : null) !== expect) throw staleError(pdb, now, prev);
       if (!prev && entry && rgDraftSig(view.drafts, pdb) !== draftWas) throw rgStaleDraft([pdb]);
+      // Someone pushed it to the database meanwhile (which keeps the time stamp): a
+      // change that is not an approval would take it out without saying so.
+      if (entry && entry.status !== "approved" && isPushed(now) && !isPushed(prev)) {
+        throw new GhError(-1, `${pdb} was pushed to the database by ${plain(now.pushed.byName || now.pushed.by) || "another curator"} a moment ago; `
+          + "remove it from the database first (Decisions › Approved), then try again.", { code: "stale" });
+      }
       // Pushing and removing from the database do not change an entry's time
       // stamp, so an edit of an approved entry takes the push state from the
       // repository as it is now: saving an edit never puts a structure into
@@ -3851,7 +3890,7 @@ links.addEventListener("click", (event) => {
     const was = prevAp ? (before.placement !== entry.placement || before.subgroup !== entry.subgroup || (before.owner || "") !== entry.owner ? ` (was ${where(prevAp).replace(/^as /, "")})` : "")
       : prev && !prevEd ? " (had been rejected)"
       : moved && !prevEd ? ` (suggested: ${c.placement === "review" ? "curator to decide" : where({ placement: c.placement, subgroup: c.subgroup, owner: c.ownerPdb }).replace(/^as /, "")})` : "";
-    if (edit) { drafts.delete(c.pdb); auto.editing = null; }
+    if (edit) { drafts.hide(c.pdb); auto.editing = null; }
     const detail = prevAp ? `Edited ${c.pdb} ${where(entry)}${was}: changed ${fields}`
       : prevEd && status === "approved" ? `Approved ${c.pdb} ${where(entry)} after editing${fields ? `; changed ${fields}` : ""}`
       : prevEd ? `Edited ${c.pdb} in Editing${fields ? `: changed ${fields}` : ""}`
@@ -3863,6 +3902,7 @@ links.addEventListener("click", (event) => {
         + (fields && action !== "confirm" ? ` (changed ${fields})` : ""),
       failed: edit && edit.failed, more: (edit && edit.more) || [],
       done: () => {
+        if (edit) drafts.forget(c.pdb);
         if (edit && edit.saved) edit.saved();
         const saved = curation.entries[c.pdb] || entry;
         if (prevAp) {
@@ -3915,6 +3955,9 @@ links.addEventListener("click", (event) => {
       detail: `Moved ${pdb} back to Editing (was approved ${where(d).replace(/^as /, "")}); its edits are kept`,
       message: `Curator ${cur.user.login}: move ${pdb} back to Editing`,
       done: () => {
+        // Unsaved changes typed in the Approved editor carry on in Editing: same fields, new time stamp.
+        const dr = drafts.get(pdb), savedNow = curation.entries[pdb];
+        if (dr && dr.base && dr.base.at === d.at && savedNow) { dr.base = { ...dr.base, at: savedNow.at || null, status: "editing" }; drafts.persist(); }
         const t = toast(`Moved ${pdb} back to Decisions › Editing. Its edits are kept. Alt+Z approves it again.`, {
           actions: [{ label: "Open in Editing", run: () => { location.hash = `#/editing/${pdb}`; } },
                     { label: "Undo", keys: "Alt+Z", run: () => undoEdit(pdb, d, "move") }] });
@@ -4080,11 +4123,11 @@ links.addEventListener("click", (event) => {
         : isEditing(prev) ? `Undid the confirmation of ${pdb} (it was in Editing); back in ${backTo}`
         : `Undid the rejection of ${pdb}; back in ${backTo}`) + (stranded ? `; ${stranded}` : ""),
       message: `Curator ${cur.user.login}: undo ${prev.status === "approved" ? "approval" : isEditing(prev) ? "confirmation" : prev.status === "deleted" ? "deletion" : "rejection"} of ${pdb}`,
-      done: (removed) => toast(`Undid the decision on ${pdb}: it is back in ${backTo}${isPushed(prev) ? " and out of the database" : ""}.`
+      done: (removed) => (drafts.delete(pdb), toast(`Undid the decision on ${pdb}: it is back in ${backTo}${isPushed(prev) ? " and out of the database" : ""}.`
         + (removed.length ? ` ${listIds(removed)} ${removed.length === 1 ? "was" : "were"} removed from the database with it and ${removed.length === 1 ? "stays" : "stay"} approved, in Decisions › Approved › Ready to push.` : "")
         + (also.length > removed.length ? ` ${listIds(also.filter((a) => !removed.includes(a.pdb)).map((a) => a.pdb))} changed meanwhile, so ${also.length - removed.length === 1 ? "it was" : "they were"} left alone and may now not be shown in the database.` : "")
         + (stranded ? ` ${stranded[0].toUpperCase()}${stranded.slice(1)}: approve ${pdb} again, or edit ${orphans.length === 1 ? "it" : "them"} in Decisions › Approved.` : ""),
-        { timeout: stranded ? 12000 : undefined }),
+        { timeout: stranded ? 12000 : undefined })),
     });
   }
 
