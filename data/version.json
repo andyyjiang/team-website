@@ -1,7 +1,7 @@
 {
- "version": "1.22",
- "pr": 22,
- "title": "Editing step (Automation → Editing → Approved) and fix for edits not saving",
- "mergedAt": "2026-12-04T05:57:47Z",
- "sha": "ef151c33f52ade29b808ff1c444cd4dfbd36e020"
+ "version": "1.23",
+ "pr": 23,
+ "title": "Invite links, display names and curator colours",
+ "mergedAt": "2026-12-04T21:16:48Z",
+ "sha": "8970bd37ef33b50137ef2c1fc60b8e3227f331af"
 }
