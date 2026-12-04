@@ -22966,7 +22966,7 @@
    "edited": true,
    "by": "andy_jiang",
    "byName": "andyjiang",
-   "at": "2026-12-04T23:10:38.654Z",
+   "at": "2026-12-04T23:10:51.570Z",
    "title": "Beta2-BB3 Bound to Compound Propranolol",
    "released": "2026-11-25",
    "organism": "Homo sapiens",
@@ -23007,7 +23007,7 @@
    "suggestedOwner": "2R4R",
    "membrane": 0.955,
    "mpEdited": {
-    "name": "β2 adrenergic recepto - BB3 (de novo-designed α-helical fiducial protein) N-terminal fusion with bound propranolol",
+    "name": "β2 adrenergic receptor - BB3 (de novo-designed α-helical fiducial protein) N-terminal fusion with bound propranolol",
     "species": "Homo sapiens",
     "taxonomicDomain": "Eukaryota",
     "expressedInSpecies": "Spodoptera frugiperda",
@@ -27902,6 +27902,14 @@
   },
   {
    "at": "2026-12-04T23:10:38.654Z",
+   "by": "andy_jiang",
+   "byName": "andyjiang",
+   "action": "edit",
+   "pdb": "9ZJH",
+   "detail": "Edited 9ZJH as a daughter of 2R4R in G Protein-Coupled Receptors: Class A (G03-S051): changed Name"
+  },
+  {
+   "at": "2026-12-04T23:10:51.570Z",
    "by": "andy_jiang",
    "byName": "andyjiang",
    "action": "edit",
