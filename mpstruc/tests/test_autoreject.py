@@ -500,3 +500,53 @@ def test_update_text_keeps_editing_entries_byte_for_byte():
     text = autoreject.dumps(raw)
     new, parsed, counts = update_text(text, [_cand("5EDT", awaiting=TBP)], _rec(["5EDT"]), AT)
     assert new == text and counts == {"rejected": [], "unrejected": []}
+
+
+# The site saves each curator's chosen colour in data/curation.json under a
+# top-level "curators" map; the weekly job must write it back unchanged.
+CURATORS = {"andyyjiang": {"color": "#2563eb", "at": "2026-12-04T09:00:00.000Z"},
+            "jane.doe": {"color": "#c026d3", "at": "2026-12-04T09:05:00.000Z"}}
+
+
+def _curators_text():
+    raw = {"version": 1, "entries": {"5EDT": _editing()}, "log": [
+        {"at": "2026-12-04T09:00:00.000Z", "by": "andyyjiang", "byName": "Andy", "action": "color",
+         "detail": "Chose Blue (#2563eb) as their curator colour"}], "curators": CURATORS}
+    # As the site writes it: JSON.stringify(raw, null, 1) + "\n".
+    return json.dumps(raw, indent=1, ensure_ascii=False) + "\n"
+
+
+def _curators_block(text):
+    start = text.index('"curators"')
+    return text[start:text.index("\n }", start) + 3]
+
+
+def test_update_text_keeps_curator_colours_byte_for_byte():
+    text = _curators_text()
+    same, raw, counts = update_text(text, [_cand("5EDT", awaiting=TBP)], _rec(["5EDT"]), AT)
+    assert same is text and raw["curators"] == CURATORS
+    new, raw, counts = update_text(text, [_cand("35YU", awaiting=TBP)], _rec(["35YU"]), AT)
+    assert counts["rejected"] == ["35YU"]
+    assert _curators_block(new) == _curators_block(text)
+    got = json.loads(new)
+    assert got["curators"] == CURATORS and list(got) == ["version", "entries", "log", "curators"]
+    # A colour-only log line (no "pdb") does not confuse the automation.
+    assert got["log"][0]["action"] == "color" and got["log"][-1]["pdb"] == "35YU"
+
+
+def test_apply_keeps_curator_colours(tmp_path):
+    data = tmp_path / "data"
+    data.mkdir()
+    (data / "candidates.json").write_text(json.dumps({"generated": "g", "candidates": [_cand("10ED", awaiting=TBP)]}))
+    awaiting.save(data / "awaiting.json", _rec(["10ED"]))
+    text = _curators_text()
+    (data / "curation.json").write_text(text, encoding="utf-8")
+    assert autoreject.apply(data)["rejected"] == ["10ED"]
+    new = (data / "curation.json").read_text(encoding="utf-8")
+    assert new != text and _curators_block(new) == _curators_block(text)
+
+
+def test_files_without_curator_colours_get_no_curators_key():
+    text = autoreject.dumps(_raw({"5EDT": _editing()}))
+    new, raw, _ = update_text(text, [_cand("35YU", awaiting=TBP)], _rec(["35YU"]), AT)
+    assert "curators" not in json.loads(new)
