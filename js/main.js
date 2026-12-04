@@ -2942,7 +2942,7 @@ links.addEventListener("click", (event) => {
   // curators need no GitHub account. Paste the Worker's address here once it
   // is deployed (see login-service/README.md); while it is empty, only the
   // GitHub-token sign-in is offered.
-  const LOGIN_SERVICE_URL = "";
+  const LOGIN_SERVICE_URL = "https://mpstruc-login.mpstruc-curation.workers.dev";
   const GH_API = "https://api.github.com", REPO = "andyyjiang/team-website", BRANCH = "main";
   const REPO_OWNER = REPO.split("/")[0];
   const TOKEN_KEY = "mpstruc-curator-token-v1", OFFER_KEY = "mpstruc-upload-offered-v1";
