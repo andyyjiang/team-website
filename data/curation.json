@@ -23035,6 +23035,46 @@
     ],
     "related": []
    }
+  },
+  "9W91": {
+   "status": "rejected",
+   "reasonCode": "not_membrane",
+   "reason": "Not a membrane protein",
+   "by": "andyyjiang",
+   "byName": "andyyjiang",
+   "at": "2026-12-04T00:47:51.996Z",
+   "title": "poxvirus central pore composed of E8, E6 and L3",
+   "released": "2026-11-25",
+   "organism": "Vaccinia virus WR",
+   "res": 4.4,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": "43039357",
+   "doi": "10.1038/s41586-026-11399-2",
+   "mp": {
+    "name": "Protein OPG070",
+    "species": "Vaccinia virus WR",
+    "taxonomicDomain": "Viruses",
+    "expressedInSpecies": null,
+    "resolution": "4.4",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": "43039357",
+     "authors": "Hong Y, Liu S, Wang K, Liang R, Zhang J, Peng C, Zhang Z, Zhu Z, Zhang W, Huang B, Song C, Tan W, &amp; Li S",
+     "year": "2026",
+     "title": "Architecture of a portal complex embedded in the poxvirus core.",
+     "journal": "Nature",
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": "10.1038/s41586-026-11399-2"
+    },
+    "pdbTitle": "poxvirus central pore composed of E8, E6 and L3",
+    "ligandNotes": []
+   },
+   "suggested": "review",
+   "suggestedSubgroup": null,
+   "suggestedOwner": "",
+   "membrane": 0.63
   }
  },
  "log": [
@@ -27821,6 +27861,14 @@
    "action": "edit",
    "pdb": "9ZJH",
    "detail": "Edited 9ZJH as a daughter of 2R4R in G Protein-Coupled Receptors: Class A (G03-S051): changed Name"
+  },
+  {
+   "at": "2026-12-04T00:47:51.996Z",
+   "by": "andyyjiang",
+   "byName": "andyyjiang",
+   "action": "reject",
+   "pdb": "9W91",
+   "detail": "Rejected 9W91: Not a membrane protein"
   }
  ]
 }
