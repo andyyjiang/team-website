@@ -1,7 +1,7 @@
 {
- "version": "1.21",
- "pr": 21,
- "title": "Turn on username and password sign-in",
- "mergedAt": "2026-12-04T05:42:49Z",
- "sha": "d4441ed7008acfe10578de3fc7f61b12b447c47d"
+ "version": "1.22",
+ "pr": 22,
+ "title": "Editing step (Automation → Editing → Approved) and fix for edits not saving",
+ "mergedAt": "2026-12-04T05:57:47Z",
+ "sha": "ef151c33f52ade29b808ff1c444cd4dfbd36e020"
 }
