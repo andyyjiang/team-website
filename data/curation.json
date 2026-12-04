@@ -23130,6 +23130,11 @@
     "by": "gye_won_han",
     "byName": "gyewonhan",
     "at": "2026-12-04T23:31:43.668Z"
+   },
+   "pushed": {
+    "by": "gye_won_han",
+    "byName": "gyewonhan",
+    "at": "2026-12-04T23:37:49.424Z"
    }
   }
  },
@@ -28003,6 +28008,14 @@
    "action": "approve",
    "pdb": "30CI",
    "detail": "Approved 30CI as a new parent in Electron Transport Chain Complexes: Complex III (Cytochrome bc1) (G03-S144) after editing"
+  },
+  {
+   "at": "2026-12-04T23:37:49.424Z",
+   "by": "gye_won_han",
+   "byName": "gyewonhan",
+   "action": "push",
+   "pdb": "30CI",
+   "detail": "Pushed 30CI to the database as a new parent in Electron Transport Chain Complexes: Complex III (Cytochrome bc1) (G03-S144)"
   }
  ],
  "curators": {
