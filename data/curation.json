@@ -23068,13 +23068,13 @@
    "membrane": 0.63
   },
   "30CI": {
-   "status": "editing",
+   "status": "approved",
    "placement": "parent",
    "subgroup": "G03-S144",
    "owner": "",
    "by": "gye_won_han",
    "byName": "gyewonhan",
-   "at": "2026-12-04T23:31:43.668Z",
+   "at": "2026-12-04T23:36:00.440Z",
    "title": "Leishmania cytochrome bc1 complex with GNF5885",
    "released": "2026-11-25",
    "organism": "Leishmania tarentolae",
@@ -23125,7 +23125,12 @@
    "suggested": "parent",
    "suggestedSubgroup": "G03-S144",
    "suggestedOwner": "",
-   "membrane": 0.795
+   "membrane": 0.795,
+   "confirmed": {
+    "by": "gye_won_han",
+    "byName": "gyewonhan",
+    "at": "2026-12-04T23:31:43.668Z"
+   }
   }
  },
  "log": [
@@ -27990,6 +27995,14 @@
    "action": "confirm",
    "pdb": "30CI",
    "detail": "Confirmed 30CI as a membrane protein for mpstruc (suggested a new parent in Electron Transport Chain Complexes: Complex III (Cytochrome bc1) (G03-S144)); it moves to Editing"
+  },
+  {
+   "at": "2026-12-04T23:36:00.440Z",
+   "by": "gye_won_han",
+   "byName": "gyewonhan",
+   "action": "approve",
+   "pdb": "30CI",
+   "detail": "Approved 30CI as a new parent in Electron Transport Chain Complexes: Complex III (Cytochrome bc1) (G03-S144) after editing"
   }
  ],
  "curators": {
