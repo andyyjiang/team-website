@@ -38,6 +38,20 @@
   --thumb-blend: multiply;
   --thumb-bg: transparent;
   --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* Curator colours: the preset swatches on the Curators tab ("My colour"), also
+     the default colour of curators who have not chosen one. Picked to be told apart
+     from each other; js/main.js darkens or lightens each (and picks black or white
+     text) so it stays readable on light and dark surfaces. Keep them #rrggbb. */
+  --curator-1: #2563eb;
+  --curator-2: #dc2626;
+  --curator-3: #15803d;
+  --curator-4: #7c3aed;
+  --curator-5: #ea580c;
+  --curator-6: #0e7490;
+  --curator-7: #c026d3;
+  --curator-8: #ca8a04;
+  --curator-9: #8b5a2b;
+  --curator-10: #475569;
   /* Activity log ("terminal") and notifications */
   --term-bg: var(--color-bg-alt);
   --term-text: var(--color-text);
@@ -1851,3 +1865,41 @@ a.site-version:focus-visible { outline: 2px solid var(--color-focus); outline-of
 @media (max-width: 350px) {
   .site-version-date { display: none; }
 }
+
+/* ---- Curator colours (Decisions › Editing, Approved, Curators tab) ----------
+   Elements marked .mp-cur carry --cur-l / --cur-d (the curator's colour adjusted
+   for light / dark surfaces) and --cur-l-ink / --cur-d-ink (text on it), set
+   inline by js/main.js. The colour always sits next to the curator's name. */
+.mp-cur { --cur: var(--cur-l); --cur-ink: var(--cur-l-ink); }
+@media (prefers-color-scheme: dark) {
+  .mp-cur { --cur: var(--cur-d); --cur-ink: var(--cur-d-ink); }
+}
+.mp-rej-row.mp-cur { border-left: 6px solid var(--cur); }
+.mp-rej-row.mp-cur.selected { box-shadow: none; border-top-color: var(--color-daughter); border-right-color: var(--color-daughter); border-bottom-color: var(--color-daughter); }
+.mp-cur-chip {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 1px 9px 1px 4px; border-radius: 999px;
+  font-family: var(--font-ui); font-size: 0.78rem; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere;
+  color: var(--cur-ink); background: var(--cur); border: 1px solid var(--cur);
+}
+.mp-cur-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--cur-ink); box-shadow: 0 0 0 2px var(--cur); opacity: 0.9; }
+.mp-cur-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 10px 0 4px; font-size: 0.86rem; }
+.mp-cur-legend ul { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 0; padding: 0; list-style: none; }
+.mp-cur-legend li { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.mp-mycolor { margin: 20px 0; }
+.mp-mycolor h3 { margin-bottom: 4px; }
+.mp-swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 0; padding: 0; border: 0; min-width: 0; }
+.mp-swatches legend { padding: 0; margin-bottom: 6px; font-size: 0.86rem; font-weight: 600; }
+.mp-swatch { position: relative; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.86rem; }
+.mp-swatch input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.mp-swatch-box {
+  display: block; width: 32px; height: 32px; border-radius: 50%; background: var(--sw);
+  border: 2px solid var(--color-surface); box-shadow: 0 0 0 1px var(--color-border-strong);
+}
+.mp-swatch input:checked + .mp-swatch-box { box-shadow: 0 0 0 3px var(--color-text); }
+.mp-swatch input:focus-visible + .mp-swatch-box { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+.mp-swatch-custom span { padding: 5px 10px; border: 1px solid var(--color-border-strong); border-radius: 999px; }
+.mp-swatch-custom input:checked + span { border-color: var(--color-text); box-shadow: 0 0 0 1px var(--color-text); }
+.mp-swatch-custom input:focus-visible + span { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.mp-color-pick input[type="color"] { width: 44px; height: 34px; padding: 2px; border: 1px solid var(--color-border-strong); border-radius: 8px; background: var(--color-surface); cursor: pointer; }
+.mp-color-pick input[type="color"]:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.mp-mycolor-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 0; }
