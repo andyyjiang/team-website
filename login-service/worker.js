@@ -57,6 +57,15 @@ const WINDOW = 15 * 60;
 const LIMITS = { userIp: 10, ip: 30, user: 20, device: 10 };
 const USERNAME_RE = /^[a-z0-9._-]{3,32}$/;
 const ROLES = ["admin", "curator"];
+// Invite links: a new curator (or one who forgot their password) gets a one-time
+// link instead of a temporary password read out to them. Only a SHA-256 hash of
+// the link's token is stored; it works once, for 7 days, and a newer link, a
+// reset, disabling or deleting the account ends it.
+const INVITE_TTL = 7 * 24 * 3600;
+const INVITE_RE = /^[A-Za-z0-9_-]{43}$/;     // 32 random bytes, base64url
+const LIMITS_INVITE = 10;                     // invite-link tries per address per 15 minutes (plus the per-address 30)
+const INVITE_GONE = "This invite link is not valid or has already been used. Ask an administrator for a new link.";
+const INVITE_EXPIRED = "This invite link has expired. Ask an administrator for a new link.";
 
 // The only GitHub calls the site may make through this service.
 const FILES = ["data/curation.json", "data/feedback.json"];
@@ -161,6 +170,8 @@ async function db(env) {
       env.DB.prepare("CREATE TABLE IF NOT EXISTS users (username TEXT PRIMARY KEY, data TEXT NOT NULL)"),
       env.DB.prepare("CREATE TABLE IF NOT EXISTS revoked (sig TEXT PRIMARY KEY, until INTEGER NOT NULL)"),
       env.DB.prepare("CREATE TABLE IF NOT EXISTS attempts (key TEXT PRIMARY KEY, n INTEGER NOT NULL, reset INTEGER NOT NULL)"),
+      // Added with invite links (December 2026); older databases gain it here, nothing else changes.
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS invites (hash TEXT PRIMARY KEY, username TEXT NOT NULL, account TEXT NOT NULL, expires INTEGER NOT NULL)"),
     ]);
     schemaReady = true;
   }
@@ -210,13 +221,14 @@ async function session(request, env) {
     d.prepare("SELECT 1 AS hit FROM revoked WHERE sig = ?1").bind(p.sig),
   ]);
   if (r.results.length) throw new HttpError(401, SIGNED_OUT);
-  const user = u.results.length ? JSON.parse(u.results[0].data) : null;
+  const raw = u.results.length ? u.results[0].data : null;
+  const user = raw ? JSON.parse(raw) : null;
   // The account id is random per account, so a token for a deleted account never
   // works for a new account that is given the same username.
   if (!user || user.id !== p.a) throw new HttpError(401, "This account no longer exists. Ask an administrator.");
   if (user.disabled) throw new HttpError(401, "This account has been disabled. Ask an administrator to enable it again.");
   if ((user.sessionVersion || 0) !== p.v) throw new HttpError(401, "Your password was changed or reset, so you have been signed out. Please sign in again.");
-  return { user, payload: p };
+  return { user, payload: p, raw };
 }
 async function requireAdmin(request, env) {
   const s = await session(request, env);
@@ -231,6 +243,13 @@ async function getUser(env, name) {
   const row = await (await db(env)).prepare("SELECT data FROM users WHERE username = ?1").bind(name).first();
   return row ? JSON.parse(row.data) : null;
 }
+// Writes the account only if it is still exactly as read (raw), so a change made
+// at the same moment (an administrator disabling it, say) is never overwritten.
+async function updateUser(env, raw, u) {
+  const res = await (await db(env)).prepare("UPDATE users SET data = ?3 WHERE username = ?1 AND data = ?2")
+    .bind(u.username, raw, JSON.stringify(u)).run();
+  if (!res.meta || !res.meta.changes) throw new HttpError(409, "Your account was changed at the same moment. Please try again.");
+}
 async function putUser(env, u) {
   await (await db(env)).prepare("INSERT INTO users (username, data) VALUES (?1, ?2) ON CONFLICT (username) DO UPDATE SET data = excluded.data")
     .bind(u.username, JSON.stringify(u)).run();
@@ -239,8 +258,11 @@ async function allUsers(env) {
   const { results } = await (await db(env)).prepare("SELECT data FROM users ORDER BY username").all();
   return results.map((r) => JSON.parse(r.data));
 }
+// pending: created with an invite link and not set up yet (no usable password).
+// mustChange: signed in with a temporary password an administrator typed; the site
+// asks them to choose their display name and own password.
 const publicUser = (u) => ({ username: u.username, displayName: u.displayName, role: u.role, disabled: Boolean(u.disabled),
-  createdAt: u.createdAt, createdBy: u.createdBy });
+  createdAt: u.createdAt, createdBy: u.createdBy, pending: Boolean(u.pending), mustChange: Boolean(u.mustChange) });
 function cleanName(v) {
   const s = typeof v === "string" ? v.trim().toLowerCase() : "";
   if (!USERNAME_RE.test(s)) throw new HttpError(400, "A username is 3 to 32 characters: lowercase letters, digits, dot, dash or underscore.");
@@ -249,14 +271,29 @@ function cleanName(v) {
 function cleanDisplay(v, fallback) {
   const s = typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
   if (s.length > 80) throw new HttpError(400, "The display name can be at most 80 characters.");
+  // Control and text-direction characters would garble the Curators table and the record.
+  if (/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/.test(s)) throw new HttpError(400, "The display name has a character that cannot be used.");
   return s || fallback;
 }
-async function newUser(env, { username, displayName, password, role }, createdBy) {
+// A display name someone chooses for themselves: required.
+function ownDisplay(v) {
+  const s = cleanDisplay(v, "");
+  if (!s) throw new HttpError(400, "Enter a display name.");
+  return s;
+}
+// A password nobody knows, for an account that waits for its invite link.
+const unusablePassword = (env) => ({ hash: b64url(crypto.getRandomValues(new Uint8Array(32))), salt: b64url(crypto.getRandomValues(new Uint8Array(16))), iterations: iterationsFor(env) });
+// invite: no password; the account waits for its invite link (see newInvite).
+// temporary: the password was typed by an administrator, so the person is asked
+// to choose their own (and their display name) after signing in.
+async function newUser(env, { username, displayName, password, role }, createdBy, { invite = false, temporary = false } = {}) {
   const name = cleanName(username);
   if (!ROLES.includes(role)) throw new HttpError(400, "The role must be admin or curator.");
-  checkNewPassword(password);
-  const u = { username: name, id: nonce(), displayName: cleanDisplay(displayName, name), role, ...(await hashPassword(password, null, iterationsFor(env))),
-    createdAt: new Date().toISOString(), createdBy, disabled: false, sessionVersion: 0 };
+  if (!invite) checkNewPassword(password);
+  const u = { username: name, id: nonce(), displayName: cleanDisplay(displayName, name), role,
+    ...(invite ? unusablePassword(env) : await hashPassword(password, null, iterationsFor(env))),
+    createdAt: new Date().toISOString(), createdBy, disabled: false, sessionVersion: 0,
+    ...(invite ? { pending: true } : {}), ...(temporary ? { mustChange: true } : {}) };
   // DO NOTHING on a clash: two admins adding the same name at once cannot overwrite each other.
   const res = await (await db(env)).prepare("INSERT INTO users (username, data) VALUES (?1, ?2) ON CONFLICT (username) DO NOTHING")
     .bind(u.username, JSON.stringify(u)).run();
@@ -264,6 +301,19 @@ async function newUser(env, { username, displayName, password, role }, createdBy
   return u;
 }
 async function activeAdmins(env) { return (await allUsers(env)).filter((u) => u.role === "admin" && !u.disabled); }
+
+// ---- invite links ----
+const sha256 = async (s) => b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(s))));
+const endInvites = (d, username) => d.prepare("DELETE FROM invites WHERE username = ?1").bind(username);
+// A new one-time link for this account; any older link for it stops working.
+async function newInvite(env, u) {
+  const token = b64url(crypto.getRandomValues(new Uint8Array(32)));
+  const expires = now() + INVITE_TTL;
+  const d = await db(env);
+  await d.batch([endInvites(d, u.username),
+    d.prepare("INSERT INTO invites (hash, username, account, expires) VALUES (?1, ?2, ?3, ?4)").bind(await sha256(token), u.username, u.id, expires)]);
+  return { token, expires: new Date(expires * 1000).toISOString() };
+}
 
 // ---- attempt limits (sign-in and setup) ----
 // IPv4 as is; IPv6 by its first four groups (the /64 one connection usually has).
@@ -296,7 +346,9 @@ async function countAttempt(env, pairs) {
   const blocked = pairs.filter((_, i) => !res[i].results.length).map(([k]) => resets.get(k) || t + WINDOW);
   // Now and then, clear out windows and revocations that have ended.
   if (Math.random() < 0.05) {
-    await d.batch([d.prepare("DELETE FROM attempts WHERE reset <= ?1").bind(t), d.prepare("DELETE FROM revoked WHERE until <= ?1").bind(t)]);
+    await d.batch([d.prepare("DELETE FROM attempts WHERE reset <= ?1").bind(t), d.prepare("DELETE FROM revoked WHERE until <= ?1").bind(t),
+      // Expired links are kept a month, so opening one still says it expired (not "not valid").
+      d.prepare("DELETE FROM invites WHERE expires <= ?1").bind(t - 30 * 24 * 3600)]);
   }
   return blocked.length ? Math.max(...blocked) : 0;
 }
@@ -349,10 +401,13 @@ async function login(request, env) {
     Object.assign(user, await hashPassword(password.slice(0, MAX_PASSWORD), null, iterationsFor(env)));
     await putUser(env, user);
   }
-  const exp = now() + (b.keep === true ? LONG_SESSION : SHORT_SESSION);
+  return signedInAnswer(env, user, b.keep === true, known ? b.device : null);
+}
+// What a successful sign-in returns: a session token, and a device token for this browser.
+async function signedInAnswer(env, user, keep, device) {
+  const exp = now() + (keep ? LONG_SESSION : SHORT_SESSION);
   const token = await sessionToken(env, user, exp);
-  const device = known ? b.device : await sign(env, { d: user.username, n: nonce() });
-  return { token, device, expires: new Date(exp * 1000).toISOString(), user: publicUser(user) };
+  return { token, device: device || await sign(env, { d: user.username, n: nonce() }), expires: new Date(exp * 1000).toISOString(), user: publicUser(user) };
 }
 
 async function logout(request, env) {
@@ -379,14 +434,99 @@ async function setup(request, env) {
 }
 
 async function changeOwnPassword(request, env) {
-  const { user, payload } = await session(request, env);
+  const { user, payload, raw } = await session(request, env);
   const b = await body(request);
   checkNewPassword(b.newPassword);
   if (!(await checkPassword(user, String(b.oldPassword || "").slice(0, MAX_PASSWORD)))) throw new HttpError(400, "Your current password is not right.");
   Object.assign(user, await hashPassword(b.newPassword, null, iterationsFor(env)), { sessionVersion: (user.sessionVersion || 0) + 1 });
-  await putUser(env, user);
+  delete user.mustChange;
+  delete user.pending;
+  await updateUser(env, raw, user);
+  const d = await db(env);
+  await endInvites(d, user.username).run();
   // A fresh session for this browser; every other one has ended.
   return { ok: true, token: await sessionToken(env, user, payload.exp), user: publicUser(user) };
+}
+
+// Any signed-in account can change its own display name. Past decisions keep
+// the name they were saved with; new ones carry the new name.
+async function changeOwnDisplayName(request, env) {
+  const { user, raw } = await session(request, env);
+  const b = await body(request);
+  user.displayName = ownDisplay(b.displayName);
+  await updateUser(env, raw, user);
+  return { ok: true, user: publicUser(user) };
+}
+
+// After signing in with a temporary password: choose a display name and your own
+// password (the temporary one was just used to sign in, so it is not asked again).
+async function finishSetup(request, env) {
+  const { user, payload, raw } = await session(request, env);
+  const b = await body(request);
+  if (!user.mustChange) throw new HttpError(400, "Your account is already set up. Use Change my password instead.");
+  const displayName = ownDisplay(b.displayName);
+  checkNewPassword(b.newPassword);
+  Object.assign(user, await hashPassword(b.newPassword, null, iterationsFor(env)), { displayName, sessionVersion: (user.sessionVersion || 0) + 1 });
+  delete user.mustChange;
+  delete user.pending;
+  await updateUser(env, raw, user);
+  await endInvites(await db(env), user.username).run();
+  return { ok: true, token: await sessionToken(env, user, payload.exp), user: publicUser(user) };
+}
+
+// Invite links. Every look-up is counted like a sign-in attempt (per address),
+// so tokens cannot be guessed; a token is 32 random bytes in any case.
+async function countInvite(env, request) {
+  const ip = addressKey(request.headers.get("CF-Connecting-IP"));
+  const keys = [[`ip:${ip}`, LIMITS.ip], [`inv:${ip}`, LIMITS_INVITE]];
+  const blocked = await countAttempt(env, keys);
+  if (blocked) throw tooMany(blocked);
+  return keys.map(([k]) => k);
+}
+function inviteToken(b) {
+  return typeof b.token === "string" && INVITE_RE.test(b.token.trim()) ? b.token.trim() : "";
+}
+// Who an invite link is for, without using it up.
+async function checkInvite(request, env) {
+  const b = await body(request);
+  const keys = await countInvite(env, request);
+  const token = inviteToken(b);
+  if (!token) throw new HttpError(400, INVITE_GONE);
+  const row = await (await db(env)).prepare("SELECT username, account, expires FROM invites WHERE hash = ?1").bind(await sha256(token)).first();
+  if (!row) throw new HttpError(400, INVITE_GONE);
+  if (row.expires <= now()) throw new HttpError(410, INVITE_EXPIRED);
+  const user = await getUser(env, row.username);
+  if (!user || user.id !== row.account) throw new HttpError(400, INVITE_GONE);
+  if (user.disabled) throw new HttpError(403, "This account has been disabled. Ask an administrator to enable it again.");
+  await giveBack(env, keys[1], [keys[0]]);
+  return { ok: true, user: publicUser(user), expires: new Date(row.expires * 1000).toISOString() };
+}
+// Uses the link (once, atomically), sets the display name and password, ends
+// every older session of the account, and signs the person in.
+async function redeemInvite(request, env) {
+  const b = await body(request);
+  // Checked first, so a mistyped password does not use up the link.
+  const displayName = ownDisplay(b.displayName);
+  checkNewPassword(b.password);
+  const keys = await countInvite(env, request);
+  const token = inviteToken(b);
+  if (!token) throw new HttpError(400, INVITE_GONE);
+  const d = await db(env);
+  const row = await d.prepare("DELETE FROM invites WHERE hash = ?1 RETURNING username, account, expires").bind(await sha256(token)).first();
+  if (!row) throw new HttpError(400, INVITE_GONE);
+  if (row.expires <= now()) throw new HttpError(410, INVITE_EXPIRED);
+  const found = await d.prepare("SELECT data FROM users WHERE username = ?1").bind(row.username).first();
+  const user = found ? JSON.parse(found.data) : null;
+  if (!user || user.id !== row.account) throw new HttpError(400, INVITE_GONE);
+  if (user.disabled) throw new HttpError(403, "This account has been disabled. Ask an administrator to enable it again.");
+  Object.assign(user, await hashPassword(b.password, null, iterationsFor(env)), { displayName, sessionVersion: (user.sessionVersion || 0) + 1 });
+  delete user.pending;
+  delete user.mustChange;
+  await updateUser(env, found.data, user);
+  await d.batch([endInvites(d, user.username)]);
+  await giveBack(env, keys[1], [keys[0]]);
+  const dev = await readSigned(env, b.device);
+  return signedInAnswer(env, user, b.keep === true, dev && dev.d === user.username ? b.device : null);
 }
 
 async function manageUser(request, env, name, action) {
@@ -394,21 +534,30 @@ async function manageUser(request, env, name, action) {
   const u = await getUser(env, name);
   if (!u) throw new HttpError(404, `There is no account called ${name}.`);
   const lastAdmin = async () => u.role === "admin" && !u.disabled && (await activeAdmins(env)).length <= 1;
+  const d = await db(env);
+  if (action === "invite") {
+    if (u.disabled) throw new HttpError(400, "This account is disabled. Enable it first.");
+    const invite = await newInvite(env, u);
+    return { ok: true, user: publicUser(u), invite };
+  }
   if (action === "reset") {
     const b = await body(request);
     checkNewPassword(b.password);
-    Object.assign(u, await hashPassword(b.password, null, iterationsFor(env)), { sessionVersion: (u.sessionVersion || 0) + 1 });
+    Object.assign(u, await hashPassword(b.password, null, iterationsFor(env)), { sessionVersion: (u.sessionVersion || 0) + 1, mustChange: true });
+    delete u.pending;
+    await endInvites(d, u.username).run();
   } else if (action === "disable") {
     if (u.username === me.username) throw new HttpError(400, "You cannot disable your own account.");
     if (await lastAdmin()) throw new HttpError(400, "This is the last administrator; it cannot be disabled.");
     u.disabled = true;
     u.sessionVersion = (u.sessionVersion || 0) + 1;
+    await endInvites(d, u.username).run();
   } else if (action === "enable") {
     u.disabled = false;
   } else if (action === "delete") {
     if (u.username === me.username) throw new HttpError(400, "You cannot delete your own account.");
     if (await lastAdmin()) throw new HttpError(400, "This is the last administrator; it cannot be deleted.");
-    await (await db(env)).prepare("DELETE FROM users WHERE username = ?1").bind(u.username).run();
+    await d.batch([d.prepare("DELETE FROM users WHERE username = ?1").bind(u.username), endInvites(d, u.username)]);
     return { ok: true };
   }
   await putUser(env, u);
@@ -468,13 +617,26 @@ async function route(request, env, url) {
   if (p === "/me" && m === "GET") { const { user, payload } = await session(request, env); return { user: publicUser(user), expires: new Date(payload.exp * 1000).toISOString() }; }
   if (p === "/setup" && m === "POST") return setup(request, env);
   if (p === "/password" && m === "POST") return changeOwnPassword(request, env);
-  if (p === "/users" && m === "GET") { await requireAdmin(request, env); return { users: (await allUsers(env)).map(publicUser) }; }
+  if (p === "/me/display-name" && m === "POST") return changeOwnDisplayName(request, env);
+  if (p === "/me/finish-setup" && m === "POST") return finishSetup(request, env);
+  if (p === "/invite/check" && m === "POST") return checkInvite(request, env);
+  if (p === "/invite/redeem" && m === "POST") return redeemInvite(request, env);
+  if (p === "/users" && m === "GET") {
+    await requireAdmin(request, env);
+    const users = await allUsers(env);
+    const { results } = await (await db(env)).prepare("SELECT username, MAX(expires) AS expires FROM invites WHERE expires > ?1 GROUP BY username").bind(now()).all();
+    const links = new Map(results.map((r) => [r.username, r.expires]));
+    return { users: users.map((u) => ({ ...publicUser(u), ...(links.has(u.username) ? { inviteExpires: new Date(links.get(u.username) * 1000).toISOString() } : {}) })) };
+  }
   if (p === "/users" && m === "POST") {
     const { user: me } = await requireAdmin(request, env);
     const b = await body(request);
-    return { ok: true, user: publicUser(await newUser(env, b, me.username)) };
+    // No password: the account gets a one-time invite link instead.
+    const invite = b.password === undefined || b.password === null || b.password === "";
+    const u = await newUser(env, b, me.username, { invite, temporary: !invite });
+    return { ok: true, user: publicUser(u), ...(invite ? { invite: await newInvite(env, u) } : {}) };
   }
-  const um = /^\/users\/([^/]+)(?:\/(reset|disable|enable))?$/.exec(p);
+  const um = /^\/users\/([^/]+)(?:\/(reset|disable|enable|invite))?$/.exec(p);
   if (um) {
     const name = decodeURIComponent(um[1]).toLowerCase();
     if (um[2] && m === "POST") return manageUser(request, env, name, um[2]);

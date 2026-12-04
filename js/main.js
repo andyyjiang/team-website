@@ -3268,6 +3268,20 @@ links.addEventListener("click", (event) => {
   }
   const tokenKept = () => { try { return Boolean(localStorage.getItem(SESSION_KEY) || localStorage.getItem(TOKEN_KEY)); } catch { return false; } };
   { const t = readToken(); if (t) { cur.token = t.token; cur.mode = t.mode; } }
+  // An invite link (#/curators?invite=<token>, from an administrator): the token is
+  // taken out of the address at once, so it is not left in the history, bookmarks
+  // or a shared screen, and kept in this page's memory only.
+  const invite = { token: null, info: null, error: "", loading: false, note: "", busy: false };
+  function takeInvite() {
+    const m = /^#\/?curators\?(.*)$/.exec(location.hash);
+    if (!m) return;
+    const t = new URLSearchParams(m[1]).get("invite");
+    history.replaceState(null, "", `${location.pathname}${location.search}#/curators`);
+    if (t === null) return;
+    Object.assign(invite, { token: t.trim(), info: null, loading: false, note: "", busy: false,
+      error: /^[A-Za-z0-9_-]{43}$/.test(t.trim()) ? "" : "This invite link is not complete. Copy the whole link from the message you were sent, or ask an administrator for a new link." });
+  }
+  takeInvite();
 
   // ---- GitHub API ----
   class GhError extends Error {
@@ -3996,7 +4010,8 @@ links.addEventListener("click", (event) => {
     }
     return data || {};
   }
-  const svcUser = (u) => ({ login: u.username, name: u.displayName || u.username, role: u.role === "admin" ? "admin" : "curator", avatar: "", url: "" });
+  const svcUser = (u) => ({ login: u.username, name: u.displayName || u.username, role: u.role === "admin" ? "admin" : "curator", avatar: "", url: "",
+    mustChange: u.mustChange === true });
   const isAdmin = () => signedIn() && cur.mode === "password" && cur.user.role === "admin";
   function deviceTokens() {
     try { const v = JSON.parse(localStorage.getItem(DEVICE_KEY) || "{}"); return isObj(v) ? v : {}; } catch { return {}; }
@@ -4095,16 +4110,9 @@ links.addEventListener("click", (event) => {
     try {
       const key = String(username).trim().toLowerCase();
       const d = await svc("/login", { method: "POST", body: { username, password, keep: persist, device: deviceTokens()[key] } });
-      keepDevice(d.user && d.user.username ? d.user.username : key, d.device);
-      cur.token = d.token;
-      cur.mode = "password";
-      cur.user = svcUser(d.user);
-      cur.error = "";
-      keepToken(d.token, persist, "password");
-      adm.users = null;
-      try { await loadRemote(); } catch (e) { toast(`Signed in, but could not read the shared record. ${explain(e)}`, { kind: "error" }); }
-      refreshView();
-      toast(`Signed in as ${cur.user.name}${cur.user.name !== cur.user.login ? ` (${cur.user.login})` : ""}.`, { kind: "success" });
+      await startPasswordSession(d, persist, key);
+      toast(cur.user.mustChange ? "Signed in. Please choose your display name and your own password below."
+        : `Signed in as ${cur.user.name}${cur.user.name !== cur.user.login ? ` (${cur.user.login})` : ""}.`, { kind: "success" });
     } catch (e) {
       cur.pwNote = e.status === 401 ? "Wrong username or password." : explain(e);
     }
@@ -4113,6 +4121,20 @@ links.addEventListener("click", (event) => {
     rerenderKeep();
     const target = signedIn() ? app.querySelector(".mp-view h2") : document.getElementById(document.getElementById("mp-user")?.value ? "mp-pass" : "mp-user");
     if (target) { if (target.tagName === "H2") target.setAttribute("tabindex", "-1"); target.focus({ preventScroll: true }); }
+  }
+
+  // After the service signed someone in (a sign-in or an invite link): d is its answer.
+  async function startPasswordSession(d, persist, key) {
+    keepDevice(d.user && d.user.username ? d.user.username : key, d.device);
+    cur.token = d.token;
+    cur.mode = "password";
+    cur.user = svcUser(d.user);
+    cur.error = "";
+    keepToken(d.token, persist, "password");
+    adm.users = null;
+    adm.link = null;
+    try { await loadRemote(); } catch (e) { toast(`Signed in, but could not read the shared record. ${explain(e)}`, { kind: "error" }); }
+    refreshView();
   }
 
   function signOut(expired) {
@@ -4127,6 +4149,7 @@ links.addEventListener("click", (event) => {
     cur.error = "";
     adm.users = null;
     adm.resetFor = null;
+    adm.link = null;
     if (expired && byPassword) {
       toast("Your sign-in has ended, so you have been signed out. Sign in again on the Curators tab.", { kind: "error" });
       expired = "shown";
@@ -4164,8 +4187,14 @@ links.addEventListener("click", (event) => {
 
   // ---- Curators tab: password accounts (login service) ----
   // adm: the administrator's list of accounts; acct: the change-password form.
-  const adm = { users: null, loading: false, error: "", busy: "", resetFor: null, addNote: "", resetNote: "", addOpen: false };
+  // adm.link: the invite link just made, shown once in that account's row ({ username, url, expires }).
+  const adm = { users: null, loading: false, error: "", busy: "", resetFor: null, addNote: "", resetNote: "", addOpen: false, link: null };
   const acct = { open: false, note: "", ok: false, busy: false };
+  // name: the change-display-name form; finish: "choose your display name and password" after a temporary password.
+  const nameForm = { open: false, note: "", ok: false, busy: false };
+  const finish = { note: "", busy: false };
+  // The address of the Curators tab with an invite token, for this site (or this computer, when testing).
+  const inviteUrl = (token) => `${location.origin}${location.pathname}${location.search}#/curators?invite=${encodeURIComponent(token)}`;
   const ROLE_NAME = { admin: "Administrator", curator: "Curator" };
   const MIN_PW = 10;
 
@@ -4223,6 +4252,17 @@ links.addEventListener("click", (event) => {
 
   function accountBlock() {
     return `<h3>My account</h3>
+      <details class="mp-acct" id="mp-acct-name"${nameForm.open ? " open" : ""}>
+        <summary>Change my display name</summary>
+        <form id="mp-chname" class="mp-form-grid" novalidate>
+          <label for="mp-my-name">Display name</label>
+          <input id="mp-my-name" name="displayName" type="text" autocomplete="name" maxlength="80" required data-keep
+            value="${esc(cur.user.name)}" aria-describedby="mp-my-name-rule">
+          <p class="mp-summary" id="mp-my-name-rule">Shown with your decisions and feedback from now on. Decisions you already made keep the name they were saved with.</p>
+          <p class="mp-form-note${nameForm.ok ? " ok" : ""}" id="mp-chname-note" aria-live="polite">${esc(nameForm.note)}</p>
+          <div class="mp-actions"><button class="mp-btn" type="submit"${nameForm.busy ? " disabled" : ""}>${nameForm.busy ? "Saving…" : "Save display name"}</button></div>
+        </form>
+      </details>
       <details class="mp-acct" id="mp-acct"${acct.open ? " open" : ""}>
         <summary>Change my password</summary>
         <form id="mp-chpw" class="mp-form-grid" novalidate>
@@ -4239,6 +4279,92 @@ links.addEventListener("click", (event) => {
       </details>`;
   }
 
+  // Opened from an invite link: the account's details, filled in, and the person's own password.
+  function welcomeBlock() {
+    if (invite.error) {
+      return `<section class="mp-welcome" aria-labelledby="mp-welcome-h">
+        <h3 id="mp-welcome-h">This invite link does not work</h3>
+        <p class="mp-flags error" id="mp-invite-error">${esc(invite.error)}</p>
+        <div class="mp-actions"><button class="mp-btn secondary" type="button" id="mp-invite-dismiss">${signedIn() ? "Back to the Curators tab" : "Sign in instead"}</button></div>
+      </section>`;
+    }
+    if (!invite.info) {
+      if (!invite.loading) checkInvite();
+      return '<p class="mp-loading">Opening your invite link…</p>';
+    }
+    const u = invite.info.user, busy = invite.busy ? " disabled" : "";
+    const until = invite.info.expires ? fmtDate(invite.info.expires) : "";
+    return `<section class="mp-welcome" aria-labelledby="mp-welcome-h">
+      <h3 id="mp-welcome-h">Welcome${u.displayName && u.displayName !== u.username ? `, ${esc(u.displayName)}` : ""}</h3>
+      <p>An administrator has made ${u.role === "admin" ? "an administrator" : "a curator"} account for you. Check your display name,
+        change it if you like, and choose your own password. ${until ? `This link works once, until ${esc(until)}.` : ""}</p>
+      ${signedIn() ? `<p class="mp-summary">You are signed in as ${esc(cur.user.login)} on this browser. Finishing signs you in as ${esc(u.username)} instead.</p>` : ""}
+      <form id="mp-welcome" class="mp-form-grid" novalidate>
+        <label for="mp-wel-user">Username</label>
+        <input id="mp-wel-user" name="username" type="text" autocomplete="username" readonly value="${esc(u.username)}" aria-describedby="mp-wel-user-rule">
+        <p class="mp-summary" id="mp-wel-user-rule">You sign in with this. It cannot be changed.</p>
+        <label for="mp-wel-name">Display name</label>
+        <input id="mp-wel-name" name="displayName" type="text" autocomplete="name" maxlength="80" required data-keep
+          value="${esc(u.displayName || "")}" aria-describedby="mp-wel-name-rule">
+        <p class="mp-summary" id="mp-wel-name-rule">How your name appears with your decisions and feedback, for example “Ana Lee”. You can change it later.</p>
+        <label for="mp-wel-pass">Choose a password</label>
+        <input id="mp-wel-pass" name="password" type="password" autocomplete="new-password" minlength="${MIN_PW}" required aria-describedby="mp-wel-pw-rule">
+        <p class="mp-summary" id="mp-wel-pw-rule">At least ${MIN_PW} characters. Use one you do not use anywhere else.</p>
+        <label for="mp-wel-pass2">Password again</label>
+        <input id="mp-wel-pass2" name="password2" type="password" autocomplete="new-password" required>
+        <label class="mp-check"><input type="checkbox" name="keep" id="mp-wel-keep" data-keep aria-describedby="mp-wel-keep-warn"> Keep me signed in on this device</label>
+        <p class="mp-summary mp-keep-warn" id="mp-wel-keep-warn"><b>Only on your own computer.</b> Ticked, you stay signed in on this browser for 30 days.</p>
+        <p class="mp-form-note" id="mp-welcome-note" aria-live="polite">${esc(invite.note)}</p>
+        <div class="mp-actions"><button class="mp-btn" type="submit"${busy}>${invite.busy ? "Setting up…" : "Finish and sign in"}</button></div>
+      </form>
+    </section>`;
+  }
+  function checkInvite() {
+    invite.loading = true;
+    const token = invite.token;
+    svc("/invite/check", { method: "POST", body: { token } })
+      .then((d) => { if (invite.token === token) { invite.info = d; invite.error = ""; } })
+      .catch((e) => { if (invite.token === token) invite.error = explain(e); })
+      .finally(() => { invite.loading = false; if (lastRoute === "curators") { rerenderKeep(); document.getElementById(invite.error ? "mp-invite-error" : "mp-wel-name")?.focus(); } });
+  }
+
+  // Signed in with a temporary password an administrator typed: choose a display name and your own password.
+  function finishBlock() {
+    const busy = finish.busy ? " disabled" : "";
+    return `<section class="mp-welcome" aria-labelledby="mp-finish-h">
+      <h3 id="mp-finish-h">Finish setting up your account</h3>
+      <p>You signed in with a temporary password. Check your display name, change it if you like, and choose your own password.</p>
+      <form id="mp-finish" class="mp-form-grid" novalidate>
+        <label for="mp-fin-name">Display name</label>
+        <input id="mp-fin-name" name="displayName" type="text" autocomplete="name" maxlength="80" required data-keep
+          value="${esc(cur.user.name)}" aria-describedby="mp-fin-name-rule">
+        <p class="mp-summary" id="mp-fin-name-rule">How your name appears with your decisions and feedback. You can change it later.</p>
+        <label for="mp-fin-pass">Choose a password</label>
+        <input id="mp-fin-pass" name="newPassword" type="password" autocomplete="new-password" minlength="${MIN_PW}" required aria-describedby="mp-fin-pw-rule">
+        <p class="mp-summary" id="mp-fin-pw-rule">At least ${MIN_PW} characters. Use one you do not use anywhere else.</p>
+        <label for="mp-fin-pass2">Password again</label>
+        <input id="mp-fin-pass2" name="newPassword2" type="password" autocomplete="new-password" required>
+        <p class="mp-form-note" id="mp-finish-note" aria-live="polite">${esc(finish.note)}</p>
+        <div class="mp-actions"><button class="mp-btn" type="submit"${busy}>${finish.busy ? "Saving…" : "Save and continue"}</button></div>
+      </form>
+    </section>`;
+  }
+
+  // The invite link just made for an account, ready to copy.
+  function linkBox(l) {
+    return `<div class="mp-invite-link" id="mp-invite-box">
+        <label for="mp-invite-url">Invite link for ${esc(l.username)}</label>
+        <div class="mp-invite-row">
+          <input id="mp-invite-url" type="text" readonly value="${esc(l.url)}" spellcheck="false">
+          <button class="mp-btn small" type="button" id="mp-invite-copy">Copy link</button>
+        </div>
+        <p class="mp-summary">Send it to ${esc(l.username)} privately (a direct message or email to them only). It works once, until
+          ${esc(fmtDate(l.expires))}: they confirm their display name and choose their own password. Anyone who has the link can set up the account,
+          so do not post it in a shared channel. It is shown only now; you can make a new one at any time.</p>
+        <div class="mp-actions"><button class="mp-btn secondary small" type="button" id="mp-invite-done">Done</button></div>
+      </div>`;
+  }
+
   function manageBlock() {
     if (adm.users === null) loadUsers();
     const me = cur.user.login;
@@ -4246,6 +4372,8 @@ links.addEventListener("click", (event) => {
       const self = u.username === me, busy = adm.busy === u.username;
       const dis = busy || Boolean(adm.busy) ? " disabled" : "";
       const actions = self ? '<span class="mp-of">This is you</span>' : `
+          ${u.disabled ? "" : `<button class="mp-btn secondary small" type="button" data-user-act="invite" data-user="${esc(u.username)}"${dis}
+            title="A one-time link with which they choose a new password (also for a forgotten password)">New invite link</button>`}
           <button class="mp-btn secondary small" type="button" data-user-act="reset" data-user="${esc(u.username)}"${dis}
             aria-expanded="${adm.resetFor === u.username}">Reset password</button>
           <button class="mp-btn secondary small" type="button" data-user-act="${u.disabled ? "enable" : "disable"}" data-user="${esc(u.username)}"${dis}>${u.disabled ? "Enable" : "Disable"}</button>
@@ -4258,16 +4386,21 @@ links.addEventListener("click", (event) => {
           <div class="mp-actions"><button class="mp-btn" type="submit"${dis}>Set password</button>
             <button class="mp-btn secondary" type="button" id="mp-reset-cancel">Cancel</button></div>
         </form>` : "";
+      const status = u.pending ? (u.inviteExpires ? `Not set up yet · invite link valid until ${fmtDate(u.inviteExpires)}` : "Not set up yet · no valid invite link")
+        : u.mustChange ? "Has a temporary password" : u.inviteExpires ? `Invite link valid until ${fmtDate(u.inviteExpires)}` : "";
+      const link = adm.link && adm.link.username === u.username ? linkBox(adm.link) : "";
       return `<li class="mp-user${u.disabled ? " off" : ""}">
           <div class="mp-user-who"><b>${esc(u.displayName || u.username)}</b>
             <span class="mp-of">${esc(u.username)} · ${esc(ROLE_NAME[u.role] || u.role)}${u.disabled ? ' · <span class="mp-user-off">Disabled</span>' : ""}</span>
+            ${status ? `<span class="mp-of mp-user-state">${esc(status)}</span>` : ""}
             <span class="mp-of">Added ${esc(fmtDate(u.createdAt))}${u.createdBy && u.createdBy !== "setup" ? ` by ${esc(u.createdBy)}` : ""}</span></div>
-          <div class="mp-user-acts">${actions}</div>${reset}
+          <div class="mp-user-acts">${actions}</div>${reset}${link}
         </li>`;
     }).join("");
     return `<h3 id="mp-manage-h">Manage curators</h3>
-      <p class="mp-summary">Accounts for the username and password sign-in. Give a new curator their username and temporary password;
-        they can change the password here once signed in. Disabling or resetting signs the person out everywhere.</p>
+      <p class="mp-summary">Accounts for the username and password sign-in. Add a curator without a password to get an invite link to send them:
+        they confirm their display name and choose their own password. If someone forgets their password, send them a new invite link.
+        Disabling or resetting signs the person out everywhere.</p>
       ${adm.error ? `<p class="mp-flags error">${esc(adm.error)}</p>` : ""}
       ${adm.users === null ? '<p class="mp-loading">Loading the accounts…</p>' : `<ul class="mp-users" aria-labelledby="mp-manage-h">${rows}</ul>`}
       <details class="mp-acct" id="mp-add-wrap"${adm.addOpen ? " open" : ""}>
@@ -4279,9 +4412,10 @@ links.addEventListener("click", (event) => {
           <p class="mp-summary" id="mp-add-rule">3 to 32 characters: lowercase letters, digits, dot, dash or underscore.</p>
           <label for="mp-add-name">Display name</label>
           <input id="mp-add-name" name="displayName" type="text" autocomplete="off" maxlength="80" data-keep>
-          <label for="mp-add-pass">Temporary password</label>
-          <input id="mp-add-pass" name="password" type="password" autocomplete="new-password" minlength="${MIN_PW}" required aria-describedby="mp-add-pw-rule">
-          <p class="mp-summary" id="mp-add-pw-rule">At least ${MIN_PW} characters. Send it to them privately.</p>
+          <label for="mp-add-pass">Temporary password (optional)</label>
+          <input id="mp-add-pass" name="password" type="password" autocomplete="new-password" minlength="${MIN_PW}" aria-describedby="mp-add-pw-rule">
+          <p class="mp-summary" id="mp-add-pw-rule">Leave it empty to get an invite link to send them instead (recommended). If you type one
+            (at least ${MIN_PW} characters), they are asked to choose their own password when they first sign in.</p>
           <label for="mp-add-role">Role</label>
           <select id="mp-add-role" name="role" aria-describedby="mp-add-role-note"><option value="curator">Curator</option>
             <option value="admin">Administrator</option></select>
@@ -4317,6 +4451,12 @@ links.addEventListener("click", (event) => {
   }
 
   function viewCurators() {
+    if (invite.token !== null && !cur.verifying) {
+      return `<div class="mp-view mp-narrow">
+        <h2>Curators</h2>
+        ${welcomeBlock()}
+      </div>`;
+    }
     if (cur.verifying) return `<div class="mp-view"><h2>Curators</h2><p class="mp-loading">Checking your sign-in${cur.mode === "password" ? "" : " with GitHub"}…</p></div>`;
     if (signedIn()) {
       const u = cur.user;
@@ -4336,8 +4476,8 @@ links.addEventListener("click", (event) => {
           until a curator pushes them to the <a href="#/">Database</a> tab. Rejected structures are listed, with their reasons, in
           <a href="#/rejected">Decisions › Rejected</a>.
           Every change is listed in the <a href="#/log">Activity log</a>. ${mine ? `You have ${mine} current ${mine === 1 ? "decision" : "decisions"}.` : ""}</p>
-        ${byPw ? accountBlock() : ""}
-        ${byPw && u.role === "admin" ? manageBlock() : ""}
+        ${byPw && u.mustChange ? finishBlock() : byPw ? accountBlock() : ""}
+        ${byPw && u.role === "admin" && !u.mustChange ? manageBlock() : ""}
         <h3>Curators</h3>
         ${curatorTable()}
       </div>`;
@@ -4471,19 +4611,31 @@ links.addEventListener("click", (event) => {
       const body = { username: f.username.value.trim().toLowerCase(), displayName: f.displayName.value.trim(), password: f.password.value, role: f.role.value };
       const note = (text, field) => { adm.addNote = text; rerenderKeep(); document.getElementById(field)?.focus(); };
       if (!/^[a-z0-9._-]{3,32}$/.test(body.username)) return note("A username is 3 to 32 characters: lowercase letters, digits, dot, dash or underscore.", "mp-add-user");
-      if (body.password.length < MIN_PW) return note(`The temporary password must be at least ${MIN_PW} characters long.`, "mp-add-pass");
+      if (body.password && body.password.length < MIN_PW) return note(`The temporary password must be at least ${MIN_PW} characters long, or leave it empty to get an invite link.`, "mp-add-pass");
       adm.addNote = "";
-      let failed = "";
+      let failed = "", made = null;
+      const kind = body.role === "admin" ? "administrator" : "curator";
       const ok = await admDo("*", async () => {
-        try { await svc("/users", { method: "POST", token: cur.token, body }); } catch (e) { if (e.status !== 401) failed = explain(e); throw e; }
-      }, `Added ${body.role === "admin" ? "administrator" : "curator"} ${body.username}. Give them their username and temporary password.`);
+        try { made = await svc("/users", { method: "POST", token: cur.token, body }); } catch (e) { if (e.status !== 401) failed = explain(e); throw e; }
+        if (made.invite) adm.link = { username: made.user.username, url: inviteUrl(made.invite.token), expires: made.invite.expires };
+      }, body.password ? `Added ${kind} ${body.username}. Give them their username and temporary password; they choose their own when they first sign in.`
+        : `Added ${kind} ${body.username}. Copy their invite link below and send it to them privately.`);
       if (ok) {
         for (const id of ["mp-add-user", "mp-add-name", "mp-add-pass"]) { const i = document.getElementById(id); if (i) i.value = ""; }
+        if (adm.link) document.getElementById("mp-invite-copy")?.focus();
       } else if (failed) note(failed, "mp-add-user");
     });
 
     app.querySelectorAll("[data-user-act]").forEach((b) => b.addEventListener("click", async () => {
       const name = b.dataset.user, act = b.dataset.userAct;
+      if (act === "invite") {
+        await admDo(name, async () => {
+          const d = await svc(`/users/${encodeURIComponent(name)}/invite`, { method: "POST", token: cur.token });
+          adm.link = { username: name, url: inviteUrl(d.invite.token), expires: d.invite.expires };
+        }, `New invite link for ${name}. Any older link for this account no longer works.`);
+        document.getElementById("mp-invite-copy")?.focus();
+        return;
+      }
       if (act === "reset") {
         adm.resetFor = adm.resetFor === name ? null : name;
         adm.resetNote = "";
@@ -4527,6 +4679,130 @@ links.addEventListener("click", (event) => {
         if (ok) { adm.resetFor = null; rerenderKeep(); app.querySelector(`[data-user-act="reset"][data-user="${CSS.escape(name)}"]`)?.focus(); }
       });
     }
+
+    // The invite link just made: copy it, or put it away.
+    document.getElementById("mp-invite-copy")?.addEventListener("click", async (ev) => {
+      const btn = ev.currentTarget, box = document.getElementById("mp-invite-url");
+      if (!box) return;
+      let done = false;
+      try { await navigator.clipboard.writeText(box.value); done = true; } catch {
+        box.focus();
+        box.select();
+        try { done = document.execCommand("copy"); } catch { done = false; }
+      }
+      if (done) {
+        if (btn.isConnected) btn.textContent = "Copied";
+        toast("Invite link copied. Send it to them privately.", { kind: "success", timeout: 3500 });
+      } else {
+        box.focus();
+        box.select();
+        toast("The browser blocked copying. The link is selected: press Ctrl+C (or Cmd+C) to copy it.", { kind: "error" });
+      }
+    });
+    document.getElementById("mp-invite-url")?.addEventListener("focus", (ev) => ev.target.select());
+    document.getElementById("mp-invite-done")?.addEventListener("click", () => {
+      const name = adm.link && adm.link.username;
+      adm.link = null;
+      rerenderKeep();
+      if (name) app.querySelector(`[data-user-act="invite"][data-user="${CSS.escape(name)}"]`)?.focus();
+    });
+
+    // Change my display name.
+    const nameWrap = document.getElementById("mp-acct-name");
+    if (nameWrap) nameWrap.addEventListener("toggle", () => { nameForm.open = nameWrap.open; });
+    const chname = document.getElementById("mp-chname");
+    if (chname) chname.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const displayName = chname.elements.displayName.value.replace(/\s+/g, " ").trim();
+      const note = (text, ok = false, focus = true) => { nameForm.note = text; nameForm.ok = ok; rerenderKeep(); if (focus && !ok) document.getElementById("mp-my-name")?.focus(); };
+      if (!displayName) return note("Enter a display name.");
+      if (displayName === cur.user.name) return note("That is already your display name.", true, false);
+      nameForm.busy = true;
+      note("", false, false);
+      try {
+        const d = await svc("/me/display-name", { method: "POST", token: cur.token, body: { displayName } });
+        cur.user = svcUser(d.user);
+        nameForm.busy = false;
+        updateWho();
+        adm.users = null;
+        note(`Your display name is now ${cur.user.name}.`, true);
+        toast(`Your display name is now ${cur.user.name}.`, { kind: "success" });
+      } catch (e) {
+        nameForm.busy = false;
+        if (e.status === 401) { signOut(true); return; }
+        note(explain(e));
+      }
+    });
+
+    // After a temporary password: choose a display name and your own password.
+    const fin = document.getElementById("mp-finish");
+    if (fin) fin.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const f = fin.elements;
+      const displayName = f.displayName.value.replace(/\s+/g, " ").trim(), newPassword = f.newPassword.value, again = f.newPassword2.value;
+      const note = (text, field) => { finish.note = text; rerenderKeep(); if (field) document.getElementById(field)?.focus(); };
+      if (!displayName) return note("Enter a display name.", "mp-fin-name");
+      if (newPassword.length < MIN_PW) return note(`The password must be at least ${MIN_PW} characters long.`, "mp-fin-pass");
+      if (newPassword !== again) return note("The two passwords are not the same.", "mp-fin-pass2");
+      finish.busy = true;
+      note("");
+      try {
+        const d = await svc("/me/finish-setup", { method: "POST", token: cur.token, body: { displayName, newPassword } });
+        const kept = tokenKept();
+        cur.token = d.token;
+        keepToken(d.token, kept, "password");
+        cur.user = svcUser(d.user);
+        finish.busy = false;
+        finish.note = "";
+        updateWho();
+        rerender();
+        toast(`All set, ${cur.user.name}. Your password has been saved.`, { kind: "success" });
+        const h = app.querySelector(".mp-view h2");
+        if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
+      } catch (e) {
+        finish.busy = false;
+        if (e.status === 401) { signOut(true); return; }
+        note(explain(e), /display name/.test(e.message) ? "mp-fin-name" : "mp-fin-pass");
+      }
+    });
+
+    // Opened from an invite link.
+    document.getElementById("mp-invite-dismiss")?.addEventListener("click", () => {
+      Object.assign(invite, { token: null, info: null, error: "", note: "" });
+      rerender();
+      const h = app.querySelector(".mp-view h2");
+      if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
+    });
+    const wel = document.getElementById("mp-welcome");
+    if (wel) wel.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const f = wel.elements;
+      const displayName = f.displayName.value.replace(/\s+/g, " ").trim(), password = f.password.value, again = f.password2.value, keep = f.keep.checked;
+      const note = (text, field) => { invite.note = text; rerenderKeep(); if (field) document.getElementById(field)?.focus(); };
+      if (!displayName) return note("Enter a display name.", "mp-wel-name");
+      if (password.length < MIN_PW) return note(`The password must be at least ${MIN_PW} characters long.`, "mp-wel-pass");
+      if (password !== again) return note("The two passwords are not the same.", "mp-wel-pass2");
+      const username = invite.info.user.username;
+      invite.busy = true;
+      note("");
+      try {
+        const d = await svc("/invite/redeem", { method: "POST", body: { token: invite.token, displayName, password, keep, device: deviceTokens()[username] } });
+        // Someone else signed in on this browser: end that session first.
+        if (signedIn() && cur.mode === "password" && cur.token) svc("/logout", { method: "POST", token: cur.token }).catch(() => {});
+        Object.assign(invite, { token: null, info: null, error: "", note: "", busy: false });
+        await startPasswordSession(d, keep, username);
+        updateWho();
+        rerender();
+        toast(`Welcome, ${cur.user.name}. You are signed in.`, { kind: "success" });
+        const h = app.querySelector(".mp-view h2");
+        if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
+      } catch (e) {
+        invite.busy = false;
+        // Used, expired or not valid: say so in place of the form.
+        if (e.status === 410 || (e.status === 400 && /invite link/.test(e.message)) || e.status === 403) { invite.error = explain(e); invite.note = ""; rerender(); document.getElementById("mp-invite-error")?.focus(); return; }
+        note(explain(e), /display name/.test(e.message) ? "mp-wel-name" : "mp-wel-pass");
+      }
+    });
   }
 
   // ---- Activity log tab ----
@@ -8185,6 +8461,7 @@ links.addEventListener("click", (event) => {
   // ---- router -------------------------------------------------------------
   let lastRoute = "";
   function route() {
+    takeInvite();
     const h = location.hash.replace(/^#\/?/, "");
     if (h !== lastRoute) state.limit = PAGE;
     pendingScroll.clear();

@@ -1106,6 +1106,27 @@ a.mp-pdb:hover { color: var(--color-accent); text-decoration-color: currentColor
 .mp-user-acts { display: flex; flex-wrap: wrap; gap: 6px; }
 .mp-btn.small { padding: 5px 10px; font-size: 0.8rem; }
 .mp-user-reset { flex-basis: 100%; padding: 12px; background: var(--color-bg-alt); border-radius: 8px; }
+.mp-user-state { color: var(--color-warn-text); }
+/* Invite links: the link an administrator copies, and the welcome form it opens */
+.mp-invite-link {
+  flex-basis: 100%; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 12px;
+  background: var(--color-warn-bg); color: var(--color-text); border: 1px solid var(--color-border); border-radius: 8px;
+}
+.mp-invite-link > label { font-family: var(--font-ui); font-size: 0.86rem; font-weight: 600; }
+.mp-invite-link .mp-summary { margin: 0; color: var(--color-warn-text); }
+.mp-invite-row { display: flex; gap: 6px; min-width: 0; }
+.mp-invite-row input {
+  flex: 1 1 auto; min-width: 0; height: 36px; padding: 0 10px; font-family: var(--font-mono); font-size: 0.8rem;
+  color: var(--color-text); background: var(--color-surface-solid); border: 1px solid var(--color-border-strong); border-radius: 6px;
+}
+.mp-invite-row .mp-btn { flex: 0 0 auto; }
+.mp-welcome {
+  max-width: 560px; margin: 16px 0; padding: 16px 18px; background: var(--color-surface);
+  border: 1px solid var(--color-border); border-radius: 12px;
+}
+.mp-welcome h3 { margin-top: 0; }
+.mp-welcome > p { margin: 0 0 12px; }
+.mp-form-grid input[readonly] { background: var(--color-bg-alt); color: var(--color-muted); }
 .mp-curator {
   display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin: 16px 0; padding: 16px 18px;
   background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px;
