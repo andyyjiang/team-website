@@ -112,6 +112,33 @@
     "relatedLine": "",
     "generated": "2026-12-03T21:53+00:00"
    }
+  },
+  {
+   "id": "fb-mx89la92-ohubwl",
+   "pdb": "9W91",
+   "category": "membrane",
+   "text": "Not a membrane protein. soluble-like viral core portal complex",
+   "similar": false,
+   "by": "andyyjiang",
+   "byName": "andyyjiang",
+   "at": "2026-12-04T00:47:46.214Z",
+   "status": "open",
+   "context": {
+    "title": "poxvirus central pore composed of E8, E6 and L3",
+    "placement": "review",
+    "subgroup": "",
+    "subgroupName": "",
+    "ownerPdb": null,
+    "membrane": 0.63,
+    "membraneWhy": [
+     "2 membrane-crossing segments are resolved in the structure, all in Protein OPG070 (P23372)",
+     "UniProt lists a protein in it as crossing the membrane"
+    ],
+    "name": "Protein OPG070",
+    "description": "cryo-EM structure",
+    "relatedLine": "",
+    "generated": "2026-12-03T21:53+00:00"
+   }
   }
  ]
 }
