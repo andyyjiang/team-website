@@ -213,6 +213,64 @@ async function main() {
     ok(/E2E name with/.test(await page.locator(`#c-${A.pdb} .mp-rej-name`).textContent()), "Approved lists it with the edited name");
     ok(await page.locator(`#c-${A.pdb} .mp-badge.edited`).count() === 1, "marked Edited");
 
+    // ---- 4b. Copy: the listing, then Family › Subfamily, Master protein and PubMed ID ----
+    console.log("4b. Copy text includes family, master protein and PubMed ID");
+    await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: `http://127.0.0.1:${port}` });
+    const sgRec = db.groups.flatMap((g) => g.subgroups.map((sg) => ({ g, sg }))).find((x) => x.sg.k === A.subgroup);
+    const strip = (t) => String(t || "").replace(/<[^>]*>/g, "");
+    const readClip = (pg) => pg.evaluate(async () => {
+      const out = { plain: "", html: "" };
+      for (const item of await navigator.clipboard.read()) {
+        if (item.types.includes("text/plain")) out.plain = await (await item.getType("text/plain")).text();
+        if (item.types.includes("text/html")) out.html = await (await item.getType("text/html")).text();
+      }
+      return out;
+    });
+    const copyAndRead = async (pg, sel) => { await pg.evaluate(() => navigator.clipboard.writeText("")); await pg.locator(sel).first().click(); await pg.waitForTimeout(300); return readClip(pg); };
+    let clip = await copyAndRead(page, `#c-${A.pdb} .mp-copy`);
+    let lines = clip.plain.split("\n");
+    const famRe = new RegExp(`^Family: .+ › Subfamily: .+$`);
+    ok(lines.some((l) => famRe.test(l)) && clip.plain.includes(strip(sgRec?.g.name).slice(0, 12)), "Approved copy: Family › Subfamily line", clip.plain);
+    ok(lines.includes(`Master protein: ${OWNER}`), "Approved copy: Master protein is the owner", clip.plain);
+    ok(lines.includes("PubMed ID: 39012345"), "Approved copy: PubMed ID from the curator's edit", clip.plain);
+    ok(lines.findIndex((l) => l.startsWith("Family:")) > 0 && /E2E name with/.test(lines[0]), "the labelled lines come after the listing", lines);
+    ok(/Family: .*›.*Subfamily:/.test(clip.html) && /Master protein: /.test(clip.html) && /PubMed ID: 39012345/.test(clip.html)
+       && (clip.html.match(/background-color: #d4f7c5/g) || []).length === lines.length, "HTML copy has the same labelled lines, highlighted like the rest", clip.html);
+    // A daughter suggestion on the Automation tab: its own PMID and the parent it goes under.
+    const DAU = cands.find((c) => c.placement === "daughter" && ![A, B, C].includes(c) && !seed.entries[c.pdb] && c.ownerPdb && /^\d+$/.test(c.pmid || "") && c.subgroup && c.mp);
+    if (DAU) {
+      await page.goto(`${base}#/automation/card/${DAU.pdb}`);
+      await page.waitForSelector(`#c-${DAU.pdb} .mp-copy`);
+      clip = await copyAndRead(page, `#c-${DAU.pdb} .mp-copy`);
+      lines = clip.plain.split("\n");
+      ok(lines.includes(`Master protein: ${DAU.ownerPdb}`) && lines.includes(`PubMed ID: ${(DAU.mp.bibliography && DAU.mp.bibliography.pubMedId) || DAU.pmid}`)
+         && lines.some((l) => famRe.test(l)), `Automation copy of daughter ${DAU.pdb}: family, master and PubMed ID`, clip.plain);
+    }
+    // A related suggestion listed under a daughter: names the daughter it is listed under and
+    // that daughter's parent as the master protein (not the daughter).
+    const byPdb = new Map(cands.map((c) => [c.pdb, c]));
+    const REL = cands.find((c) => c.placement === "related" && ![A, B, C].includes(c) && !seed.entries[c.pdb] && c.subgroup && c.mp
+      && byPdb.get(c.ownerPdb)?.placement === "daughter" && !seed.entries[c.ownerPdb] && byPdb.get(c.ownerPdb).ownerPdb
+      && !(db.groups || []).some((g) => g.subgroups.some((sg) => sg.parents.some((p) => (p.d || []).some((e) => e.pdb.toUpperCase() === c.ownerPdb) || p.pdb.toUpperCase() === c.ownerPdb))));
+    if (REL) {
+      const master = byPdb.get(REL.ownerPdb).ownerPdb;
+      await page.goto(`${base}#/automation/card/${REL.pdb}`);
+      await page.waitForSelector(`#c-${REL.pdb} .mp-copy`);
+      clip = await copyAndRead(page, `#c-${REL.pdb} .mp-copy`);
+      lines = clip.plain.split("\n");
+      ok(lines.includes(`Listed under: ${REL.ownerPdb}`) && lines.includes(`Master protein: ${master}`) && !lines.includes(`Master protein: ${REL.ownerPdb}`),
+         `Automation copy of related ${REL.pdb} under daughter ${REL.ownerPdb}: master protein is ${master}`, clip.plain);
+    } else ok(false, "found a related suggestion listed under a daughter to test");
+    const PAR = cands.find((c) => c.placement === "parent" && ![A, B, C].includes(c) && !seed.entries[c.pdb] && c.subgroup && c.mp);
+    if (PAR) {
+      await page.goto(`${base}#/automation/card/${PAR.pdb}`);
+      await page.waitForSelector(`#c-${PAR.pdb} .mp-copy`);
+      clip = await copyAndRead(page, `#c-${PAR.pdb} .mp-copy`);
+      ok(clip.plain.split("\n").some((l) => famRe.test(l)) && !/Master protein:/.test(clip.plain), `Automation copy of new parent ${PAR.pdb}: family, no master protein`, clip.plain);
+    }
+    await page.goto(`${base}#/approved`);
+    await page.waitForSelector(`#c-${A.pdb}`);
+
     // ---- 5. Undo: Approved -> Editing (keeps the edits), then approve again ----
     console.log("5. Undo: Approved back to Editing");
     await page.locator(`#ap-toedit-${A.pdb}`).click();
