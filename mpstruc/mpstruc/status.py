@@ -6,7 +6,8 @@ mpstruc themselves, so the only ground truth for "is it in mpstruc" is the
 newest official export. This module answers that from the export alone (no
 PDB search, no drafting; well under a minute):
 
-    python -m mpstruc.status changed           # did mpstruc change since data/mpstruc.json? (exit 0 yes, 1 no)
+    python -m mpstruc.status changed           # did mpstruc change since data/mpstruc.json? (exit 0 yes, 10 no;
+                                               # any other code is an error, never 'unchanged')
     python -m mpstruc.status refresh           # rewrite candidates.json "inMpstruc" + data/mpstruc_status.json
 
 `changed` compares the export's content digest (model.content_digest: the
@@ -38,6 +39,9 @@ from .report import ROOT, source_xml
 
 SITE_DATA = ROOT.parent / "data"
 STATUS = "data/mpstruc_status.json"
+# Exit code of `changed` for 'mpstruc has not changed'. Not 1, which a crash (ImportError, a bad
+# data/mpstruc.json) also returns: the daily job must fail on those, not read them as 'unchanged'.
+UNCHANGED = 10
 
 
 # ---------------------------------------------------------------- change check
@@ -145,7 +149,8 @@ def _read(p: Path):
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m mpstruc.status")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    c = sub.add_parser("changed", help="exit 0 if the export differs from data/mpstruc.json, else 1")
+    c = sub.add_parser("changed", help=f"exit 0 if the export differs from data/mpstruc.json, {UNCHANGED} if not "
+                                         "(any other code is an error)")
     c.add_argument("--xml", help="the export (default: $MPSTRUC_XML or the newest fixture)")
     c.add_argument("--site", default=str(SITE_DATA / "mpstruc.json"))
     r = sub.add_parser("refresh", help="update inMpstruc in data/candidates.json and data/mpstruc_status.json")
@@ -157,7 +162,7 @@ def main(argv: list[str] | None = None) -> int:
         site = _read(Path(args.site)) or {}
         yes, why = changed(site.get("meta"), db)
         print(why)
-        return 0 if yes else 1
+        return 0 if yes else UNCHANGED
     data = Path(args.data)
     site = _read(data / "mpstruc.json") or {}
     old_edit, new_edit = (site.get("meta") or {}).get("lastEdit") or "", db.meta.get("lastDatabaseEditDate") or ""

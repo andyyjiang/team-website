@@ -30,17 +30,17 @@ so they gave nothing new.
 ### The bibliography convention, counted
 
 Per field, on the 870 train papers: how often each source equals the official text (entities and
-spaces normalised).
+spaces normalised). The PubMed record is the one production can reach from the PDB entry (868 of 870).
 
 | Field | PDB citation | PubMed record | Taken from |
 |---|---|---|---|
-| authors | 723 | 867 | PubMed |
-| title | 686 | 758 raw, **856** with the marks below dropped | PubMed |
-| journal | 582 | 870 | PubMed |
-| year | 850 | 856 | PubMed |
-| volume | 780 of 787 | 787 | PubMed |
-| issue | 0 of 759 | 754 (+5 "Pt 2" written "2") | PubMed |
-| pages | 644 of 694 | 674 | PubMed |
+| authors | 723 | 857 | PubMed |
+| title | 686 | 748 raw, **845** with the marks below dropped | PubMed |
+| journal | 582 | 861 | PubMed |
+| year | 850 | 850 | PubMed (850 vs 849 among the 868 with a record: a one-paper margin) |
+| volume | 780 of 787 | 781 | PubMed (a one-paper margin) |
+| issue | 0 of 759 | 749 (+5 "Pt 2" written "2") | PubMed |
+| pages | 644 of 694 | 667 | PubMed |
 
 PubMed writes a sub/superscript as "(x)"; curators drop the parentheses: charges "K(+)" 21 of 22,
 numbers "PIP(2)" 33 of 35, digit+letter "A(2A)" 10 of 10, letters "Na(V)1.5" 40 of 42, never kept
@@ -82,18 +82,25 @@ records were fetched on 5 Dec 2026 for every split.
 
 ### Bibliography (papers whose official field is filled; exact after normalising entities)
 
+Every split looks the PubMed record up the way `apply` does in production: the PDB citation's PubMed
+ID, else the PubMed ID found for the PDB citation's DOI. An earlier version of this report looked it
+up with the **official mpstruc PubMed ID**, which is part of the answer; that inflated held-out
+authors, title and volume by one paper each (one held-out paper cannot be reached from the PDB entry)
+and the train and guard figures by a few papers. The figures below are the corrected ones (cached
+PubMed records of 5 Dec 2026). The decisions in `field_rules.json` did not change with the correction.
+
 | Field | Train (870) before / after | Guard (142) before / after | **Held-out (26) before / after** |
 |---|---|---|---|
-| authors | 723 / **867** | 118 / **141** | 19 / **26** |
-| title | 686 / **856** | 116 / **139** | 20 / **25** |
-| journal | 582 / **870** | 102 / **142** | 16 / **26** |
-| year | 850 / **856** | 136 / **139** | 26 / 26 |
-| volume | 780 / **787** of 787 | 132 / **136** of 136 | 25 / **26** |
-| issue | 0 / **759** of 759 | 0 / **130** of 130 | 0 / **22** of 22 |
-| pages | 644 / **674** of 694 | 121 / **130** of 134 | 8 / **7** of 9 |
+| authors | 723 / **857** | 118 / **138** | 19 / **25** |
+| title | 686 / **845** | 116 / **136** | 20 / **24** |
+| journal | 582 / **862** | 102 / **140** | 16 / **26** |
+| year | 850 / **851** | 136 / **137** | 26 / 26 |
+| volume | 780 / **781** of 787 | 132 / **133** of 136 | 25 / 25 (no change) |
+| issue | 0 / **754** of 759 | 0 / **128** of 130 | 0 / **22** of 22 |
+| pages | 644 / **667** of 694 | 121 / **127** of 134 | 8 / **7** of 9 |
 
 Fields the official listing leaves blank but the draft fills (before / after): train volume 78 / 78,
-issue 0 / 77, pages 123 / 123; guard issue 0 / 7; held-out issue 0 / 1, pages 12 / 13.
+issue 0 / 80, pages 123 / 123; guard issue 0 / 7; held-out issue 0 / 1, pages 12 / 12.
 
 Journal from the learned map alone (no PubMed record): train 839 of 870 (in-sample, optimistic),
 guard 136 of 142, held-out 25 of 26.

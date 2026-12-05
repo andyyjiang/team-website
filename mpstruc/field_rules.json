@@ -6,50 +6,50 @@
     "n": 870,
     "pdb": 723,
     "pdbWithRecord": 723,
-    "pubmed": 867,
-    "withRecord": 870
+    "pubmed": 857,
+    "withRecord": 868
    },
    "issue": {
     "n": 759,
     "pdb": 0,
     "pdbWithRecord": 0,
-    "pubmed": 754,
-    "withRecord": 759
+    "pubmed": 749,
+    "withRecord": 757
    },
    "journal": {
     "n": 870,
     "pdb": 582,
-    "pdbWithRecord": 582,
-    "pubmed": 870,
-    "withRecord": 870
+    "pdbWithRecord": 581,
+    "pubmed": 861,
+    "withRecord": 868
    },
    "pages": {
     "n": 694,
     "pdb": 644,
     "pdbWithRecord": 644,
-    "pubmed": 674,
-    "withRecord": 694
+    "pubmed": 667,
+    "withRecord": 692
    },
    "title": {
     "n": 870,
     "pdb": 686,
     "pdbWithRecord": 686,
-    "pubmed": 758,
-    "withRecord": 870
+    "pubmed": 748,
+    "withRecord": 868
    },
    "volume": {
     "n": 787,
     "pdb": 780,
     "pdbWithRecord": 780,
-    "pubmed": 787,
-    "withRecord": 787
+    "pubmed": 781,
+    "withRecord": 785
    },
    "year": {
     "n": 870,
     "pdb": 850,
-    "pdbWithRecord": 850,
-    "pubmed": 856,
-    "withRecord": 870
+    "pdbWithRecord": 849,
+    "pubmed": 850,
+    "withRecord": 868
    }
   },
   "hostClasses": {
@@ -113,12 +113,12 @@
     "n": 42
    },
    "mixed": {
-    "drop": 10,
+    "drop": 9,
     "n": 10
    },
    "number": {
     "drop": 33,
-    "n": 35
+    "n": 36
    },
    "roman": {
     "drop": 1,
@@ -171,7 +171,7 @@
  "source": {
   "lastEdit": "2026-11-20 17:22:23.0",
   "papers": 870,
-  "withRecord": 870
+  "withRecord": 868
  },
  "titleMarks": {
   "charge": "drop",

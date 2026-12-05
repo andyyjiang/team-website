@@ -67,7 +67,7 @@ def test_changed_cli_exit_codes(tmp_path):
     x.write_bytes(_xml(NEWER))
     site = tmp_path / "mpstruc.json"
     site.write_text(json.dumps({"meta": {"contentSha256": load(x).content_sha256}}))
-    assert status.main(["changed", "--xml", str(x), "--site", str(site)]) == 1
+    assert status.main(["changed", "--xml", str(x), "--site", str(site)]) == status.UNCHANGED
     site.write_text(json.dumps({"meta": {"contentSha256": "f" * 64}}))
     assert status.main(["changed", "--xml", str(x), "--site", str(site)]) == 0
 
@@ -230,7 +230,15 @@ def test_record_appends_once_and_is_deterministic(tmp_path):
     # the same structure arriving again in a later snapshot is not recorded twice
     later = json.loads(json.dumps(NEW))
     later["meta"] = {"lastEdit": "2026-12-05", "sha256": "dddd" * 16}
-    assert learnlog.record(OLD, later, iter(DRAFTS), None, pairs, snaps)["added"] == 2  # the two changes
+    # ... nor are its edits: OLD is older than the logged NEW (a weekly run rolled data/mpstruc.json
+    # back to a saved fixture), so the same edits logged against NEW are not recorded a second time
+    assert learnlog.record(OLD, later, iter(DRAFTS), None, pairs, snaps)["added"] == 0
+    # a further edit after the rollback still is
+    edited = json.loads(json.dumps(later))
+    edited["meta"] = {"lastEdit": "2026-12-06", "sha256": "eeee" * 16}
+    edited["groups"][0]["subgroups"][0]["parents"][0]["d"][0]["name"] = "Porter, renamed again"
+    res = learnlog.record(OLD, edited, iter(DRAFTS), None, pairs, snaps)
+    assert res["added"] == 1 and res["change"] == 1
     for ln in first.splitlines():
         assert ln == learnlog.dumps(json.loads(ln))
     # an older snapshot or the same one is skipped
@@ -283,9 +291,25 @@ def test_backfill_from_git_history(tmp_path):
 def test_daily_commit_never_touches_curation(tmp_path):
     assert autoreject.CURATION not in autoreject.DAILY_FILES
     assert set(autoreject.DAILY_FILES) - {"data/mpstruc_links.json"} <= set(autoreject.DATA_FILES)
+    # the learned rule tables go in a second commit, never with the day's mpstruc data
+    assert set(autoreject.DAILY_RULE_FILES) <= set(autoreject.DATA_FILES)
+    assert not set(autoreject.DAILY_RULE_FILES) & set(autoreject.DAILY_FILES)
     (tmp_path / "learning").mkdir()
     (tmp_path / "learning" / "snapshots.jsonl").write_text(
         json.dumps({"snapshot": "2026-12-02", "pair": 2, "miss": 1, "change": 3}) + "\n")
     msg = autoreject.daily_message("2026-12-03", tmp_path)
     assert msg == ("Daily mpstruc check (2026-12-03): mpstruc changed (lastEdit 2026-12-02); 3 newly listed "
                    "(2 suggested, 1 never suggested), 3 edited, 0 removed")
+
+
+def test_web_never_rolls_the_saved_page_back(tmp_path):
+    from mpstruc import web
+    x = tmp_path / "old.xml"
+    x.write_bytes(_xml(NEWER, edit="2026-12-01 10:00:00.0"))
+    db = load(x)
+    out = tmp_path / "mpstruc.json"
+    assert web.older_than_saved(db, out) is None  # no saved file
+    out.write_text(json.dumps({"meta": {"lastEdit": "2026-12-02 09:00:00.0"}}))
+    assert "older" in web.older_than_saved(db, out)
+    out.write_text(json.dumps({"meta": {"lastEdit": "2026-11-30 09:00:00.0"}}))
+    assert web.older_than_saved(db, out) is None

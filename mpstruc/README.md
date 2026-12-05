@@ -25,7 +25,7 @@ python3 -m mpstruc.web            # writes ../data/mpstruc.json for the website 
 python3 -m mpstruc.placement      # how curators place structures -> reports/placement_analysis.md
 python3 -m mpstruc.automation backtest   # fit + test the automation -> model.json, reports/backtest.md
 python3 -m mpstruc.automation run        # this week's suggestions -> ../data/candidates.json
-python3 -m mpstruc.status changed         # did official mpstruc change since ../data/mpstruc.json? (exit 0 yes, 1 no)
+python3 -m mpstruc.status changed         # did official mpstruc change since ../data/mpstruc.json? (exit 0 yes, 10 no, else error)
 python3 -m mpstruc.status refresh         # which suggestions / approved / pushed structures mpstruc lists now
 python3 -m mpstruc.learnlog record        # drafts vs official for HEAD:data/mpstruc.json -> data/mpstruc.json
 python3 -m mpstruc.learnlog backfill      # the same for every snapshot in git history (idempotent)
@@ -38,7 +38,8 @@ python3 -m mpstruc.template_rules build    # conventions learned from approved +
 python3 -m mpstruc.placement_rules build   # partial-protein placement defaults from official entries -> placement_rules.json
 python3 -m mpstruc.placement_rules refresh # the same, applied only if the listing_eval guard's placement is not worse (weekly job)
 python3 -m mpstruc.naming build            # naming conventions counted on official entries -> naming_rules.json
-python3 -m mpstruc.naming refresh --guard  # the same; a rule switches on/off only if the guard's names are not worse (daily + weekly)
+python3 -m mpstruc.naming refresh [--guard]  # the same; a rule (or the case share) switches only if the guard's names are not worse
+                                             # (weekly, --guard); daily without the guard: switches stay pending
 python3 -m mpstruc.naming score            # re-draft the learning pairs (train split) and compare names with mpstruc
 python3 -m mpstruc.field_rules build       # bibliography (PubMed vs PDB) and host-kind conventions -> field_rules.json
 python3 -m mpstruc.field_rules refresh     # the same; a decision changes only if the guard is not worse (daily; weekly with --listing-guard)
@@ -127,7 +128,8 @@ is checked every day (`../.github/workflows/mpstruc-daily.yml`, 11:23 UTC, also 
    older saved snapshot.
 2. `python -m mpstruc.status changed`: compares the export's content digest (SHA-256 with the
    download time blanked, `model.content_digest`) with `meta.contentSha256` in `../data/mpstruc.json`.
-   Unchanged, or older than the saved snapshot: nothing else runs and nothing is committed.
+   Unchanged, or older than the saved snapshot (exit 10): nothing else runs and nothing is committed.
+   Any other exit code (a crash) fails the run, so a broken check is never read as "unchanged".
 3. Changed: `python -m mpstruc.web` (the database page, about a minute), `python -m mpstruc.anchors`,
    then `python -m mpstruc.status refresh`. That uses the weekly run's own "where is it in mpstruc"
    logic (`automation.in_mpstruc`, on a KB built from the export alone): it adds every suggestion
@@ -135,9 +137,18 @@ is checked every day (`../.github/workflows/mpstruc-daily.yml`, 11:23 UTC, also 
    (counts of suggestions / in Editing / approved / pushed / submitted structures in mpstruc and
    not, and for each one in mpstruc where it is and since which snapshot). The site's
    *In mpstruc* / *Not in mpstruc yet* views follow the rebuilt `../data/mpstruc.json` by themselves.
-4. `python -m mpstruc.learnlog record` and `summary`, then `python -m mpstruc.autoreject push --daily`,
-   which commits only those data files (never `../data/curation.json`) with the weekly job's
-   rebase-and-retry helper.
+4. `python -m mpstruc.learnlog record` and `summary`, `python -m mpstruc.learnset build`, then
+   `python -m mpstruc.autoreject push --daily`, which commits only those data files (never
+   `../data/curation.json`) with the weekly job's rebase-and-retry helper.
+5. Only after that commit: `python -m mpstruc.naming refresh` (no guard: a rule that would switch is
+   marked pending for the weekly run) and `python -m mpstruc.field_rules refresh`, committed apart with
+   `push --daily --rules-only`. A slow or failed refresh cannot hold back the day's mpstruc data.
+
+`python -m mpstruc.web` never overwrites `../data/mpstruc.json` with an export whose lastEdit is older
+than the saved one (a weekly run whose download failed falls back to the saved fixture); the weekly
+job also skips the rebuild, anchors and learning dataset steps without a fresh download. Both
+workflows check out the branch tip when they start, so a run queued behind the other one sees its
+data commit.
 
 The PDB search and drafting (about 20 minutes) stay weekly. The weekly job also runs steps 3 and 4
 after its own rebuild (only with a fresh download). Both workflows share the `mpstruc-data`

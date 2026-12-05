@@ -328,6 +328,18 @@ def patch_links(mp_path: Path = OUT, cand_path: Path | None = CANDIDATES, fetch=
     return out
 
 
+def older_than_saved(db, out: Path) -> str | None:
+    """Why the export must not replace `out` (its lastEdit is older than the saved one's), or None."""
+    try:
+        saved = (json.loads(out.read_text(encoding="utf-8")).get("meta") or {}).get("lastEdit") or ""
+    except (OSError, ValueError):
+        return None
+    new = db.meta.get("lastDatabaseEditDate") or ""
+    if saved and new and new < saved:
+        return f"the export (lastEdit {new}) is older than the saved data (lastEdit {saved})"
+    return None
+
+
 def main(argv: list[str] | None = None) -> None:
     import sys
     argv = sys.argv[1:] if argv is None else argv
@@ -344,9 +356,18 @@ def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--offline", action="store_true")
     ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--allow-older", action="store_true",
+                    help="write even when the export is older than the existing file (default: keep the file)")
     args = ap.parse_args(argv)
-    data = build(load(source_xml()), online=not args.offline)
+    db = load(source_xml())
     out = Path(args.out)
+    old = older_than_saved(db, out)
+    if old and not args.allow_older:
+        # A weekly run whose download failed falls back to the newest saved fixture; that must
+        # never roll the committed database page back (status.refresh checks the same).
+        print(f"kept {out}: {old}")
+        return
+    data = build(db, online=not args.offline)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
     print(f"wrote {out} ({out.stat().st_size / 1e6:.1f} MB)")

@@ -76,38 +76,50 @@ orphan" now has mpstruc's lower case (still not exact); one regression in case o
 "tetrameric photosystem I" (mpstruc: "Photosystem I (PSI)-CpcL-Phycobilisome(PBS) supercomplex",
 wrong before and after).
 
-**Honest reading:** the gains are real but small. Names are still rarely exact (3 of 27 on the blind
-test): the large remaining errors are new-parent names (UniProt or gene names instead of the paper's
-short name) and ligands named from codes, which these rules do not touch. The rules mostly fix
-conventions that were systematically off (case, nanodisc number, roles, refinement), so each new
-draft in those situations is now closer to what curators write.
+**Honest reading:** on held-out there is **no detectable change**: +1 exact name of 27 on the blind test
+(9LEV) and +1 word on one of 24 held-out pairs (8HNN gains "antagonist"); 9IMA changed only in case. One
+structure in each held-out set is within noise. The train and guard gains are larger (guard exact 15 -> 18
+of 150), but those cases were also where the rules were found. No leakage was found (held-out structures
+and their related lines are excluded from the counts, no rule names a PDB ID, and no held-out structure
+has co-arriving family members visible during re-drafting).
+
+**Low-evidence rules switched off (Dec 2026).** `consensus` switched on at 6 of 8 and `refinement` at 9 of
+10 under the first threshold (8 cases). A rule now needs at least 15 cases and a 95% Wilson lower bound of
+at least 50% on its rate, so both are off (lower bounds 0.41 and 0.60, n 8 and 10) until more official
+cases accumulate; the weekly guard-checked refresh switches them on by itself then. Effect: guard names
+unchanged (18 / 19 / 0.694), held-out unchanged (blind test 3/27, F1 0.595; held-out pairs 5/24, F1
+0.707), train pairs unchanged (2 / 3 / 0.631); blind train rounds keep 6 of 87 exact, token F1 r1 0.715 ->
+0.704 and r3 0.609 -> 0.596 (the in-sample refinement cases such as 9PQD, 9PPQ that the rule was read from).
+The other rules have 15 to 117 cases and lower bounds of 0.55 to 0.80.
 
 ## Refreshing the table automatically
 
-`python -m mpstruc.naming refresh --guard` runs in the daily job (when mpstruc changed, after the
-learning dataset is rebuilt) and in the weekly job (before the automation drafts). It re-counts every
-rule on `data/mpstruc.json` with the current rolling split, deterministically. If no rule changes
-on/off, the new counts (and the learned share for the family case) are written. If one would, the
-guard is run with the old and the new table; the new one is kept only if the guard's name exact
-match and token F1 are not worse, otherwise the old on/off choice stays and the table records the
-change as `pending`. If the guard cannot run (no network, timeout), nothing switches. The steps cannot
-fail a job; `mpstruc/naming_rules.json` is in both jobs' commit lists.
+`python -m mpstruc.naming refresh --guard` runs in the weekly job (before the automation drafts), and
+`python -m mpstruc.naming refresh` without the guard in the daily job (when mpstruc changed, after the
+day's data is committed). Both re-count every rule on `data/mpstruc.json` with the current rolling
+split, deterministically. If nothing that changes drafts would change (each rule's on/off, and the
+learned share for the family case), the new counts are written. If something would, the weekly job
+runs the guard with the old and the new table and keeps the new one only if the guard's name exact
+match and token F1 are not worse; otherwise, and always in the daily job (two listing_eval runs do
+not fit its time limit), the old choice stays and the table records the change as `pending`. If the
+guard cannot run (no network, timeout), nothing switches. The steps cannot fail a job.
 
 Current table (`naming_rules.json`, official copy of 2026-11-20, 413 guard, 672 blind-test and 63
 held-out structures left out):
 
-| Rule | n | held | on |
-|---|---|---|---|
-| lowercase_family (share 0.6) | 117 | 100 right (capitalise always: 26) | yes |
-| refinement | 10 | 9 | yes |
-| consensus | 8 | 6 | yes |
-| nanodisc_number | 51 | 42 | yes |
-| calmodulin | 15 | 15 | yes |
-| antibody | 80 | 53 | yes |
-| ligand_role | 67 | 46 | yes |
+| Rule | n | held | 95% lower bound | on |
+|---|---|---|---|---|
+| lowercase_family (share 0.6) | 117 | 100 right (capitalise always: 26) | 0.78 | yes |
+| refinement | 10 | 9 | 0.60 | **no** (n < 15) |
+| consensus | 8 | 6 | 0.41 | **no** |
+| nanodisc_number | 51 | 42 | 0.70 | yes |
+| calmodulin | 15 | 15 | 0.80 | yes |
+| antibody | 80 | 53 | 0.55 | yes |
+| ligand_role | 67 | 46 | 0.57 | yes |
 
-A rule is on when it held in at least 60% of at least 8 entries (the family case: when the learned
-share beats capitalising every name).
+A rule is on when it held in at least 60% of at least 15 entries with a 95% Wilson lower bound of at least
+50% (the family case: when the learned share beats capitalising every name). The learned share of the
+family case is guard-checked like an on/off switch.
 
 ## Reproduce
 

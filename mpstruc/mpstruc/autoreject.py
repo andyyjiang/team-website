@@ -85,8 +85,10 @@ DATA_FILES = ["data/candidates.json", "data/mpstruc.json", "data/import_log.json
 DAILY_FILES = ["data/mpstruc.json", "data/candidates.json", "data/mpstruc_links.json",
                "data/mpstruc_status.json", "data/learning/pairs.jsonl", "data/learning/snapshots.jsonl",
                "mpstruc/reports/learning.md", "data/learning/curator_edits.jsonl", "data/learning/feedback.jsonl",
-               "data/learning/blind.jsonl", "data/learning/split.json", "mpstruc/reports/learning_dataset.md",
-               "mpstruc/naming_rules.json", "mpstruc/field_rules.json"]
+               "data/learning/blind.jsonl", "data/learning/split.json", "mpstruc/reports/learning_dataset.md"]
+# The daily check's learned-rule counts, committed separately after the data above so that a slow or
+# failed refresh can never hold back the day's mpstruc update (push --daily --rules-only).
+DAILY_RULE_FILES = ["mpstruc/naming_rules.json", "mpstruc/field_rules.json"]
 
 
 def now_iso() -> str:
@@ -448,6 +450,8 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--attempts", type=int, default=3)
     p.add_argument("--daily", action="store_true",
                    help="the daily check's files only (never data/curation.json) and its commit message")
+    p.add_argument("--rules-only", action="store_true",
+                   help="with --daily: only the learned naming / bibliography rule tables")
     args = ap.parse_args(argv)
     data = _data_dir()
     if args.cmd == "apply":
@@ -456,6 +460,11 @@ def main(argv: list[str] | None = None) -> None:
               f"{len(counts['unrejected'])} back after publication")
         return
     day = dt.datetime.now(dt.timezone.utc).date().isoformat()
+    if args.daily and args.rules_only:
+        print(publish(data.parent, args.branch, DAILY_RULE_FILES,
+                      lambda: f"Daily mpstruc check ({day}): learned naming and bibliography counts refreshed",
+                      lambda: None, attempts=args.attempts))
+        return
     if args.daily:
         print(publish(data.parent, args.branch, DAILY_FILES, lambda: daily_message(day, data),
                       lambda: None, attempts=args.attempts))

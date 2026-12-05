@@ -367,12 +367,14 @@ def classify(kb: KB, pdb: str, s: dict, batch_leads: dict[str, str], conf: dict[
                         conf.get("daughter", 0.9), "same-protein", ev)
 
     if prior:
-        k = Counter((x.parent_key, x.sg) for x in prior).most_common(1)[0][0]
+        k = placement_rules.top_parent(prior)
         shared = sorted(core & {u for x in prior for u in x.s["core"]})
         ev.append(f"Shares {', '.join(shared)} with {len(prior)} known entries (complex or fusion differs)")
-        # A subcomplex (or, less often, the protein plus a partner) is a daughter in official
-        # mpstruc; the decisions and their counts are in placement_rules.json.
-        rel = placement_rules.relation(core, [x.s["core"] for x in prior if x.s])
+        # A subcomplex is a daughter in official mpstruc; the decisions and their counts are in
+        # placement_rules.json. The relation is measured against the entries under the parent named
+        # here, and only when the shared proteins are that parent's own (not a G protein, antibody
+        # or a peptide ligand that only a daughter carries).
+        rel, _k = placement_rules.partial_case(core, prior, lambda key: getattr(kb.by_key.get(key), "s", None))
         d = placement_rules.decision(rel)
         if d:
             what = "a subset of a listed entry's (a subcomplex)" if rel == "subset" else \

@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from collections import Counter
 from contextlib import contextmanager
@@ -46,7 +47,7 @@ LEARNING_DIR = ROOT.parent / "data" / "learning"
 SINCE = "2020"
 MIN_N = 20         # cases a relation needs before its majority becomes a default
 MIN_SHARE = 0.6    # daughter share needed for 'daughter' (otherwise 'review')
-RELATIONS = ("subset", "superset", "overlap")
+RELATIONS = ("subset", "superset", "overlap", "unanchored")
 RULE_NAMES = {"subset": "subcomplex", "superset": "supercomplex"}
 
 
@@ -65,6 +66,49 @@ def relation(core: set, prior_cores: list[set]) -> str | None:
     if any(core > c for c in cores):
         return "superset"
     return "overlap"
+
+
+# Partner chains that tie unrelated entries together through a shared accession: the G protein,
+# arrestin and antibodies (the classes listing.partners treats as non-core). A shared protein of
+# one of these never anchors a default placement.
+PARTNER_DESC = re.compile(
+    r"guanine nucleotide-binding protein|\bG(?:[soqitz]|olf|1[1-6])?[-\s]?proteins?\b(?![-\s]coupled)|\bG[-\s]?alpha|"
+    r"mini[-\s]?G[soqi]\b|\bGNA[ISOQT]|\bGN[BG]\d|gustducin|transducin|arrestin|"
+    r"\b(?:m?fabs?\d*[hl]?|nanobod(?:y|ies)\d*|nb\d*|scfv\d*|antibody|heavy chain|light chain|sybody\d*|darpin|"
+    r"megabod(?:y|ies)\d*|igg\d*|vhh|monobody|legobody)\b", re.I)
+
+
+def top_parent(prior) -> tuple[str, str]:
+    """(parent_key, subgroup) that most of the earlier entries sharing a protein hang under
+    (the parent automation.classify names for a partial-protein case)."""
+    return Counter((x.parent_key, x.sg) for x in prior).most_common(1)[0][0]
+
+
+def anchored(core: set, parent_s: dict | None) -> set:
+    """The structure's proteins that the parent entry itself holds, partner chains (G protein,
+    arrestin, antibody) left out. Empty means the overlap runs only through a ligand peptide,
+    partner or daughter-only chain (Abeta fibrils vs an FPR2-Abeta entry, a receptor-Gi
+    complex vs another receptor's Gi complex): no default placement."""
+    if not parent_s or not parent_s.get("core"):
+        return set()
+    names = parent_s.get("uniprot_names") or {}
+    return {u for u in set(core) & set(parent_s["core"])
+            if not PARTNER_DESC.search(str(names.get(u) or "").split("|")[0])}
+
+
+def partial_case(core: set, prior, parent_s_of) -> tuple[str | None, tuple[str, str] | None]:
+    """(relation, (parent_key, subgroup)) of a partial-protein case, as classify decides it.
+    The relation is measured only against the earlier entries under the chosen parent, so the
+    relation and the parent come from the same entries; a subset / superset whose shared
+    proteins are not the parent's own ('unanchored') never becomes a default."""
+    prior = [x for x in prior if x.s]
+    if not prior:
+        return None, None
+    k = top_parent(prior)
+    rel = relation(core, [x.s["core"] for x in prior if (x.parent_key, x.sg) == k])
+    if rel in RULE_NAMES and not anchored(core, parent_s_of(k[0])):
+        rel = "unanchored"
+    return rel, k
 
 
 _cache: dict | None = None
@@ -113,14 +157,17 @@ def decide(counts: dict) -> dict:
     for rel in RELATIONS:
         c = counts.get(rel) or {}
         n, dau, full = c.get("n", 0), c.get("daughter", 0), c.get("daughter_under_top_parent", 0)
-        if n >= MIN_N and dau / n >= MIN_SHARE:
+        # Gate on what the rule outputs (a daughter of the plurality parent), not on 'daughter
+        # anywhere': a superset was a daughter 65% of the time but under that parent only 53%.
+        if rel in RULE_NAMES and n >= MIN_N and full / n >= MIN_SHARE:
             out[rel] = {"placement": "daughter", "confidence": round(full / n, 2), "rule": RULE_NAMES[rel],
                         "why": f"official 2020+ entries in this case: daughter {dau} of {n}, under the parent most "
                                f"earlier entries hang under {full} of {n}"}
         else:
             out[rel] = {"placement": "review",
-                        "why": f"official 2020+ entries in this case: daughter {dau}, parent {c.get('parent', 0)}: "
-                               "no clear majority" if n >= MIN_N else f"only {n} official cases"}
+                        "why": (f"official 2020+ entries in this case: daughter {dau} of {n}, under the plurality "
+                                f"parent {full} of {n}, parent {c.get('parent', 0)}: no clear majority")
+                        if n >= MIN_N else f"only {n} official cases"}
     return out
 
 
@@ -165,6 +212,7 @@ def count(entries, exclude: set[str] = frozenset(), since: str = SINCE) -> dict:
     KB). Each parent or daughter released from `since` on is compared with the entries
     released before it that share a core protein and not a paper."""
     by_up: dict[str, list] = {}
+    by_key = {k.key: k for k in entries}
     for k in entries:
         if k.s:
             for u in k.s["core"]:
@@ -176,11 +224,10 @@ def count(entries, exclude: set[str] = frozenset(), since: str = SINCE) -> dict:
         core, cit = k.s["core"], k.s["citation"]
         prior = [x for u in sorted(core) for x in by_up.get(u, [])
                  if x.released and x.released < k.released and x.pdb != k.pdb and not (x.s["citation"] & cit)]
-        rel = relation(core, [x.s["core"] for x in prior])
+        rel, top = partial_case(core, prior, lambda key: getattr(by_key.get(key), "s", None))
         if not rel:
             continue
-        top = Counter((x.parent_key, x.sg) for x in prior)
-        (pk, _), _n = sorted(top.items(), key=lambda kv: (-kv[1], kv[0]))[0]
+        pk = top[0]
         c = counts[rel]
         c["n"] += 1
         c[k.kind] += 1

@@ -356,6 +356,16 @@ def record(prev: dict, new: dict, drafts: Iterable[tuple[str, dict]], curation: 
         return {"skipped": "same snapshot"}
     rows = read_jsonl(pairs)
     recs, counts = records(prev, new, drafts, curation, last_types(rows))
+    logged = [r.get("snapshot") or "" for r in read_jsonl(snaps)]
+    if logged and max(logged) > (pm.get("lastEdit") or ""):
+        # The previous copy is older than a snapshot already logged (a weekly run fell back to a
+        # saved fixture and rolled data/mpstruc.json back): its edits were logged against the newer
+        # copy already, so the same edit (pdb, fields, after) is not recorded again.
+        seen = {(r["pdb"], tuple(r.get("fields") or ()), dumps(r.get("after") or {}))
+                for r in rows if r.get("type") == "change"}
+        recs = [r for r in recs if r["type"] != "change" or
+                (r["pdb"], tuple(r.get("fields") or ()), dumps(r.get("after") or {})) not in seen]
+        counts = {**dict(Counter(r["type"] for r in recs)), "versionsRead": counts.get("versionsRead", 0)}
     added = append(pairs, rows, recs)
     log_snapshot(snaps, prev, new, counts)
     return {**counts, "added": len(added)}

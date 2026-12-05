@@ -40,7 +40,8 @@ Rules (naming lessons 3.9-3.14 in CURATION_LESSONS.md):
   ('in complex with nanobody Nb25').
 
 A rule is on when it held in at least MIN_RATE of at least MIN_N official
-entries. `refresh` (run by the daily and weekly jobs) re-counts on the growing
+entries and the 95% Wilson lower bound of that rate is at least MIN_LOWER (a
+convention followed in most entries, not a handful). `refresh` (run by the daily and weekly jobs) re-counts on the growing
 official copy and the rolling split; when that would switch a rule on or off it
 first runs the guard (listing_eval) with the old and the new table and keeps the
 new one only when the guard's names are not worse; otherwise (or when the guard
@@ -65,8 +66,9 @@ SITE_JSON = ROOT.parent / "data" / "mpstruc.json"
 LEARN = ROOT.parent / "data" / "learning"
 REPORT = ROOT / "reports" / "learning_naming.md"
 SINCE_YEAR = 2020
-MIN_N = 8
+MIN_N = 15        # was 8: consensus (6 of 8) and refinement (9 of 10) switched on with too few cases
 MIN_RATE = 0.6
+MIN_LOWER = 0.5   # ... and the convention held in most entries with 95% confidence (Wilson lower bound)
 SHARES = (0.5, 0.6, 0.7, 0.8, 0.9, 1.0)
 RULES = ("lowercase_family", "refinement", "consensus", "nanodisc_number", "calmodulin", "antibody", "ligand_role")
 
@@ -241,13 +243,24 @@ def count(doc: dict, skip: set[str]) -> dict[str, dict]:
     return c
 
 
+def wilson_lower(k: int, n: int, z: float = 1.96) -> float:
+    """95% Wilson lower bound of a rate k/n (0 for no cases)."""
+    if not n:
+        return 0.0
+    p = k / n
+    return (p + z * z / (2 * n) - z * ((p * (1 - p) + z * z / (4 * n)) / n) ** 0.5) / (1 + z * z / n)
+
+
 def decide(counts: dict[str, dict]) -> dict[str, dict]:
     out = {}
     for r in RULES:
         n, k = counts[r]["n"], counts[r]["yes"]
         rate = round(k / n, 3) if n else None
-        out[r] = {"n": n, "yes": k, "rate": rate, "on": bool(n >= MIN_N and k / n >= MIN_RATE),
-                  "examples": counts[r]["examples"]}
+        lo = round(wilson_lower(k, n), 3)
+        on = bool(n >= MIN_N and k / n >= MIN_RATE and lo >= MIN_LOWER)
+        out[r] = {"n": n, "yes": k, "rate": rate, "lower95": lo, "on": on, "examples": counts[r]["examples"]}
+        if not on and n and k / n >= MIN_RATE:
+            out[r]["note"] = "low evidence: off until more official cases accumulate"
         if r == "lowercase_family":
             # on only when the learned share beats capitalising every family name
             out[r].update({"share": counts[r].get("share"), "capitaliseAlways": counts[r].get("capitaliseAlways"),
@@ -266,7 +279,7 @@ def build(doc: dict | None = None, learn: Path = LEARN) -> dict:
         "about": "Learned by `python -m mpstruc.naming build` (see mpstruc/naming.py). Counts only: official mpstruc "
                  f"entries of papers from {SINCE_YEAR} on whose PDB title shows the rule's trigger, without the guard "
                  "sample (+ related), the blind test split and the learning dataset's held-out weeks. A rule is on "
-                 f"when it held in >= {MIN_RATE:.0%} of >= {MIN_N} entries.",
+                 f"when it held in >= {MIN_RATE:.0%} of >= {MIN_N} entries, with a 95% lower bound >= {MIN_LOWER:.0%}.",
         "source": {"lastEdit": meta.get("lastEdit"), "sha256": (meta.get("sha256") or "")[:12]},
         "excluded": {k: len(v) for k, v in ex.items()},
         "rules": rules,
@@ -279,8 +292,11 @@ def write(table: dict, path: Path | None = None) -> None:
     _load.cache_clear()
 
 
-def flags(table: dict) -> dict[str, bool]:
-    return {r: bool(v.get("on")) for r, v in (table.get("rules") or {}).items()}
+def flags(table: dict) -> dict:
+    """What changes drafts: each rule's on/off, and for lowercase_family also its learned share
+    (a new share changes which daughters are drafted in lower case, so it is guard-checked too)."""
+    return {r: (bool(v.get("on")), v.get("share")) if r == "lowercase_family" else bool(v.get("on"))
+            for r, v in (table.get("rules") or {}).items()}
 
 
 # ---------------------------------------------------------------- guard-gated refresh
@@ -331,8 +347,12 @@ def refresh(guard: bool = False, log=print) -> dict:
         return {"applied": True, "changed": changed, "guard": verdict}
     # Keep the old on/off choices, record the new counts and what is pending.
     for r in changed:
-        new["rules"][r]["on"] = of[r]
-        new["rules"][r]["pending"] = nf[r]
+        if r == "lowercase_family":
+            (on, share), pend = of[r], nf[r]
+            new["rules"][r].update({"on": on, "share": share, "pending": {"on": pend[0], "share": pend[1]}})
+        else:
+            new["rules"][r]["on"] = of[r]
+            new["rules"][r]["pending"] = nf[r]
     new["guard"] = verdict or {"ok": None, "note": "guard not run" if not guard else "guard could not run"}
     write(new)
     log(f"naming: would switch {', '.join(changed)}, kept as before ({'guard worse' if verdict else 'no guard verdict'})")

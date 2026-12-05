@@ -31,13 +31,17 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    # The mpstruc update needs up to ~60 minutes; the Vercel steps have their own limits
-    # (browser 10 + page 25 + merge 10 + weekly comparison 20 minutes, and 120 for the
-    # whole database), so the job limit leaves room for the commit step after them.
-    timeout-minutes: ${{ inputs.whole && 270 || 150 }}
+    # The mpstruc update needs up to ~60 minutes, the guard-checked rule refreshes up to
+    # 20 + 45 + 45; the Vercel steps have their own limits (browser 10 + page 25 + merge 10 +
+    # weekly comparison 20 minutes, and 120 for the whole database), so the job limit leaves
+    # room for the commit step after them.
+    timeout-minutes: ${{ inputs.whole && 360 || 240 }}
     steps:
       - uses: actions/checkout@v4
         with:
+          # The branch tip when the run starts, not the commit it was queued on: a run that
+          # waited behind the daily check (shared concurrency group) must see its data commit.
+          ref: ${{ github.ref_name }}
           # The learning log reads earlier data/candidates.json versions (the drafts curators saw).
           fetch-depth: 0
 
@@ -76,7 +80,10 @@ jobs:
       - name: Refresh the learned naming rules (guard-checked; keeps the saved table if this fails)
         working-directory: mpstruc
         continue-on-error: true
-        timeout-minutes: 30
+        timeout-minutes: 45
+        env:
+          # two listing_eval runs (old and new table) must both fit in the step's limit
+          NAMING_GUARD_TIMEOUT: "1200"
         run: python -m mpstruc.naming refresh --guard
 
       # Bibliography and expression-host conventions re-counted on the saved official copy
@@ -86,14 +93,19 @@ jobs:
       - name: Refresh the learned bibliography and host rules (guard-checked; keeps the saved table if this fails)
         working-directory: mpstruc
         continue-on-error: true
-        timeout-minutes: 40
+        timeout-minutes: 45
+        env:
+          FIELD_GUARD_TIMEOUT: "1200"
         run: python -m mpstruc.field_rules refresh --listing-guard
 
       - name: Find and place new structures
         working-directory: mpstruc
         run: python -m mpstruc.automation run
 
+      # Only with this week's download: rebuilding from the older saved snapshot would roll the
+      # committed data/mpstruc.json back (mpstruc.web also refuses an export older than it).
       - name: Rebuild the database page data
+        if: ${{ env.MPSTRUC_XML != '' }}
         working-directory: mpstruc
         run: python -m mpstruc.web
 
@@ -107,6 +119,7 @@ jobs:
         run: python -m mpstruc.web links
 
       - name: Refresh the links to official mpstruc listings (keeps the saved file if this fails)
+        if: ${{ env.MPSTRUC_XML != '' }}
         working-directory: mpstruc
         continue-on-error: true
         timeout-minutes: 10
@@ -130,6 +143,7 @@ jobs:
           python -m mpstruc.learnlog summary
 
       - name: Rebuild the learning dataset (curator edits, feedback, split, report)
+        if: ${{ env.MPSTRUC_XML != '' }}
         working-directory: mpstruc
         continue-on-error: true
         timeout-minutes: 5

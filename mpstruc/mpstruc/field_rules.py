@@ -576,9 +576,33 @@ def gather(doc: dict, skip: dict, fetch: bool = True) -> list[dict]:
     from . import rcsb
     ps = papers(doc, skip)
     det = rcsb.entry_details(sorted({x["pdbs"][0] for x in ps})) if ps else {}
-    recs = records([x["bib"].get("pubMedId") for x in ps if x["bib"].get("pubMedId")], fetch=fetch)
-    return [{"bib": x["bib"], "pdb": pdb_fields(det.get(x["pdbs"][0])),
-             "rec": recs.get(str(x["bib"].get("pubMedId") or "").strip())} for x in ps]
+    return items_for([(x["pdbs"][0], x["bib"]) for x in ps], det, fetch)
+
+
+def production_pmid(det: dict | None, found: dict) -> str | None:
+    """The PubMed ID `apply` can use for a draft: the PDB citation's own, else the one PubMed
+    gives for the PDB citation's DOI. Never the official mpstruc PubMed ID (that is the answer)."""
+    cit = (det or {}).get("rcsb_primary_citation") or {}
+    pm = cit.get("pdbx_database_id_PubMed")
+    try:
+        if pm and int(pm) > 0:
+            return str(int(pm))
+    except (TypeError, ValueError):
+        pass
+    doi = str(cit.get("pdbx_database_id_DOI") or "").strip().lower()
+    return found.get(doi) if doi else None
+
+
+def items_for(rows: list[tuple[str, dict]], det: dict, fetch: bool = True) -> list[dict]:
+    """Scoring / learning items (official bibliography, PDB citation, PubMed record), the record
+    looked up the way production does (production_pmid)."""
+    no_pm = [str(((det.get(p) or {}).get("rcsb_primary_citation") or {}).get("pdbx_database_id_DOI") or "")
+             for p, _ in rows if not production_pmid(det.get(p), {})]
+    no_pm = [d for d in no_pm if d]
+    found = pmids_for_dois(no_pm, fetch=fetch) if no_pm else {}
+    pm = {p: production_pmid(det.get(p), found) for p, _ in rows}
+    recs = records([x for x in pm.values() if x], fetch=fetch)
+    return [{"bib": b, "pdb": pdb_fields(det.get(p)), "rec": recs.get(str(pm[p] or ""))} for p, b in rows]
 
 
 def build(doc: dict | None = None, learn: Path = LEARN, fetch: bool = True, items: list[dict] | None = None,
@@ -643,9 +667,7 @@ def guard_items(doc: dict | None = None, fetch: bool = True) -> list[dict]:
             seen.add(key)
             rows.append((pdb, b))
     det = rcsb.entry_details(sorted(p for p, _ in rows)) if rows else {}
-    recs = records([b.get("pubMedId") for _, b in rows if b.get("pubMedId")], fetch=fetch)
-    return [{"bib": b, "pdb": pdb_fields(det.get(p)), "rec": recs.get(str(b.get("pubMedId") or "").strip())}
-            for p, b in rows]
+    return items_for(rows, det, fetch)
 
 
 def not_worse(new: dict, old: dict) -> bool:
@@ -740,9 +762,7 @@ def split_items(split: str, fetch: bool = True) -> list[dict]:
         if pdb in skip["heldout"] and key and pdb not in skip["guard"]:
             out.setdefault(key, (pdb, b))
     det = rcsb.entry_details(sorted(p for p, _ in out.values())) if out else {}
-    recs = records([b.get("pubMedId") for _, b in out.values() if b.get("pubMedId")], fetch=fetch)
-    return [{"bib": b, "pdb": pdb_fields(det.get(p)), "rec": recs.get(str(b.get("pubMedId") or "").strip())}
-            for p, b in out.values()]
+    return items_for(list(out.values()), det, fetch)
 
 
 def main(argv: list[str] | None = None) -> None:

@@ -6227,7 +6227,7 @@ links.addEventListener("click", (event) => {
          (it stays approved). The next step is to <a href="#/notinmpstruc">upload them to mpstruc</a>. Each day the site checks the newest official
          mpstruc file; a structure it lists moves to <i>Now in mpstruc</i> at the bottom, and the database shows the official entry.`
       : filter === "inmpstruc"
-        ? `Approved structures the official mpstruc file now lists (snapshot of ${esc(snapDate())}), found automatically by the daily check: nothing more
+        ? `Approved structures the official mpstruc file now lists (last change in mpstruc: ${esc(snapDate())}), found automatically by the daily check: nothing more
            to do for them, pushed or not. If mpstruc placed one differently from what the team pushed, it says so.`
       : filter === "edited"
         ? `Approved structures whose listing a curator changed from the weekly suggestion, pushed or not. Open <i>Changed</i> on a structure to see
@@ -7187,7 +7187,7 @@ links.addEventListener("click", (event) => {
       <p class="mp-summary">Structures in this site's database that the official mpstruc does not list yet. This is the list to upload from:
         download them for the mpstruc entry form (one row per structure, in the form's columns) or as mpstruc XML, enter them in mpstruc, then
         ${signedIn() ? "press <b>Mark as submitted to mpstruc</b>" : "a signed-in curator marks them as submitted"}. Each day the site checks the newest
-        official mpstruc file (now the snapshot of ${esc(snapDate())}); a structure it lists is marked ${mpMark("in")} by itself and leaves this list.</p>
+        official mpstruc file (last change in mpstruc: ${esc(snapDate())}; days without a change leave this date as it is); a structure it lists is marked ${mpMark("in")} by itself and leaves this list.</p>
       <form class="mp-filters mp-rej-filters" id="mp-up-filters" role="search" aria-label="Filter structures to upload">
         <label>Show<select name="show" id="mp-up-show">${opt("", `All not in mpstruc (${counts.all})`)}${opt("waiting", `Not submitted yet (${counts.all - counts.sent})`)}${opt("sent", `Submitted, waiting for mpstruc (${counts.sent})`)}</select></label>
         <label class="mp-rej-q">Search<input type="search" name="q" id="mp-up-q" value="${esc(up.q)}" placeholder="PDB ID, name, subfamily, curator" autocomplete="off"></label>

@@ -131,7 +131,8 @@ def test_counts_and_decisions_on_an_invented_copy(tmp_path):
     t = naming.build(_doc(fams), learn)
     r = t["rules"]["refinement"]
     # 2B08 (held-out week) and 2B09 (blind test) are not counted, nor the 2015 entry
-    assert (r["n"], r["yes"], r["on"]) == (8, 8, True)
+    # 8 of 8 is too few cases to switch a convention on (MIN_N, Wilson lower bound)
+    assert (r["n"], r["yes"], r["on"]) == (8, 8, False) and "low evidence" in r["note"]
     assert t["excluded"]["heldout"] == 1 and t["excluded"]["blindTest"] == 1
     lf = t["rules"]["lowercase_family"]
     assert lf["n"] == 2 and lf["yes"] == 2 and not lf["on"]   # right both times, but too few to switch on
@@ -156,6 +157,32 @@ def test_refresh_keeps_old_choices_without_a_guard(tmp_path, monkeypatch):
     monkeypatch.setattr(naming, "guard_names", lambda p: {"n": 150, "exact": 15, "ci": 17, "f1": 0.69})
     res = naming.refresh(guard=True, log=lambda *_: None)
     assert res["applied"] and json.loads(path.read_text())["rules"]["antibody"]["on"] is False
+    naming._load.cache_clear()
+
+
+def test_decide_needs_enough_cases_with_confidence():
+    base = {r: {"n": 0, "yes": 0, "examples": []} for r in naming.RULES}
+    d = naming.decide({**base, "consensus": {"n": 8, "yes": 6, "examples": []},
+                       "refinement": {"n": 10, "yes": 9, "examples": []},
+                       "calmodulin": {"n": 15, "yes": 15, "examples": []},
+                       "antibody": {"n": 80, "yes": 53, "examples": []}})
+    assert not d["consensus"]["on"] and not d["refinement"]["on"]
+    assert d["calmodulin"]["on"] and d["antibody"]["on"]
+    assert naming.wilson_lower(0, 0) == 0.0 and 0.55 < naming.wilson_lower(53, 80) < 0.56
+
+
+def test_refresh_guards_a_new_lowercase_share(tmp_path, monkeypatch):
+    path = tmp_path / "naming_rules.json"
+    monkeypatch.setattr(naming, "RULES_PATH", path)
+    monkeypatch.delenv("MPSTRUC_NAMING_RULES", raising=False)
+    old = {"rules": {"lowercase_family": {"on": True, "share": 0.6}}}
+    path.write_text(json.dumps(old))
+    new = {"rules": {"lowercase_family": {"on": True, "share": 0.8, "n": 120}}}
+    monkeypatch.setattr(naming, "build", lambda *a, **k: json.loads(json.dumps(new)))
+    res = naming.refresh(guard=False, log=lambda *_: None)
+    assert res["changed"] == ["lowercase_family"] and not res["applied"]
+    saved = json.loads(path.read_text())["rules"]["lowercase_family"]
+    assert saved["share"] == 0.6 and saved["pending"] == {"on": True, "share": 0.8}
     naming._load.cache_clear()
 
 

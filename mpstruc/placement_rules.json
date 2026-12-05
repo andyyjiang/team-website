@@ -3,19 +3,21 @@
  "decision": {
   "overlap": {
    "placement": "review",
-   "why": "official 2020+ entries in this case: daughter 31, parent 33: no clear majority"
+   "why": "official 2020+ entries in this case: daughter 44 of 87, under the plurality parent 27 of 87, parent 43: no clear majority"
   },
   "subset": {
-   "confidence": 0.8,
+   "confidence": 0.82,
    "placement": "daughter",
    "rule": "subcomplex",
-   "why": "official 2020+ entries in this case: daughter 38 of 44, under the parent most earlier entries hang under 35 of 44"
+   "why": "official 2020+ entries in this case: daughter 29 of 34, under the parent most earlier entries hang under 28 of 34"
   },
   "superset": {
-   "confidence": 0.53,
-   "placement": "daughter",
-   "rule": "supercomplex",
-   "why": "official 2020+ entries in this case: daughter 54 of 83, under the parent most earlier entries hang under 44 of 83"
+   "placement": "review",
+   "why": "official 2020+ entries in this case: daughter 49 of 72, under the plurality parent 43 of 72, parent 23: no clear majority"
+  },
+  "unanchored": {
+   "placement": "review",
+   "why": "official 2020+ entries in this case: daughter 16 of 21, under the plurality parent 9 of 21, parent 5: no clear majority"
   }
  },
  "excluded": {
@@ -26,22 +28,28 @@
  "minShare": 0.6,
  "partial": {
   "overlap": {
-   "daughter": 31,
+   "daughter": 44,
    "daughter_under_top_parent": 27,
-   "n": 64,
-   "parent": 33
+   "n": 87,
+   "parent": 43
   },
   "subset": {
-   "daughter": 38,
-   "daughter_under_top_parent": 35,
-   "n": 44,
-   "parent": 6
+   "daughter": 29,
+   "daughter_under_top_parent": 28,
+   "n": 34,
+   "parent": 5
   },
   "superset": {
-   "daughter": 54,
-   "daughter_under_top_parent": 44,
-   "n": 83,
-   "parent": 29
+   "daughter": 49,
+   "daughter_under_top_parent": 43,
+   "n": 72,
+   "parent": 23
+  },
+  "unanchored": {
+   "daughter": 16,
+   "daughter_under_top_parent": 9,
+   "n": 21,
+   "parent": 5
   }
  },
  "since": "2020",

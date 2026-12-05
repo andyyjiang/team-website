@@ -1,5 +1,5 @@
 {
- "about": "Learned by `python -m mpstruc.naming build` (see mpstruc/naming.py). Counts only: official mpstruc entries of papers from 2020 on whose PDB title shows the rule's trigger, without the guard sample (+ related), the blind test split and the learning dataset's held-out weeks. A rule is on when it held in >= 60% of >= 8 entries.",
+ "about": "Learned by `python -m mpstruc.naming build` (see mpstruc/naming.py). Counts only: official mpstruc entries of papers from 2020 on whose PDB title shows the rule's trigger, without the guard sample (+ related), the blind test split and the learning dataset's held-out weeks. A rule is on when it held in >= 60% of >= 15 entries, with a 95% lower bound >= 50%.",
  "excluded": {
   "blindTest": 672,
   "guard": 413,
@@ -14,6 +14,7 @@
     "7RFP",
     "8CRB"
    ],
+   "lower95": 0.554,
    "n": 80,
    "on": true,
    "rate": 0.662,
@@ -27,6 +28,7 @@
     "7TCP",
     "9MY3"
    ],
+   "lower95": 0.796,
    "n": 15,
    "on": true,
    "rate": 1.0,
@@ -40,8 +42,10 @@
     "8UXY",
     "8UY0"
    ],
+   "lower95": 0.409,
    "n": 8,
-   "on": true,
+   "note": "low evidence: off until more official cases accumulate",
+   "on": false,
    "rate": 0.75,
    "yes": 6
   },
@@ -53,6 +57,7 @@
     "6PQO",
     "7JUP"
    ],
+   "lower95": 0.568,
    "n": 67,
    "on": true,
    "rate": 0.687,
@@ -60,6 +65,7 @@
   },
   "lowercase_family": {
    "capitaliseAlways": 26,
+   "lower95": 0.78,
    "n": 117,
    "on": true,
    "rate": 0.855,
@@ -74,6 +80,7 @@
     "7SFK",
     "8XEJ"
    ],
+   "lower95": 0.697,
    "n": 51,
    "on": true,
    "rate": 0.824,
@@ -87,8 +94,10 @@
     "9PPQ",
     "9ARX"
    ],
+   "lower95": 0.596,
    "n": 10,
-   "on": true,
+   "note": "low evidence: off until more official cases accumulate",
+   "on": false,
    "rate": 0.9,
    "yes": 9
   }

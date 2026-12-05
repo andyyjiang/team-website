@@ -235,21 +235,29 @@ of another function, check the catalytic subunits' family before inheriting its 
 
 **2.15 Partial protein match: decide by how the protein sets relate.** When a structure shares some, but
 not all, of its membrane proteins with listed entries (no entry has exactly its proteins, 2.7) and no
-paper links it to one (2.6), compare the sets: *(code: `placement_rules.json`, re-counted weekly,
-guard-checked)*
-- **subset** (a subcomplex of a listed complex): daughter of the parent most of those entries hang under.
-  *Why:* official 2020+ entries in this case 38 of 44 daughters, 35 of 44 under that parent (confidence 0.80).
-  *Example:* MC3R-G<sub>s</sub> 9K3F is a daughter of 8IOC.
-- **superset** (the listed protein plus a new subunit or partner): daughter too, but name "new parent" as the
-  alternative. *Why:* 54 of 83 daughters, 44 of 83 under that parent (confidence 0.53); 29 became new parents.
-  *Example:* μ-opioid receptor-β-arrestin1 9WSV is a daughter of 4DKL.
-- **overlap** (two complexes that share a subunit, neither containing the other): no default, the curators
-  decide. *Why:* 31 daughters vs 33 parents.
-*Backtest (2025 releases, all before the learning dataset's held-out weeks):* "no default" went from 4.2% to
-1.2% of structures, placement type right +12 (658 to 670 of 814), fully right +12 (519 to 531). Per
-structure the defaults are right less often than per entry (subcomplex 7 of 13, supercomplex 5 of 11),
-because a head's paper-mates are related lines (2.1): keep the confidence modest. Curators, given these as
-'review', chose daughter of the suggested parent 3 of 3 times in the train weeks (35YU, 9PTT, 9TGP).
+paper links it to one (2.6), take the parent most of those entries hang under and compare the structure
+with **the entries under that parent only** *(code: `placement_rules.json`, re-counted weekly,
+guard-checked)*:
+- **subset** (a subcomplex of a listed complex), when the shared proteins include the parent's own
+  protein: daughter of that parent. *Why:* official 2020+ entries in this case 29 of 34 daughters, 28 of
+  34 under that parent (confidence 0.82). *Example:* MC3R-G<sub>s</sub> 9K3F is a daughter of 8IOC.
+- **superset** (the parent's protein plus a new subunit or partner): **no default**. 49 of 72 were
+  daughters, but only 43 of 72 (60% is the bar; 59.7%) under the parent the rule would name, and 23
+  became new parents.
+- **overlap** (two complexes that share a subunit, neither containing the other): no default. *Why:*
+  44 daughters vs 43 parents of 87.
+- **unanchored**: the overlap runs only through a chain the parent does not hold itself, or through a G
+  protein, arrestin or antibody (amyloid-beta fibrils vs an FPR2 entry with an amyloid-beta ligand; a
+  receptor-G<sub>i</sub> complex vs another receptor's G<sub>i</sub> complex): never a default. *Why:*
+  daughter under that parent 9 of 21.
+*How this was corrected (Dec 2026):* the first version measured the relation against any earlier entry and
+named the plurality parent, so the two could come from different entries (Abeta fibrils became
+"subcomplexes" of FPR2, mosquito OPN3-G<sub>i</sub> a daughter of the mu-opioid receptor), and it switched
+superset on although its output (daughter under the named parent) was right only 53% of the time.
+*Backtest (2025 releases; these years are also counted in the table, so it is not out-of-sample):* the
+subcomplex default was right per structure 6 of 7 (the first version: subcomplex 7 of 13, supercomplex
+5 of 11). On the learning dataset's held-out weeks the rule fires on no structure, so there is no
+held-out evidence for or against it yet.
 
 ---
 
@@ -346,7 +354,9 @@ channel in nanodisc, apo state".
 
 **3.13 A local / focused refinement or consensus map stays at the end of the name** (", local
 refinement", ", focused refinement"): titles with local/focused refinement 9 of 10, consensus 6 of 8.
-*(code)* *Examples:* 9PPQ "μ-opioid receptor, with bound 0505, local refinement"; 9S3O "..., focused refinement".
+*(code, but switched off: too few cases. A rule needs 15 cases and a 95% lower bound of at least 50%;
+9 of 10 gives 0.60 but n is 10, 6 of 8 gives 0.41. It switches on by itself, guard-checked in the weekly
+run, once enough official cases accumulate.)* *Examples:* 9PPQ "μ-opioid receptor, with bound 0505, local refinement"; 9S3O "..., focused refinement".
 
 **3.14 Keep the ligand's role when the title puts it right before the ligand** ("with bound agonist
 SIM1", "with bound antagonist S5A1", "inverse agonist compound 15"): 46 of 67 official names that name
@@ -453,7 +463,7 @@ BRIL part) is E. coli; GPR139 9M42 is Homo sapiens, not the xylanase's Niallia c
 citation: the NLM journal abbreviation ("Proc Natl Acad Sci U S A", "Nat Struct Mol Biol", "EMBO J";
 the PDB's "Proc.Natl.Acad.Sci.USA" matched 582 of 870 papers since 2023, PubMed's 870), PubMed's issue
 (the PDB gives none; PubMed matched 754 of 759, the rest are "Pt 2"-style issues written as "2", 5 of 5),
-pages ("157-167.e5", 674 vs 644 of 694), volume, year, author list with accents (867 vs 723) and title.
+pages ("157-167.e5", 667 vs 644 of 694), volume, year, author list with accents (857 vs 723) and title.
 In titles PubMed's sub/superscript marks are dropped: "K(+)" -> "K+", "PIP(2)" -> "PIP2", "Na(V)1.5" ->
 "NaV1.5", "A(2A)" -> "A2A" (dropped in 104 of 109 such marks, kept in none; the other titles
 differ in other ways); a roman numeral stays ("Fe(II)", 1 of 2 dropped: too few to change).
@@ -488,6 +498,9 @@ filled field there is not an error to chase. *(code: field_rules.py, refreshed w
 - Shared-subunit splits against 2.5: the TRPC5 homomer beside the TRPC1/TRPC5 heteromer (about 1 in 30
   such cases) and GluA2/4 vs GluA1/4 (overlapping sets: one study 207 vs 39). The SK2+SK4 paralogs
   kept in one study against 2.4 (paralogs together 1 in 5). Do not re-split or re-group for these.
+- Superset partial matches (the parent's protein plus a partner) as a default daughter: 43 of 72 under
+  the parent the rule would name (59.7%, below the 60% bar), 23 new parents (2.15). And no default from
+  an overlap through a ligand peptide, G protein, arrestin or antibody only (9 of 21 under that parent).
 - SPFH oligomers without a TM (Erlin1/2 listed in r3, HflK/C unlisted in r1) and archaellum or pilus
   filaments (PDB archaellum filaments 1 of 10 listed, "flagellar filament" titles 0 of 46): include
   only below the threshold, i.e. exclude with the reason stated (1.11).
