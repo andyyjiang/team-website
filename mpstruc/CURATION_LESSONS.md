@@ -429,8 +429,15 @@ species: E. coli in E. coli, yeast in yeast) or purified from its native source.
 141 same-species entries since 2015 and 206 of 224 with no PDB host. Exception: human proteins in human
 cells are written ("HEK293 cells", 450 of 496). For complexes, take the host of the main membrane
 protein. A genus-only PDB host "Spodoptera" is S. frugiperda (6 of 7). *(code)*
+**5.1a A PDB host that names no species is the cells it stands for.** "Mammalian expression vector
+...-pcDNA3.1" and "Mammalia" are HEK293 cells (13 of 15 papers since 2020); "Baculovirus expression
+vector pFastBac1", "Insect cell expression vector" and "Spodoptera aff. frugiperda" are S. frugiperda
+(27 of 32). A kind is used once it has at least 5 papers with 60% one organism ("Eukaryota": 3 papers
+so far, left as the PDB writes it). Learned and refreshed in field_rules.json. *(code)*
 
-**5.2 Resolution with two decimals** ("3.50", 1,091 vs 49 since 2020), the PDB's value.
+**5.2 Resolution with two decimals** ("3.50", 1,091 vs 49 since 2020), the PDB's value. NMR entries say
+"NMR structure" in that field (29 of 36 since 2020, 35 ignoring case); the site keeps the draft's
+resolution numeric, so the draft leaves it blank and the site handles NMR.
 
 **5.3 Method:** "x-ray structure" (57 vs 3 "X-ray diffraction structure" since 2023), "cryo-EM structure".
 
@@ -441,6 +448,19 @@ entry, never from the master you file it under (the PDB is right 95% of the time
 skipping tags fixes 48 mpstruc entries and breaks none. *(code)* Carriers recognised from UniProt (a soluble protein fused to a TM one) fix 15 more and break 0 of 334
 multi-organism entities. *Example:* MasR 25IK is Homo sapiens, although its first source organism (the
 BRIL part) is E. coli; GPR139 9M42 is Homo sapiens, not the xylanase's Niallia circulans.
+
+**5.5 Bibliography as PubMed writes it.** Curators copy the paper's PubMed record, not the PDB's
+citation: the NLM journal abbreviation ("Proc Natl Acad Sci U S A", "Nat Struct Mol Biol", "EMBO J";
+the PDB's "Proc.Natl.Acad.Sci.USA" matched 582 of 870 papers since 2023, PubMed's 870), PubMed's issue
+(the PDB gives none; PubMed matched 754 of 759, the rest are "Pt 2"-style issues written as "2", 5 of 5),
+pages ("157-167.e5", 674 vs 644 of 694), volume, year, author list with accents (867 vs 723) and title.
+In titles PubMed's sub/superscript marks are dropped: "K(+)" -> "K+", "PIP(2)" -> "PIP2", "Na(V)1.5" ->
+"NaV1.5", "A(2A)" -> "A2A" (dropped in 104 of 109 such marks, kept in none; the other titles
+differ in other ways); a roman numeral stays ("Fe(II)", 1 of 2 dropped: too few to change).
+With no PubMed ID in the PDB yet, look the DOI up in PubMed; with no PubMed record at all, map the PDB's
+journal abbreviation with the learned table (28 journals). Curators leave volume, issue and pages blank
+when the paper is online-only so far (pages blank for 123 papers where the PDB or PubMed has some): a
+filled field there is not an error to chase. *(code: field_rules.py, refreshed with a guard)*
 
 ---
 
@@ -490,5 +510,11 @@ BRIL part) is E. coli; GPR139 9M42 is Homo sapiens, not the xylanase's Niallia c
 - mpstruc ID typos: a line whose PDB entry is unrelated to its study (9ZRT, a Shigella IpaD-Fab entry,
   listed as "KCa3.1_II, with bound SKA31"; the same paper's 9ZPT has that title; 7W14, a Coxsackievirus
   entry under FtsH-HflKC) is a data error: report it, do not learn from it.
+- Renamed taxa in species: the PDB's current name vs the older one ("Thermosynechococcus vestitus" /
+  "elongatus" 5 vs 7, "Cereibacter" / "Rhodobacter sphaeroides" 5 vs 3, "Thermochaetoides thermophila" /
+  "Chaetomium thermophilum" 2 vs 7, "Salmonella enterica" / "typhimurium" 11 vs 3 entries since 2020): curators
+  use both and recent entries lean to the PDB's name; keep the PDB's.
+- E. coli made in E. coli written as host (7 vs 126 blank since 2020; 5.1 stands), an "XFEL structure"
+  method line from the PDB's diffraction source (2024+: 1 XFEL vs 3 "x-ray structure").
 - mpstruc typos and study-private notation ("Cagrilitide", "Sphingosine-2-phosphate", "G<sub>0</sub>",
   "MasR1", "aureobasidine", the NTSR1 study's "GDP8s, C1 state" shorthand).

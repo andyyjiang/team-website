@@ -1199,6 +1199,10 @@ def add_listings(props: list[dict], db: Database | None = None,
         # Name, species, description, authors and title are built from escaped
         # text plus <br />, <sub>, <sup> and entities only, so the page shows them as HTML.
         p["mp"] = mp
+    # The bibliography as official mpstruc writes it: PubMed's journal, issue, pages, authors
+    # and title where field_rules.json learned that curators follow PubMed (never fails a run).
+    from . import field_rules
+    field_rules.apply(props)
 
 # ---------------------------------------------------------------- curators' rules
 

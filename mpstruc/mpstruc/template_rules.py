@@ -121,6 +121,10 @@ def host_written(host: str | None, rules: dict | None = None) -> str | None:
     'Escherichia coli BL21(DE3)' -> 'E. coli'); without a learned form, the binomial."""
     if not host:
         return host
+    # A host that names no species (an expression vector, 'Mammalia'): the organism curators
+    # take it for, learned in field_rules.json ('Mammalian expression vector ...' -> Homo sapiens).
+    from .field_rules import host_organism
+    host = host_organism(host) or host
     if host.strip() == "Spodoptera":
         # Genus only in the PDB: Sf9/Sf21 cells (mpstruc names frugiperda in 6 of 7 such entries).
         host = "Spodoptera frugiperda"

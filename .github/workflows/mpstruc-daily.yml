@@ -112,6 +112,17 @@ jobs:
         timeout-minutes: 30
         run: python -m mpstruc.naming refresh --guard
 
+      # Bibliography conventions re-counted on the new official copy against PubMed and the PDB
+      # (mpstruc/field_rules.json); a decision changes only if the guard sample's bibliographies
+      # are not worse. Host kinds change only in the weekly job (listing_eval guard). On failure,
+      # timeout or without PubMed the saved table stays.
+      - name: Refresh the learned bibliography rules (guard-checked; keeps the saved table if this fails)
+        if: ${{ steps.changed.outputs.yes == 'true' }}
+        working-directory: mpstruc
+        continue-on-error: true
+        timeout-minutes: 15
+        run: python -m mpstruc.field_rules refresh
+
       - name: Commit updated data
         if: ${{ steps.changed.outputs.yes == 'true' }}
         working-directory: mpstruc

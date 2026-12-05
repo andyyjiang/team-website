@@ -79,6 +79,16 @@ jobs:
         timeout-minutes: 30
         run: python -m mpstruc.naming refresh --guard
 
+      # Bibliography and expression-host conventions re-counted on the saved official copy
+      # against PubMed and the PDB (mpstruc/field_rules.json, mpstruc/field_rules.py). A decision
+      # changes only if the guard sample's bibliographies are not worse, and a host kind only if
+      # listing_eval's hosts are not worse. On failure, timeout or without PubMed the saved table stays.
+      - name: Refresh the learned bibliography and host rules (guard-checked; keeps the saved table if this fails)
+        working-directory: mpstruc
+        continue-on-error: true
+        timeout-minutes: 40
+        run: python -m mpstruc.field_rules refresh --listing-guard
+
       - name: Find and place new structures
         working-directory: mpstruc
         run: python -m mpstruc.automation run
