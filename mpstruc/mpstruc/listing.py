@@ -2190,10 +2190,9 @@ def _host(mine: list[dict]) -> str | None:
 
     Blank when the protein was made in its own organism (the PDB host is the source
     species: E. coli in E. coli, yeast in yeast, Thermus in Thermus): mpstruc leaves it
-    blank in 126 of 141 such entries since 2015. The site owner asked for it to be blank
-    for every same-species host, human proteins made in human cells included (mpstruc
-    itself writes 'HEK293 cells' there): 'expressed in' only says something when the host
-    is another organism."""
+    blank in 126 of 141 such entries since 2015. A cell line of the source organism is the
+    exception: human proteins made in human cells keep 'HEK293 cells' as mpstruc writes it
+    (364 of 379 filled; the site owner's choice)."""
     for e in mine:
         hs = [o.get("ncbi_scientific_name") for o in e.get("rcsb_entity_host_organism") or []
               if o.get("ncbi_scientific_name")]
@@ -2201,16 +2200,19 @@ def _host(mine: list[dict]) -> str | None:
             continue
         srcs = [o.get("ncbi_scientific_name") for o in e.get("rcsb_entity_source_organism") or []
                 if o.get("ncbi_scientific_name")]
-        if srcs and template_rules.same_species(hs[0], srcs[0]):
+        written = template_rules.host_written(hs[0])
+        if srcs and template_rules.same_species(hs[0], srcs[0]) and not template_rules.is_cell_line(written):
             return None
-        return template_rules.host_written(hs[0])
+        return written
     return None
 
 
 def host_for(species: str | None, host: str | None) -> str | None:
-    """The written host, or None when it is the species the listing names (any strain,
-    abbreviation or cell line of it): 'expressed in' is left out then."""
-    if not host or (species and template_rules.same_species(host, species)):
+    """The written host, or None when it is the species the listing names (any strain or
+    abbreviation of it): 'expressed in' is left out then. A cell line ('HEK293 cells') is
+    kept even when it comes from that species, as mpstruc writes it."""
+    if not host or (species and template_rules.same_species(host, species)
+                    and not template_rules.is_cell_line(host)):
         return None
     return host
 

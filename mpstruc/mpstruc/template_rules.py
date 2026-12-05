@@ -98,6 +98,15 @@ def _org_words(name: str | None) -> list[str]:
     return re.findall(r"[a-z0-9][a-z0-9'-]*\.?", p)
 
 
+def is_cell_line(name: str | None) -> bool:
+    """Does a host name a cell line ('HEK293 cells', 'Expi293F cells', 'Homo sapiens (HEK293)',
+    'Sf9 cells') rather than an organism? mpstruc writes '(expressed in HEK293 cells)' even for
+    human proteins, so a cell line is kept as the host where the organism itself would not be."""
+    p = _plain(name).lower()
+    parts = [p] + re.findall(r"\(([^)]*)\)", p)
+    return any(re.match(rf"^\s*{re.escape(cl)}(?![a-z])", x) for x in parts for cl in CELL_LINES)
+
+
 def same_species(a: str | None, b: str | None) -> bool:
     """Do two organism names mean the same species? Strains, substrains and serovars aside
     ('Escherichia coli K-12' = 'E. coli BL21(DE3)' = 'E.coli'), a cell line counts as its

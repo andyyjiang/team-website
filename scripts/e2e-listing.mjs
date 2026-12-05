@@ -4,7 +4,7 @@
 //     (aria-current) and centred in the window, for a parent, a daughter and a related line;
 //   - the 'Hide families' / 'Show families' button (remembered in this browser);
 //   - the placement band under the title of an Automation card, its master PDB linked;
-//   - no '(expressed in X)' when X is the species itself;
+//   - no '(expressed in X)' when X is the species itself, but a cell line ('HEK293 cells') is kept;
 //   - 1280 px light and 375 px dark: no sideways scrolling, no page errors.
 //
 //   node scripts/e2e-listing.mjs            (from the repository root)
@@ -50,7 +50,8 @@ const twice = (() => {
   return null;
 })();
 // A suggestion made in its own species (the host was cleared in data/candidates.json, or is the species).
-const native = cands.find((c) => c.mp && c.mp.species === "Homo sapiens" && !c.mp.expressedInSpecies && !cur[c.pdb] && !c.sibling);
+const native = cands.find((c) => c.mp && /^Escherichia coli/.test(c.mp.species || "") && !c.mp.expressedInSpecies && !cur[c.pdb] && !c.sibling);
+const human = cands.find((c) => c.mp && c.mp.species === "Homo sapiens" && c.mp.expressedInSpecies === "HEK293 cells" && !cur[c.pdb] && !c.sibling);
 
 let failures = 0;
 const ok = (cond, what, extra) => {
@@ -183,7 +184,13 @@ for (const [scheme, width, height] of [["light", 1280, 900], ["dark", 375, 780]]
   if (native) {
     await go(`#/automation/card/${native.pdb}`, 2500);
     const t = await page.evaluate((pdb) => { const c = document.getElementById(`c-${pdb}`); return c ? c.textContent : ""; }, native.pdb);
-    ok(t && !/Expressed in/i.test(t), `${native.pdb} (human, made in human cells): no 'Expressed in'`);
+    ok(t && !/Expressed in/i.test(t), `${native.pdb} (E. coli, made in E. coli): no 'Expressed in'`);
+  }
+  // Human protein made in a human cell line: the cell line is kept, as mpstruc writes it.
+  if (human) {
+    await go(`#/automation/card/${human.pdb}`, 2500);
+    const t = await page.evaluate((pdb) => { const c = document.getElementById(`c-${pdb}`); return c ? c.textContent : ""; }, human.pdb);
+    ok(t && /Expressed in\s*HEK293 cells/i.test(t), `${human.pdb} (human, made in HEK293 cells): 'Expressed in HEK293 cells'`);
   }
   // An ID that is both a daughter and a related line in one list: one highlight, one cue.
   if (twice) {
