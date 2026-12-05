@@ -23,7 +23,9 @@ const same = [["Escherichia coli K-12", "E. coli BL21(DE3)"], ["E.coli", "Escher
   ["HEK293 cells", "Homo sapiens"], ["Homo sapiens (HEK293)", "Homo sapiens"], ["human", "Homo sapiens"],
   ["<i>Thermus thermophilus</i> HB8", "T. thermophilus"], ["Sf9 cells", "Spodoptera frugiperda"],
   ["Mycobacteroides abscessus subsp. abscessus", "Mycobacteroides abscessus"],
-  ["Synechocystis sp. PCC 6803", "Synechocystis sp. PCC 6803"], ["<i>S. cerevisiae</i>", "Saccharomyces cerevisiae S288C"]];
+  ["Synechocystis sp. PCC 6803", "Synechocystis sp. PCC 6803"], ["<i>S. cerevisiae</i>", "Saccharomyces cerevisiae S288C"],
+  ["Expi293F cells", "Homo sapiens"], ["HEK293S GnTI- cells", "Homo sapiens"], ["293 GnTI- cells", "Homo sapiens"],
+  ["Expi 293 cells", "Homo sapiens"], ["293T cells", "Homo sapiens"]];
 const differ = [["Escherichia coli", "Escherichia albertii"], ["Synechocystis sp. PCC 6803", "Synechococcus sp. PCC 7002"],
   ["Spodoptera frugiperda", "Homo sapiens"], ["Human immunodeficiency virus 1", "Homo sapiens"],
   ["Bacillus subtilis", "Brevibacillus subtilis"], ["Mus musculus", "Homo sapiens"], ["", "Homo sapiens"], [null, null]];

@@ -87,7 +87,7 @@ links.addEventListener("click", (event) => {
   heroMode(location.hash.replace(/^#\/?/, "").split("/")[0]);
   const state = { data: null, byKey: new Map(), byPdb: new Map(), all: [], sgOf: new Map(),
                   filters: { domain: "", method: "", host: "", resMax: "", yearFrom: "", yearTo: "", issues: "", mpstruc: "" },
-                  newRel: new Map(), nNew: 0, unplaced: [], merged: [], focusPdb: "", scrollHit: false };
+                  newRel: new Map(), nNew: 0, unplaced: [], merged: [], focusPdb: "", focusIsBox: false, scrollHit: false };
 
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -104,7 +104,8 @@ links.addEventListener("click", (event) => {
   // two 'sp.' strains with different names. Saved data is never rewritten: only what is
   // shown, copied or exported leaves the redundant host out.
   const HOST_CELL_LINES = [["hek293", "homo sapiens"], ["hek 293", "homo sapiens"], ["hek-293", "homo sapiens"], ["hek", "homo sapiens"],
-    ["expi293", "homo sapiens"], ["hela", "homo sapiens"], ["sf9", "spodoptera frugiperda"], ["sf21", "spodoptera frugiperda"],
+    ["expi293f", "homo sapiens"], ["expi293", "homo sapiens"], ["expi 293", "homo sapiens"], ["293t", "homo sapiens"], ["293f", "homo sapiens"],
+    ["293s", "homo sapiens"], ["293", "homo sapiens"], ["hela", "homo sapiens"], ["sf9", "spodoptera frugiperda"], ["sf21", "spodoptera frugiperda"],
     ["high five", "trichoplusia ni"], ["hi5", "trichoplusia ni"], ["cho", "cricetulus griseus"], ["tni", "trichoplusia ni"]];
   const HOST_COMMON = { human: "homo sapiens", mouse: "mus musculus", rat: "rattus norvegicus", yeast: "saccharomyces cerevisiae",
     "baker's yeast": "saccharomyces cerevisiae", bovine: "bos taurus", cattle: "bos taurus", pig: "sus scrofa", chicken: "gallus gallus",
@@ -549,15 +550,23 @@ links.addEventListener("click", (event) => {
   // than the room left centres the line itself. Smooth only over a short way (a long list
   // jumps), and instant under reduced motion. Corrected
   // once if the page moves while loading, unless the reader has scrolled meanwhile.
-  const centring = { pending: false, timer: 0 };
-  function centreHit() {
+  // While that runs (centring.active), a re-render (rerender(), e.g. when the curators'
+  // rules arrive) centres again instead of restoring a scroll position taken mid-animation.
+  const centring = { pending: false, timer: 0, active: false };
+  // The target looked up afresh each time: a re-render replaces the elements.
+  function hitTarget() {
     // A related structure: its line in the description (else its chip) inside the owner's box.
     const line = app.querySelector(".mp-entry.mp-hit") || app.querySelector(".mp-hit-desc, .mp-hit-line");
-    if (!line) return false;
-    const box = line.classList.contains("mp-hit") ? line : line.closest(".mp-entry") || line;
+    if (!line) return null;
+    return { line, box: line.classList.contains("mp-hit") ? line : line.closest(".mp-entry") || line };
+  }
+  function centreHit() {
+    if (!hitTarget()) return false;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const go = () => {
-      if (!box.isConnected) return;
+      const t = hitTarget();
+      if (!t) return;
+      const { line, box } = t;
       const stuck = (el) => (el && /sticky|fixed/.test(getComputedStyle(el).position) ? el.offsetHeight : 0);
       const cover = stuck(document.querySelector(".site-header")) + stuck(document.querySelector(".mp-tabs"));
       const room = window.innerHeight - cover;
@@ -567,12 +576,15 @@ links.addEventListener("click", (event) => {
       const far = Math.abs(top - window.scrollY) > 1.5 * window.innerHeight;
       window.scrollTo({ top, behavior: reduce || far ? "instant" : "smooth" });
     };
-    let moved = false;
-    const stop = () => { moved = true; };
-    ["wheel", "touchstart", "keydown", "pointerdown"].forEach((t) => window.addEventListener(t, stop, { once: true, passive: true }));
-    requestAnimationFrame(go);
+    // The reader scrolling (or pressing a key) ends the centring: nothing moves them back.
+    if (!centring.active) {
+      const stop = () => { centring.active = false; clearTimeout(centring.timer); };
+      ["wheel", "touchstart", "keydown", "pointerdown"].forEach((t) => window.addEventListener(t, stop, { once: true, passive: true }));
+    }
+    centring.active = true;
+    requestAnimationFrame(() => { if (centring.active) go(); });
     clearTimeout(centring.timer);
-    centring.timer = setTimeout(() => { if (!moved) go(); }, 700);
+    centring.timer = setTimeout(() => { if (centring.active) go(); centring.active = false; }, 700);
     return true;
   }
 
@@ -655,7 +667,7 @@ links.addEventListener("click", (event) => {
       const x = state.data.relPdb[id.toUpperCase()];
       const tip = x ? `From PDB: ${x.method || ""}${x.res ? `, ${fmtRes(x.res)}` : ""}. ${x.title || ""}` : "Not found in the PDB";
       const fresh = state.newRel.get(id.toUpperCase());
-      const hit = isFocus(id) ? " mp-hit-chip" : "";
+      const hit = isFocusLine(id) ? " mp-hit-chip" : "";
       const emdb = emdbLinks(id);
       let link = pdbOut(id, { cls: `mp-chip${fresh ? " new" : ""}${hit}`, extra: fresh ? " (new)" : "",
                               title: fresh ? `New · added ${fmtDate(fresh.at)} by ${fresh.byName || fresh.by}. ${tip}` : tip });
@@ -689,6 +701,9 @@ links.addEventListener("click", (event) => {
   // The PDB ID a link asked for (state.focusPdb) is this entry, or one of its daughters
   // or related lines (its own or its daughters').
   const isFocus = (id) => Boolean(state.focusPdb) && String(id).toUpperCase() === state.focusPdb;
+  // A related line is marked only when the PDB ID has no box of its own in the list (an ID
+  // listed both as a daughter and as a related line is marked once, on its box).
+  const isFocusLine = (id) => isFocus(id) && !state.focusIsBox;
   const holdsFocus = (e) => isFocus(e.pdb) || (e.rel || []).some(isFocus) || (e.d || []).some(holdsFocus);
   // The description line of the related structure a link asked for ('with bound CNO, 2.79 Å: 8E9Y'), highlighted.
   function markFocusLine(desc) {
@@ -720,10 +735,15 @@ links.addEventListener("click", (event) => {
       </div>
       <dl class="mp-meta">
         <dt>Species</dt><dd>${e.species || "—"}${e.domain ? ` <span class="mp-frompdb">(${esc(e.domain)})</span>` : ""}</dd>
-        ${shownHost(e.species, e.host) ? `<dt>Expressed in</dt><dd>${esc(e.host)}</dd>` : ""}
+        ${e.isNew
+          // A curator-added (composed) entry leaves out a host that is its own species; an
+          // official mpstruc entry shows its host as mpstruc publishes it (matching the
+          // Expression host filter and the CSV).
+          ? e.host ? `<dt>Expressed in</dt><dd>${esc(e.host)}</dd>` : ""
+          : `<dt>Expressed in</dt><dd>${e.host ? esc(e.host) : "Not stated"}</dd>`}
         <dt>Resolution</dt><dd>${resolutionCell(e)}</dd>
       </dl>
-      ${e.desc ? `<div class="mp-desc">${descOut(!opts.noThumb && (e.rel || []).some(isFocus) ? markFocusLine(e.desc) : e.desc)}</div>` : ""}
+      ${e.desc ? `<div class="mp-desc">${descOut(!opts.noThumb && (e.rel || []).some(isFocusLine) ? markFocusLine(e.desc) : e.desc)}</div>` : ""}
       ${citation((e.bib || [])[0], false)}
       ${relatedChips(e)}
       ${flagsBlock(e)}`;
@@ -744,7 +764,7 @@ links.addEventListener("click", (event) => {
     }
     const pic = opts.noThumb ? "" : thumb(e.pdb);
     // The box a search or PDB link asked for; the box holding a related line it asked for.
-    const hit = hitMe ? " mp-hit" : !opts.noThumb && (e.rel || []).some(isFocus) ? " mp-hit-owner" : "";
+    const hit = hitMe ? " mp-hit" : !opts.noThumb && (e.rel || []).some(isFocusLine) ? " mp-hit-owner" : "";
     return `<article class="mp-entry${isD ? " daughter" : ""}${pic ? " has-thumb" : ""}${hit}" id="e-${e.k}"${hitMe ? ' aria-current="true"' : ""}>${pic}${body}${daughters}</article>`;
   }
 
@@ -864,6 +884,7 @@ links.addEventListener("click", (event) => {
   // band: { group, sg } for a subfamily list, drawn under mpstruc-style family and
   // subfamily headings with the entries nested beneath.
   function listView(title, crumbs, summary, pool, filename, groupParents, note = "", band = null) {
+    state.focusIsBox = Boolean(state.focusPdb) && pool.some((e) => isFocus(e.pdb));
     const shown = pool.filter(matches);
     // The box a link asked for (state.focusPdb) is always on the page, filters or not,
     // with a few neighbours after it.
@@ -933,7 +954,9 @@ links.addEventListener("click", (event) => {
     </aside>`;
   }
 
-  function viewSubgroup(sg) {
+  // extra: notes above the list (for a PDB-targeted list, where that PDB ID is placed and,
+  // for curators, whether it was rejected or is approved but not yet pushed).
+  function viewSubgroup(sg, extra = "") {
     const pool = sg.parents.flatMap((p) => [p, ...(p.d || [])]);
     const related = pool.reduce((s, e) => s + (e.rel || []).length, 0);
     return {
@@ -941,7 +964,7 @@ links.addEventListener("click", (event) => {
       html: listView(sg.name, `<a href="#/">Database</a> › ${esc(sg.group.topology)}`,
         `${sg.parents.length} parents · ${pool.length - sg.parents.length + related} daughter structures `
           + `(${pool.length - sg.parents.length} described in full, ${related} listed as related)`,
-        pool, null, true, sgRuleNote(sg), { group: sg.group.topology }),
+        pool, null, true, `${extra}${sgRuleNote(sg)}`, { group: sg.group.topology }),
     };
   }
 
@@ -1081,8 +1104,8 @@ links.addEventListener("click", (event) => {
   }
 
   // Where a PDB ID asked for by a search or a PDB link is placed, at the top of
-  // the listing it was taken to (focus: that PDB ID).
-  function placedLine(e, focus) {
+  // the subfamily list it was taken to (focus: that PDB ID).
+  function placedLine(focus) {
     const refs = (state.byPdb.get(focus) || []).filter((r) => r.type !== "mentioned");
     if (!refs.length) return "";
     const one = (r) => {
@@ -1097,13 +1120,12 @@ links.addEventListener("click", (event) => {
       <a class="mp-of" href="#/pdb/${esc(focus)}/about">PDB details</a></nav>`;
   }
 
-  function viewEntry(e, focus = "") {
+  function viewEntry(e) {
     const others = (state.byPdb.get(e.pdb.toUpperCase()) || [])
       .filter((r) => r.type !== "mentioned" && !(r.entry === e && r.type !== "related"));
     const relRows = (e.rel || []).map((id) => {
       const x = state.data.relPdb[id.toUpperCase()];
-      const hit = focus === id.toUpperCase() ? ' class="mp-hit"' : "";
-      return `<tr id="rel-${esc(id.toUpperCase())}"${hit}><td class="mp-td-thumb">${thumb(id, "mp-thumb-sm")}</td><td class="mp-td-ids">${pdbOut(id, { cls: "mp-chip" })}${emdbLinks(id)}</td>
+      return `<tr id="rel-${esc(id.toUpperCase())}"><td class="mp-td-thumb">${thumb(id, "mp-thumb-sm")}</td><td class="mp-td-ids">${pdbOut(id, { cls: "mp-chip" })}${emdbLinks(id)}</td>
         <td><a href="#/pdb/${esc(id.toUpperCase())}/about" title="This site's page about ${esc(id.toUpperCase())}">${x && x.title ? esc(x.title) : "PDB details"}</a>${x ? "" : ' <span class="mp-frompdb">Not found in the PDB</span>'}</td>
         <td>${x ? esc(x.method || "") : ""}</td><td>${x && x.res ? fmtRes(x.res) : ""}</td><td>${mpMark(relMark(e, id), id)}</td></tr>`;
     }).join("");
@@ -1113,8 +1135,6 @@ links.addEventListener("click", (event) => {
     return `<div class="mp-view">
       <p class="mp-crumbs"><a href="#/">Database</a> › ${esc(e.sg.group.topology)} › <a href="#/sg/${e.sg.k}">${e.sg.name}</a>
         ${e.parent ? ` › <a href="${esc(atHash(e.parent))}">${esc(e.parent.pdb)}</a>` : ""}</p>
-      ${focus ? placedLine(e, focus) : ""}
-      ${focus && focus !== e.pdb.toUpperCase() ? `${rejectedNote(focus)}${stagedNote(focus)}` : ""}
       <h2 class="mp-visually-hidden">${esc(e.pdb)}: ${asText(e.name)}</h2>
       <div class="mp-entry-top">
         ${entryCard(e, { showParent: true, noDaughters: true, noThumb: true, self: true })}
@@ -3937,7 +3957,9 @@ links.addEventListener("click", (event) => {
   function newEntry(pdb, d, kind) {
     // The curator's edited copy of the entry (mpEdited) when there is one.
     const m = safeMp(isObj(d.mpEdited) ? d.mpEdited : d.mp), b = m.bibliography || {};
-    const host = strip(m.expressedInSpecies || "");
+    // A host that is the entry's own species is left out (as the PDB does), on the
+    // box, in the CSV and in the Expression host filter alike.
+    const rawHost = strip(m.expressedInSpecies || ""), host = strip(shownHost(m.species, rawHost));
     const resText = plain(m.resolution) || (d.res != null ? String(d.res) : "");
     const method = METHOD[String(d.method || "").toUpperCase()] || plain(d.method);
     return {
@@ -3945,7 +3967,7 @@ links.addEventListener("click", (event) => {
       // "New · added <date> by <curator>": the push, which is when it entered the database.
       newBy: plain(isObj(d.pushed) ? d.pushed.byName || d.pushed.by : d.byName || d.by), newAt: isObj(d.pushed) ? d.pushed.at : d.at,
       name: m.name || esc(d.title || pdb), species: m.species || "", domain: strip(m.taxonomicDomain || ""),
-      host, hostN: host || "Not stated", res: strip(resText), resV: Number.parseFloat(strip(resText)) || null,
+      host, hostN: host || (rawHost ? "Same as source organism" : "Not stated"), res: strip(resText), resV: Number.parseFloat(strip(resText)) || null,
       year: Number(strip(b.year || "")) || Number(String(d.released || "").slice(0, 4)) || null,
       desc: m.description || "",
       bib: b.title || b.authors ? [{ authors: strip(b.authors || ""), year: strip(b.year || ""), title: b.title || "", journal: strip(b.journal || ""),
@@ -4133,7 +4155,10 @@ links.addEventListener("click", (event) => {
   function rerender() {
     const y = window.scrollY;
     render();
-    if (!pendingScroll.apply()) window.scrollTo({ top: y, behavior: "instant" });
+    if (pendingScroll.apply()) return;
+    // Still bringing a linked box to the middle: centre it again in the new page.
+    if (centring.active && centreHit()) return;
+    window.scrollTo({ top: y, behavior: "instant" });
   }
 
   function stamp() { return { by: cur.user.login, byName: cur.user.name, at: new Date().toISOString() }; }
@@ -9396,6 +9421,8 @@ links.addEventListener("click", (event) => {
     if (h !== lastRoute) { state.limit = PAGE; edv.focus = null; }
     pendingScroll.clear();
     centring.pending = false;
+    centring.active = false;
+    clearTimeout(centring.timer);
     state.focusHeading = lastRoute !== "" || h !== "";
     if (h.split("/")[0] !== lastRoute.split("/")[0]) { rej.selected.clear(); rej.changing = null; appr.selected.clear(); up.selected.clear(); }
     // 'Edited only' and an open editor belong to the Approved lists: leaving them drops both (what was typed is kept).
@@ -9607,11 +9634,12 @@ links.addEventListener("click", (event) => {
     if (kind === "sg" && state.sgOf.has(sgKey)) {
       // #/sg/<key>/<PDB ID>: the whole list, the box of that PDB ID highlighted and centred.
       state.focusPdb = PDB_RE.test(sgWant.toUpperCase()) ? sgWant.toUpperCase() : "";
-      const v = viewSubgroup(state.sgOf.get(sgKey));
+      const f = state.focusPdb;
+      const v = viewSubgroup(state.sgOf.get(sgKey), f ? `${placedLine(f)}${rejectedNote(f)}${stagedNote(f)}` : "");
       main = v.html; currentSg = v.sg; csv = [v.pool.filter(matches), v.filename];
     } else if (kind === "entry" && state.byKey.has(arg.split("/")[0])) {
       const e = state.byKey.get(arg.split("/")[0]);
-      main = viewEntry(e, ""); currentSg = e.sg;
+      main = viewEntry(e); currentSg = e.sg;
     } else if (kind === "pdb" && arg) {
       main = viewPdb(arg.replace(/\/about$/i, "").toUpperCase());
     } else if (kind === "find" && arg) {
@@ -9661,8 +9689,10 @@ links.addEventListener("click", (event) => {
     if (want && centreHit()) {
       centring.pending = true;
       // Keyboard and screen-reader users start at the box they asked for, not the page heading.
-      const box = app.querySelector(".mp-entry.mp-hit") || (app.querySelector(".mp-hit-desc, .mp-hit-line") || {}).closest?.(".mp-entry");
-      if (box && (!document.activeElement || document.activeElement === h2 || document.activeElement === document.body)) focusEl(box);
+      // Also when focus was left on another box of the same list (box ids survive a
+      // re-render): only a form field the reader is typing in keeps it.
+      const t = hitTarget(), a = document.activeElement;
+      if (t && !(a && a.matches && a.matches("input, textarea, select"))) focusEl(t.box);
     }
   }
 })();

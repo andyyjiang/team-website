@@ -45,7 +45,9 @@ SINCE_YEAR = "2020"
 
 # Cell lines curators write as the host, and the organism they come from.
 CELL_LINES = {"hek293": "homo sapiens", "hek 293": "homo sapiens", "hek-293": "homo sapiens", "hek": "homo sapiens",
-              "expi293": "homo sapiens", "hela": "homo sapiens", "sf9": "spodoptera frugiperda",
+              "expi293f": "homo sapiens", "expi293": "homo sapiens", "expi 293": "homo sapiens",
+              "293t": "homo sapiens", "293f": "homo sapiens", "293s": "homo sapiens", "293": "homo sapiens",
+              "hela": "homo sapiens", "sf9": "spodoptera frugiperda",
               "sf21": "spodoptera frugiperda", "high five": "trichoplusia ni", "hi5": "trichoplusia ni",
               "cho": "cricetulus griseus", "tni": "trichoplusia ni"}
 # Words that make a source organism a virus or phage: kept as the PDB writes it.

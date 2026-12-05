@@ -37,6 +37,18 @@ const relOwner = ps.slice(Math.floor(ps.length / 3)).find((p) => (p.rel || []).l
 const dParent = ps.slice(Math.floor(ps.length / 2)).find((p) => (p.d || []).length > 5 && once(p.d[3].pdb));
 const PARENT = mid.pdb.toUpperCase(), REL = relOwner.rel[0].toUpperCase(), DAUGHTER = dParent.d[3].pdb.toUpperCase();
 const card = cands.find((c) => c.placement === "daughter" && c.ownerKey && c.subgroup && !cur[c.pdb] && !c.awaiting && !c.sibling && once(c.ownerPdb));
+// First entries (a short smooth scroll, raced by the curators' rules loading and re-rendering):
+// the first parent of the biggest subfamily, and the first of a two-parent subfamily.
+const small = db.groups.flatMap((g) => g.subgroups).find((sg) => sg.parents.length === 2 && once(sg.parents[0].pdb));
+const FIRSTS = [[SG.k, ps.find((p) => once(p.pdb)).pdb.toUpperCase()], [small.k, small.parents[0].pdb.toUpperCase()]];
+// An ID listed twice in one subfamily, as a daughter and as a related line: highlighted once.
+const twice = (() => {
+  for (const g of db.groups) for (const sg of g.subgroups) {
+    const ds = new Set(sg.parents.flatMap((p) => (p.d || []).map((d) => d.pdb.toUpperCase())));
+    for (const p of sg.parents) for (const id of [...(p.rel || []), ...(p.d || []).flatMap((d) => d.rel || [])]) if (ds.has(id.toUpperCase())) return [sg.k, id.toUpperCase()];
+  }
+  return null;
+})();
 // A suggestion made in its own species (the host was cleared in data/candidates.json, or is the species).
 const native = cands.find((c) => c.mp && c.mp.species === "Homo sapiens" && !c.mp.expressedInSpecies && !cur[c.pdb] && !c.sibling);
 
@@ -173,8 +185,45 @@ for (const [scheme, width, height] of [["light", 1280, 900], ["dark", 375, 780]]
     const t = await page.evaluate((pdb) => { const c = document.getElementById(`c-${pdb}`); return c ? c.textContent : ""; }, native.pdb);
     ok(t && !/Expressed in/i.test(t), `${native.pdb} (human, made in human cells): no 'Expressed in'`);
   }
+  // An ID that is both a daughter and a related line in one list: one highlight, one cue.
+  if (twice) {
+    await go(`#/sg/${twice[0]}/${twice[1]}`);
+    const t = await page.evaluate(() => ({ cur: document.querySelectorAll(".mp-view [aria-current=\"true\"]").length,
+      owner: document.querySelectorAll(".mp-hit-owner, .mp-hit-desc, .mp-hit-line").length,
+      box: Boolean(document.querySelector(".mp-entry.mp-hit")) }));
+    ok(t.cur === 1 && t.owner === 0 && t.box, `${twice[1]} (daughter and related line in ${twice[0]}): highlighted once, on its box`, t);
+  }
+  // Curators' notes on a PDB-targeted list: where it is placed.
+  await go(`#/pdb/${PARENT}`);
+  ok(await page.evaluate(() => Boolean(document.querySelector(".mp-view nav.mp-placed"))), "PDB-targeted list: 'Where it is placed' line");
+  // Moving to another PDB of the same list: keyboard focus follows to the new box.
+  await go(`#/pdb/${PARENT}`);
+  await page.evaluate((id) => { location.hash = `#/pdb/${id}`; }, DAUGHTER);
+  await page.waitForTimeout(1200);
+  const fk = await page.evaluate(() => { const a = document.activeElement; return { id: a && a.id, hit: Boolean(a && a.classList.contains("mp-hit")) }; });
+  ok(fk.hit, "another PDB in the same list: keyboard focus moves to its box", fk);
   ok(!errors.length, "no page errors", errors);
   await ctx.close();
+}
+
+// Normal motion, fresh page each time: the first entry of a list (short smooth scroll) still
+// ends centred, or as near as the top of the page allows, after the curators' rules re-render.
+for (const [scheme, width, height] of [["light", 1280, 800], ["dark", 375, 740]]) {
+  for (const [k, id] of FIRSTS) {
+    for (let i = 0; i < 4; i++) {
+      const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: scheme });
+      const page = await ctx.newPage();
+      await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+      await page.goto(`${BASE}#/pdb/${id}`, { waitUntil: "load" });
+      await page.waitForTimeout(2200);
+      const m = await measure(page);
+      const y = await page.evaluate(() => ({ y: Math.round(scrollY), max: document.documentElement.scrollHeight - innerHeight }));
+      const near = m && (centred(m, false) || (y.y <= 1 && m.boxOff < 0) || (y.y >= y.max - 1 && m.boxOff > 0));
+      const inView = m && m.boxTop >= 0 && m.boxTop + Math.min(m.boxH, m.room) <= m.room + 1;
+      ok(near && inView && page.url().includes(`#/sg/${k}/`), `${width} px ${scheme}, normal motion, run ${i + 1}: ${id} (first in ${k}) centred and in view`, { ...m, ...y });
+      await ctx.close();
+    }
+  }
 }
 await browser.close();
 srv.kill();
