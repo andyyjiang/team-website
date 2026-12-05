@@ -99,6 +99,12 @@ jobs:
           python -m mpstruc.learnlog record
           python -m mpstruc.learnlog summary
 
+      - name: Rebuild the learning dataset (curator edits, feedback, split, report)
+        working-directory: mpstruc
+        continue-on-error: true
+        timeout-minutes: 5
+        run: python -m mpstruc.learnset build
+
       # ---- Comparison with the Vercel demo (https://mpstruc-viewer-demo.vercel.app/).
       # None of these steps can fail the job (each has continue-on-error and a time
       # limit): if the page cannot be read, the comparison uses the saved

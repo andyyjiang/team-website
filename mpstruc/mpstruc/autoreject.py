@@ -69,12 +69,17 @@ DATA_FILES = ["data/candidates.json", "data/mpstruc.json", "data/import_log.json
               # Which suggestions and decisions mpstruc lists now (mpstruc.status), and the
               # append-only log of drafts vs official listings (mpstruc.learnlog).
               "data/mpstruc_status.json", "data/learning/pairs.jsonl", "data/learning/snapshots.jsonl",
-              "mpstruc/reports/learning.md"]
+              "mpstruc/reports/learning.md",
+              # The learning dataset around it (mpstruc.learnset): curator edits, feedback,
+              # blind rounds, the train / held-out split and its report.
+              "data/learning/curator_edits.jsonl", "data/learning/feedback.jsonl",
+              "data/learning/blind.jsonl", "data/learning/split.json", "mpstruc/reports/learning_dataset.md"]
 # The daily check (.github/workflows/mpstruc-daily.yml) rebuilds only the database page
 # data and the status files; it never writes data/curation.json.
 DAILY_FILES = ["data/mpstruc.json", "data/candidates.json", "data/mpstruc_links.json",
                "data/mpstruc_status.json", "data/learning/pairs.jsonl", "data/learning/snapshots.jsonl",
-               "mpstruc/reports/learning.md"]
+               "mpstruc/reports/learning.md", "data/learning/curator_edits.jsonl", "data/learning/feedback.jsonl",
+               "data/learning/blind.jsonl", "data/learning/split.json", "mpstruc/reports/learning_dataset.md"]
 
 
 def now_iso() -> str:

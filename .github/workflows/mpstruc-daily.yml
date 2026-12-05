@@ -95,6 +95,13 @@ jobs:
           python -m mpstruc.learnlog record
           python -m mpstruc.learnlog summary
 
+      - name: Rebuild the learning dataset (curator edits, feedback, split, report)
+        if: ${{ steps.changed.outputs.yes == 'true' }}
+        working-directory: mpstruc
+        continue-on-error: true
+        timeout-minutes: 5
+        run: python -m mpstruc.learnset build
+
       - name: Commit updated data
         if: ${{ steps.changed.outputs.yes == 'true' }}
         working-directory: mpstruc

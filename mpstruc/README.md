@@ -100,6 +100,7 @@ that file with `python3 -m mpstruc.web` whenever the XML snapshot changes. Previ
 | `../.github/workflows/mpstruc-daily.yml` | Daily check: when official mpstruc changed, rebuild `../data/mpstruc.json`, refresh what it lists, append learning records (see "Daily check and learning log") |
 | `mpstruc/status.py` | Whether mpstruc changed (`changed`), and which suggestions / approved / pushed structures it lists now (`refresh`) |
 | `mpstruc/learnlog.py` | Append-only log of the automation's drafts vs the official listings (`../data/learning/`), its summary `reports/learning.md` |
+| `mpstruc/learnset.py` | The learning dataset around that log: curator edits, feedback, blind rounds, train / held-out split, `reports/learning_dataset.md` |
 
 ## Daily check and learning log
 
@@ -145,6 +146,24 @@ workflows): the newest `data/candidates.json` committed before the snapshot, els
 with a curator decision. `../data/learning/snapshots.jsonl` has one line per comparison.
 `learnlog backfill` filled the log from the snapshots in git history (Oct 2 to Nov 20, 2026);
 `reports/learning.md` is the per-field summary.
+
+**Learning dataset** (`python -m mpstruc.learnset build`, run by both workflows after the log; also
+by hand with `--blind-dir` pointing at a `cache/blind` from the blind rounds). From git history and
+saved data it rebuilds, around `pairs.jsonl`:
+
+| File | What one line is |
+|---|---|
+| `../data/learning/curator_edits.jsonl` | A structure a curator decided by hand in any `curation.json` version (last state): draft -> curator per field (placement, subfamily, owner, membrane, and `mp` -> `mpEdited` text fields), status history, and which of the two agrees with the official listing once mpstruc has it |
+| `../data/learning/feedback.jsonl` | A curator comment (`feedback.json`, every version), sorted into the listing fields it is about, with the draft it was about and the official listing once mpstruc has it |
+| `../data/learning/blind.jsonl` | A structure of a blind round (Jan-Jun 2026 releases): mpstruc's truth and the automation's blind decisions at the baseline (8f82d60 = 57fded3) and after round 3 (0788a40). Kept as committed when the cache is missing (as in Actions) |
+| `../data/learning/split.json` | The train / held-out split and its counts |
+
+The split is by time: each record's week is the ISO week of the snapshot it was found in (or of the
+decision / comment); whole weeks, newest first, are held out until they hold at least 25% of the
+arrivals, and everything on or after that cut-off is held out. It rolls forward as weeks are added.
+The blind rounds keep their frozen split (r1-r3 train, test held out). `reports/learning_dataset.md`
+has the counts per field and per week, the misses, the rejected structures mpstruc later listed and
+the accepted ones it does not list yet. `curation.json` and `feedback.json` are only read.
 
 ## Design decisions
 
