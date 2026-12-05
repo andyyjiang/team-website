@@ -230,12 +230,19 @@ links.addEventListener("click", (event) => {
       if (!canvas.isConnected) return;
       fig.classList.remove("loading");
       msg.hidden = true;
+      const label = (m) => {
+        const keys = "Drag, or use the arrow keys, to turn it; plus and minus zoom, 0 resets.";
+        canvas.setAttribute("aria-label", `3D cartoon of PDB ${id}${lg ? ", slowly turning" : ""}: ${window.mpMol.describe(m)}. ${keys}`);
+        const chainKey = fig.querySelector(".mol-chains");
+        const showing = !fig.querySelector(".mp-preview-stage").hidden;
+        if (chainKey) { chainKey.innerHTML = window.mpMol.legend(m, { compact: !lg }); chainKey.hidden = !chainKey.innerHTML || !showing; }
+        // Big structures draw helices as cylinders: the shape key says so too.
+        const sw = fig.querySelector(".mol-sw-helix");
+        if (sw) { sw.classList.toggle("mol-sw-cyl", !!m.helixAxis); sw.parentNode.lastChild.textContent = m.helixAxis ? "helix (cylinder)" : "helix"; }
+      };
       window.mpMol.mount(canvas, model, { autoRotate: lg, key: `${id}:${fig.dataset.size}`, tiltKeys: true,
-                                          tilt: lg ? model.tilt : undefined });
-      const keys = "Drag, or use the arrow keys, to turn it; plus and minus zoom, 0 resets.";
-      canvas.setAttribute("aria-label", `3D cartoon of PDB ${id}${lg ? ", slowly turning" : ""}: ${window.mpMol.describe(model)}. ${keys}`);
-      const chainKey = fig.querySelector(".mol-chains");
-      if (chainKey) { chainKey.innerHTML = window.mpMol.legend(model, { compact: !lg }); chainKey.hidden = !chainKey.innerHTML; }
+                                          tilt: lg ? model.tilt : undefined, onModel: label });
+      label(model);
       fig.dataset.ready = "1";
     }).catch(() => { if (fig.isConnected) failPreview(fig); });
   }
@@ -9443,7 +9450,7 @@ links.addEventListener("click", (event) => {
 // bilayer, with maraviroc) and by previews of any PDB entry (C-alpha
 // coordinates from the RCSB ModelServer; secondary structure and molecule
 // names from one RCSB Data API request).
-//   mpMol.mount(canvas, model, {autoRotate, membrane, key, tiltKeys}) -> viewer
+//   mpMol.mount(canvas, model, {autoRotate, membrane, key, tiltKeys, onModel}) -> viewer
 //   mpMol.load(pdbId) -> Promise<model>   (cached in memory per PDB ID)
 //   mpMol.legend(model, {compact}) -> HTML of the chain key; mpMol.describe(model) -> text
 // Zoom: wheel or pinch while the canvas has focus (or with Ctrl), +/- keys;
@@ -9456,16 +9463,29 @@ links.addEventListener("click", (event) => {
   const live = new Set();
   const views = new Map();  // remembered rotation/zoom per key, so a re-render keeps the view
   const byCanvas = new WeakMap();
+  // Offscreen viewers do not redraw on a resize or theme change (a page of
+  // many previews would redraw them all in one frame); they are marked stale
+  // and catch up when they scroll into view.
+  const refresh = (v, what) => {
+    v.stale = v.stale | what;
+    if (!v.onScreen) return;
+    if (v.stale & 1) v.resize(); else if (v.stale & 2) v.readTheme();
+    v.stale = 0;
+    v.request();
+  };
   const io = new IntersectionObserver((entries) => entries.forEach((e) => {
     const v = byCanvas.get(e.target);
-    if (v) { v.onScreen = e.isIntersecting; v.wake(); }
+    if (!v) return;
+    v.onScreen = e.isIntersecting;
+    if (v.onScreen && v.stale) refresh(v, 0);
+    v.wake();
   }));
   const ro = new ResizeObserver((entries) => entries.forEach((e) => {
     const v = byCanvas.get(e.target);
-    if (v) { v.resize(); v.request(); }
+    if (v) refresh(v, 1);
   }));
   document.addEventListener("visibilitychange", () => live.forEach((v) => v.wake()));
-  const retheme = () => live.forEach((v) => { v.readTheme(); v.request(); });
+  const retheme = () => live.forEach((v) => refresh(v, 2));
   darkMq.addEventListener("change", retheme);
   reduce.addEventListener("change", () => live.forEach((v) => v.wake()));
 
@@ -9483,7 +9503,8 @@ links.addEventListener("click", (event) => {
   // ---- colour slots ----------------------------------------------------------
   // Slot 0-35: chain colours. 12 hues, ordered so that neighbouring palette
   // entries (and next-but-one) stay at least CIELAB ΔE 20 apart in normal
-  // vision and simulated deutan/protan/tritan vision, in both themes. Chains
+  // vision and simulated deutan/protan/tritan vision (Machado 2009 at full
+  // severity, CIE76, cyclically, as chains 12 and 13 also meet), in both themes. Chains
   // are coloured in file order, where ring neighbours usually follow each other.
   // Chains 13-24 take the lighter step (slots 12-23) and chains 25-36 the deeper
   // step (slots 24-35) of the hues, shifted by half and a quarter of the palette
@@ -9604,9 +9625,15 @@ links.addEventListener("click", (event) => {
         return unit3(a) || v;
       });
     }
+    // Spline guide points: inside a strand, (P[i-1] + 2P[i] + P[i+1]) / 4, which
+    // irons out the ~1 Å pleat zigzag of the C-alphas so strands read as smooth
+    // arrows (strand ends and everything else stay on the C-alphas). The pleat
+    // still sets the strand normals above.
+    const G = P.map((p, i) => (i > 0 && i + 1 < n && run[i].ss === "E" && run[i - 1].ss === "E" && run[i + 1].ss === "E"
+      ? mul3(add3(add3(P[i - 1], P[i + 1]), mul3(p, 2)), 0.25) : p));
     let prevN = N[0];
     for (let i = 0; i + 1 < n; i++) {
-      const p0 = P[i > 0 ? i - 1 : i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2 < n ? i + 2 : i + 1];
+      const p0 = G[i > 0 ? i - 1 : i], p1 = G[i], p2 = G[i + 1], p3 = G[i + 2 < n ? i + 2 : i + 1];
       const a = run[i].ss, b = run[i + 1].ss;
       const strand = a === "E" && b === "E";
       const arrow = strand && (i + 2 >= n || run[i + 2].ss !== "E");
@@ -9641,7 +9668,9 @@ links.addEventListener("click", (event) => {
           out.tp.push(...A.pos, ...B.pos); out.tw.push(RIB.C * s); out.tk.push(baseOf(r.col, "C", r.faint)); out.ta.push(aoQ(r));
           continue;
         }
-        const ext = k + 1 < nsub || i + 2 < n ? 0.2 : 0;
+        // Overlap each quad slightly with the next (hides antialiasing hairlines);
+        // helices need more because the ribbon twists, smooth flat strands less.
+        const ext = k + 1 < nsub || i + 2 < n ? (strand ? 0.12 : 0.2) : 0;
         const Bp = add3(B.pos, mul3(sub3(B.pos, A.pos), ext));
         const cls = a === "C" || (a === "E" && b !== "E") ? b : b === "C" ? a : tm < 0.5 ? a : b;
         out.qp.push(...add3(A.pos, mul3(A.side, A.w)), ...add3(Bp, mul3(B.side, B.w)),
@@ -9671,7 +9700,13 @@ links.addEventListener("click", (event) => {
     });
     const sorted = cnt.slice().sort((a, b) => a - b);
     const lo = sorted[Math.floor(sorted.length * 0.15)], hi = sorted[Math.floor(sorted.length * 0.92)];
-    res.forEach((r, i) => { r.ao = hi > lo ? Math.max(0, Math.min(1, (cnt[i] - lo) / (hi - lo))) : 0; });
+    const raw = cnt.map((c) => (hi > lo ? Math.max(0, Math.min(1, (c - lo) / (hi - lo))) : 0));
+    // Smoothed along the chain (5 residues), so neighbouring segments rarely change step.
+    res.forEach((r, i) => {
+      let sum = 0, k = 0;
+      for (let j = Math.max(0, i - 2); j <= Math.min(res.length - 1, i + 2); j++) if (res[j].c === r.c) { sum += raw[j]; k++; }
+      r.ao = sum / k;
+    });
   }
 
   // Pack the primitive lists (and any ligand atoms) into typed arrays.
@@ -9683,7 +9718,15 @@ links.addEventListener("click", (event) => {
     lig.forEach((l, i) => P.set(l.p, (nq * 4 + nt * 2 + i) * 3));
     let zr = 1;
     for (let i = 0; i < P.length; i += 3) zr = Math.max(zr, Math.hypot(P[i], P[i + 1], P[i + 2]));
-    return { nq, nt, nl, P, QN: new Float32Array(geo.qn), QK: Uint16Array.from(geo.qk), QA: Uint8Array.from(geo.qa),
+    // Tube ends: bit 0 when a segment's start is not the previous segment's end,
+    // bit 1 when its end is not the next one's start (those get round outline caps).
+    const tp = geo.tp, TE = new Uint8Array(nt);
+    const same = (a, b) => tp[a] === tp[b] && tp[a + 1] === tp[b + 1] && tp[a + 2] === tp[b + 2];
+    for (let t = 0; t < nt; t++) {
+      if (!(t > 0 && same(t * 6, t * 6 - 3))) TE[t] |= 1;
+      if (!(t + 1 < nt && same(t * 6 + 3, t * 6 + 6))) TE[t] |= 2;
+    }
+    return { nq, nt, nl, P, TE, QN: new Float32Array(geo.qn), QK: Uint16Array.from(geo.qk), QA: Uint8Array.from(geo.qa),
              TW: new Float32Array(geo.tw), TK: Uint16Array.from(geo.tk), TA: Uint8Array.from(geo.ta),
              LE: Uint8Array.from(lig, (l) => ELEM[l.e] ?? 0), zr };
   }
@@ -9713,7 +9756,7 @@ links.addEventListener("click", (event) => {
     const c = (n) => cols.indexOf(n);
     const X = c("Cartn_x"), Y = c("Cartn_y"), Z = c("Cartn_z"), SEQ = c("label_seq_id"), MOD = c("pdbx_PDB_model_num");
     const CH = c("label_asym_id") >= 0 ? c("label_asym_id") : c("auth_asym_id");
-    const ATOM = c("label_atom_id"), EL = c("type_symbol");
+    const ATOM = c("label_atom_id"), EL = c("type_symbol"), AUTH = c("auth_asym_id"), ENT = c("label_entity_id");
     if (X < 0 || Y < 0 || Z < 0 || CH < 0) throw new Error("missing columns");
     const tok = /'[^']*'(?=\s|$)|"[^"]*"(?=\s|$)|\S+/g;
     const out = [], seen = new Set();
@@ -9733,7 +9776,12 @@ links.addEventListener("click", (event) => {
       seen.add(key);
       const p = [+f[X], +f[Y], +f[Z]];
       if (p.some((v) => !Number.isFinite(v))) continue;
-      out.push({ p, c: ch, n: +seq });
+      const r = { p, c: ch, n: +seq };
+      // Author chain ID and entity, so the chain key is right (and groups
+      // copies of one molecule) even when the RCSB Data API request fails.
+      if (AUTH >= 0) r.a = f[AUTH].replace(/^['"]|['"]$/g, "");
+      if (ENT >= 0 && f[ENT] !== "." && f[ENT] !== "?") r.e = f[ENT];
+      out.push(r);
     }
     return out;
   }
@@ -9850,10 +9898,11 @@ links.addEventListener("click", (event) => {
     const order = [];
     for (const r of all) if (order[order.length - 1] !== r.c && !order.includes(r.c)) order.push(r.c);
     const slotOf = new Map(order.map((c, i) => [c, chainSlot(i)]));
-    const names = (ssMap && ssMap.chains) || new Map();
+    const names = (ssMap && ssMap.chains) || new Map(), firstRes = new Map();
+    for (const r of all) if (!firstRes.has(r.c)) firstRes.set(r.c, r);
     const chainList = order.map((c) => {
-      const x = names.get(c) || {};
-      return { asym: c, auth: x.auth || c, entity: x.entity || "", name: x.name || "", slot: slotOf.get(c) };
+      const x = names.get(c) || {}, r = firstRes.get(c) || {};
+      return { asym: c, auth: x.auth || r.a || c, entity: x.entity || r.e || "", name: x.name || "", slot: slotOf.get(c) };
     });
     const spectrum = SPECTRUM_SINGLE && order.length === 1;
     const step = n0 > MAX_CA ? Math.ceil(n0 / MAX_CA) : 1;
@@ -10035,7 +10084,12 @@ links.addEventListener("click", (event) => {
     return out.join(", ");
   }
   const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
-  // Chains grouped by molecule (entity): name, then one coloured chip per chain.
+  // Author chain IDs in reading order: shorter first, numbers by value, else
+  // by code point (A–Z, then a–z), so runs collapse into ranges.
+  const byId = (x, y) => x.auth.length - y.auth.length
+    || (/^\d+$/.test(x.auth) && /^\d+$/.test(y.auth) ? x.auth - y.auth : x.auth < y.auth ? -1 : x.auth > y.auth ? 1 : 0);
+  // Chains grouped by molecule (entity), each group's chains sorted by ID
+  // (colours stay assigned in file order; each chip carries its own colour).
   function groups(model) {
     const by = new Map();
     for (const c of model.chainList || []) {
@@ -10043,7 +10097,9 @@ links.addEventListener("click", (event) => {
       if (!by.has(k)) by.set(k, { name: sentence(c.name), chains: [] });
       by.get(k).chains.push(c);
     }
-    return [...by.values()];
+    const gs = [...by.values()];
+    gs.forEach((g) => g.chains.sort(byId));
+    return gs;
   }
   // The chain key. Large previews: one row per molecule (name, "chains A–L",
   // one chip per chain in its colour). `compact` (small previews): a strip of
@@ -10058,7 +10114,7 @@ links.addEventListener("click", (event) => {
     }
     if (opts.compact) {
       if (list.length < 2) return "";
-      const dots = list.slice(0, 24).map((c) => `<i class="mol-dot" style="--c:${slotCss(c.slot)}"></i>`).join("");
+      const dots = list.slice().sort(byId).slice(0, 24).map((c) => `<i class="mol-dot" style="--c:${slotCss(c.slot)}"></i>`).join("");
       return `<li class="mol-chain-row mol-chain-strip"><span class="mol-dots" aria-hidden="true">${dots}</span><span>${plural(list.length, "chain")}</span></li>`;
     }
     const gs = groups(model);
@@ -10076,24 +10132,31 @@ links.addEventListener("click", (event) => {
     }
     return rows.join("");
   }
-  // Text for the canvas's aria-label: colours named per chain for up to 6
-  // chains, otherwise per molecule with counts.
+  // Text for the canvas's aria-label. Up to 6 chains: per molecule, its name
+  // once, then each chain's colour; more: per molecule with counts and ID ranges.
+  // The shapes follow the drawing (helix cylinders for big structures).
   function describe(model) {
     if (!model) return "";
-    const shapes = "helices are coiled ribbons, beta-strands arrows and loops thin tubes";
+    const shapes = `helices are ${model.helixAxis ? "smooth cylinders" : "coiled ribbons"}, beta-strands arrows and loops thin tubes`;
     const list = model.chainList || [];
     if (model.spectrum) return `one chain, coloured from blue at its N-terminus to red at its C-terminus; ${shapes}`;
     if (list.length <= 1) {
       const c = list[0], nm = c && c.name ? `${sentence(c.name)}, ` : "";
       return `${nm}one chain${c ? ` (${c.auth})` : ""} in ${c ? slotName(c.slot) : HUE_NAMES[0]}; ${shapes}`;
     }
-    if (list.length <= 6) {
-      const each = list.map((c) => `chain ${c.auth} ${slotName(c.slot)}${c.name ? ` (${sentence(c.name)})` : ""}`);
-      return `coloured by chain: ${each.join(", ")}; ${shapes}`;
-    }
     const gs = groups(model);
-    const named = gs.slice(0, 4).map((g) => `${g.chains.length} × ${g.name || "unnamed molecule"} (chains ${idRanges(g.chains.map((c) => c.auth))})`);
-    return `${model.chains} chains, each in its own colour: ${named.join(", ")}${gs.length > 4 ? `, and ${plural(gs.length - 4, "more molecule")}` : ""}; ${shapes}`;
+    if (list.length <= 6) {
+      const each = gs.map((g) => {
+        const cols = g.chains.map((c, k) => `${k ? "" : g.chains.length === 1 ? "chain " : "chains "}${c.auth} ${slotName(c.slot)}`).join(", ");
+        if (!g.name) return cols;
+        return g.chains.length === 1 ? `${g.name}, ${cols}` : `${g.chains.length} chains of ${g.name}, coloured ${cols.replace(/^chains /, "")}`;
+      });
+      return `coloured by chain: ${each.join("; ")}; ${shapes}`;
+    }
+    const named = gs.slice(0, 4).map((g) => `${g.chains.length} × ${g.name || "unnamed molecule"} (${g.chains.length === 1 ? "chain" : "chains"} ${idRanges(g.chains.map((c) => c.auth))})`);
+    const slots = new Set(list.map((c) => c.slot)).size;
+    const colours = slots < list.length ? `${model.chains} chains in ${slots} colours (colours repeat after chain ${slots})` : `${model.chains} chains, each in its own colour`;
+    return `${colours}: ${named.join(", ")}${gs.length > 4 ? `, and ${plural(gs.length - 4, "more molecule")}` : ""}; ${shapes}`;
   }
 
   // ---- theme -----------------------------------------------------------------
@@ -10121,8 +10184,8 @@ links.addEventListener("click", (event) => {
   const mix = (a, b, t) => [0, 1, 2].map((k) => a[k] + (b[k] - a[k]) * t);
   const hex = (c) => `rgb(${c.map((x) => Math.round(Math.max(0, Math.min(255, x)))).join(",")})`;
   const WHITE = [255, 255, 255], BLACK = [0, 0, 0];
-  const CHAIN_FB = ["#3b78c4", "#c99a1e", "#c94f7c", "#b462b0", "#6b9a35", "#7f63c9",
-                    "#2fa3bf", "#e07b39", "#4f6aa3", "#2e9e74", "#6e7f8f", "#a95b3d"];
+  const CHAIN_FB = ["#3b78c4", "#c79b21", "#c84e7b", "#ba60a9", "#6b9a35", "#7f63c9",
+                    "#2fa3bf", "#e07b39", "#4467a2", "#31a176", "#788898", "#a85b3b"];
   const SPEC_FB = ["#3f6fd1", "#2fa3bf", "#3aa66a", "#c9b02a", "#e2843a", "#d1484e"];
   // Colour of one primitive variant, built lazily and cached as a CSS string:
   // base (slot, class, faint) x face (outer/inner) x diffuse step x specular step x fog step.
@@ -10256,7 +10319,11 @@ links.addEventListener("click", (event) => {
     const pts = new Map();
     let pinch = null;
     const spread = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+    // Focus that came from a pointer (a drag focuses the canvas, which has
+    // tabindex) must not turn the plain wheel into zoom.
+    let pointerFocus = false;
     const down = (e) => {
+      pointerFocus = true;
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       canvas.setPointerCapture(e.pointerId);
       if (pts.size === 2) { v.dragging = null; pinch = { d: spread(), z: v.zoom }; }
@@ -10273,15 +10340,25 @@ links.addEventListener("click", (event) => {
     };
     const up = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) v.dragging = null; };
     const reset = () => { v.angle = angle0; v.tilt = tilt0; v.zoom = 1; schedule(); };
-    // The wheel zooms only while the canvas has focus, or with Ctrl (trackpad
-    // pinch arrives as Ctrl+wheel), so scrolling the page is never captured.
+    // The plain wheel zooms only while the canvas has keyboard focus (Tab, not
+    // a click or drag); Ctrl+wheel (and trackpad pinch, which arrives as
+    // Ctrl+wheel) always zooms. At the zoom limit the wheel scrolls the page
+    // again, so scrolling is never captured.
+    const keyFocus = () => {
+      if (document.activeElement !== canvas || pointerFocus) return false;
+      try { return canvas.matches(":focus-visible"); } catch (_) { return true; }
+    };
     const wheel = (e) => {
-      if (!e.ctrlKey && document.activeElement !== canvas) return;
-      e.preventDefault();
+      if (!e.ctrlKey && !keyFocus()) return;
       const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+      if (!dy || (dy > 0 && v.zoom <= ZMIN) || (dy < 0 && v.zoom >= ZMAX)) return;
+      e.preventDefault();
       zoomTo(v.zoom * Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.0015)));
     };
+    const blur = () => { pointerFocus = false; };
     const key = (e) => {
+      if (e.key === "Tab") return;
+      pointerFocus = false;
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") v.angle += e.key === "ArrowLeft" ? -0.15 : 0.15;
       else if (opts.tiltKeys && (e.key === "ArrowUp" || e.key === "ArrowDown"))
         v.tilt = Math.max(-TILT, Math.min(TILT, v.tilt + (e.key === "ArrowUp" ? -0.12 : 0.12)));
@@ -10292,7 +10369,7 @@ links.addEventListener("click", (event) => {
       schedule(); e.preventDefault();
     };
     const evs = [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up],
-                 ["keydown", key], ["dblclick", reset]];
+                 ["keydown", key], ["dblclick", reset], ["blur", blur]];
     evs.forEach(([n, f]) => canvas.addEventListener(n, f));
     canvas.addEventListener("wheel", wheel, { passive: false });
     v.destroy = () => {
@@ -10303,7 +10380,9 @@ links.addEventListener("click", (event) => {
       live.delete(v); byCanvas.delete(canvas);
     };
     v.isRunning = () => !!v.raf && running();
-    v.setModel = (m) => { v.model = m; v.buf = null; v.readTheme(); v.request(); };
+    // A swapped-in model (see retrySS) may name its chains differently, so the
+    // page's chain key and aria-label are refreshed through opts.onModel.
+    v.setModel = (m) => { v.model = m; v.buf = null; v.fit = null; v.readTheme(); v.request(); if (opts.onModel) opts.onModel(m); };
 
     byCanvas.set(canvas, v);
     live.add(v);
@@ -10389,7 +10468,7 @@ links.addEventListener("click", (event) => {
       const pr = PERSP / (PERSP - z1);
       X[i] = cx + x1 * sc * pr; Y[i] = cy - (y1 + yOff) * sc * pr; Z[i] = z1; R[i] = pr;
     }
-    const NL = total > BIG ? LAYERS_BIG : LAYERS;
+    const big = total > BIG, NL = big ? LAYERS_BIG : LAYERS;
     const zr = g.zr, layerOf = (z) => Math.max(0, Math.min(NL - 1, Math.floor((z + zr) / (2 * zr) * NL)));
     const QN = g.QN, QK = g.QK, QA = g.QA, Lx = LIGHT[0], Ly = LIGHT[1], Lz = LIGHT[2], Hx = HALF[0], Hy = HALF[1], Hz = HALF[2];
     for (let q = 0; q < nq; q++) {
@@ -10410,7 +10489,7 @@ links.addEventListener("click", (event) => {
       const spq = sp16 > 0.35 ? 1 : 0;
       K[q] = (layerOf(z) * KEYS + ((QK[q] * 2 + face) * DL + d) * SL + spq) * KEY_SPAN + q;
     }
-    const tb = nq * 4, TK = g.TK, TA = g.TA;
+    const tb = nq * 4, TK = g.TK, TA = g.TA, TE = g.TE;
     for (let t = 0; t < nt; t++) {
       const b = tb + t * 2;
       K[nq + t] = (layerOf((Z[b] + Z[b + 1]) * 0.5) * KEYS + TUBE0 + TK[t] * 4 + TA[t]) * KEY_SPAN + nq + t;
@@ -10430,19 +10509,28 @@ links.addEventListener("click", (event) => {
     const hox = LIGHT[0] * 0.22, hoy = -LIGHT[1] * 0.22;
     ctx.lineCap = "round"; ctx.lineJoin = "round";
     // Tubes of one depth layer are drawn in three passes (all rims, all bodies,
-    // all highlights), so consecutive segments join without visible rings.
+    // all highlights). Consecutive segments of a group share one subpath (round
+    // joins). Rims have butt caps, so a rim never paints a dark disc across the
+    // neighbouring segment (which may sit in the next depth layer); only real
+    // tube ends get a round rim cap (a filled disc). Bodies keep round caps,
+    // which cover the joints between layers.
     let pending = [], curLayer = -1;
     const edges = new Map();
     const flush = () => {
       edges.forEach((e) => { ctx.strokeStyle = e.colour; ctx.lineWidth = e.lw; ctx.stroke(e.path); });
       edges.clear();
       if (!pending.length) return;
-      for (const t of pending) { ctx.strokeStyle = t.rim; ctx.lineWidth = t.lw + Math.max(small ? 1.1 : 0.8, t.lw * 0.16); ctx.stroke(t.path); }
+      for (const t of pending) {
+        ctx.lineCap = t.fine ? "butt" : "round";
+        ctx.strokeStyle = t.rim; ctx.lineWidth = t.lw + Math.max(small ? 1.1 : 0.8, t.lw * 0.16); ctx.stroke(t.path);
+        if (t.caps) { ctx.fillStyle = t.rim; ctx.fill(t.caps); }
+      }
+      ctx.lineCap = "round";
       for (const t of pending) { ctx.strokeStyle = t.body; ctx.lineWidth = t.lw * 0.84; ctx.stroke(t.path); }
       for (const t of pending) {
         if (!t.hi) continue;
         ctx.save(); ctx.translate(hox * t.lw, hoy * t.lw);
-        ctx.strokeStyle = t.hi; ctx.lineWidth = t.lw * 0.34; ctx.stroke(t.path);
+        ctx.strokeStyle = t.hi; ctx.lineWidth = t.lw * 0.34; ctx.stroke(t.hiPath);
         ctx.restore();
       }
       pending = [];
@@ -10485,15 +10573,50 @@ links.addEventListener("click", (event) => {
       } else if (key < ATOM0) {
         const k2 = key - TUBE0, base = k2 >> 2, ao = k2 & 3, t0 = first - nq;
         const lw = Math.max(1, g.TW[t0] * sc * R[tb + t0 * 2]);
-        const path = new Path2D();
+        const rr = (lw + Math.max(small ? 1.1 : 0.8, lw * 0.16)) / 2;
+        // Thin tubes (under 3 px) show no seams: plain round-capped strokes,
+        // which keeps very large structures fast.
+        const fine = lw >= 3;
+        const path = new Path2D(), hiPath = lw > 2 && !big ? new Path2D() : null, ex = lw * 0.3;
+        let caps = null, prev = -2;
         for (let m = i; m < j; m++) {
-          const b = tb + (K[m] % KEY_SPAN - nq) * 2;
-          path.moveTo(X[b], Y[b]); path.lineTo(X[b + 1], Y[b + 1]);
+          const t = K[m] % KEY_SPAN - nq, b = tb + t * 2, e = TE[t];
+          const join = t === prev + 1 && !(e & 1);
+          prev = t;
+          if (!fine) {
+            if (join) path.lineTo(X[b + 1], Y[b + 1]);
+            else { path.moveTo(X[b], Y[b]); path.lineTo(X[b + 1], Y[b + 1]); }
+            if (hiPath) { hiPath.moveTo(X[b], Y[b]); hiPath.lineTo(X[b + 1], Y[b + 1]); }
+            continue;
+          }
+          // Open ends of a subpath at inner joints reach 1 px past the joint,
+          // so two butt-capped rims meeting there leave no antialiasing seam.
+          const dx = X[b + 1] - X[b], dy = Y[b + 1] - Y[b], l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
+          const last = (e & 2) || m + 1 >= j || K[m + 1] % KEY_SPAN - nq !== t + 1, x1 = last && !(e & 2) ? 1 : 0;
+          if (join) path.lineTo(X[b + 1] + ux * x1, Y[b + 1] + uy * x1);
+          else {
+            const x0 = e & 1 ? 0 : 1;
+            path.moveTo(X[b] - ux * x0, Y[b] - uy * x0); path.lineTo(X[b + 1] + ux * x1, Y[b + 1] + uy * x1);
+          }
+          if (hiPath) {
+            // Highlights as separate segments lengthened at inner joints, so a
+            // neighbour's round body cap (drawn later, from a nearer layer)
+            // cannot cut a gap into the highlight.
+            const s0 = e & 1 ? 0 : ex, s1 = e & 2 ? 0 : ex;
+            hiPath.moveTo(X[b] - ux * s0, Y[b] - uy * s0); hiPath.lineTo(X[b + 1] + ux * s1, Y[b + 1] + uy * s1);
+          }
+          if (e) {
+            caps = caps || new Path2D();
+            if (e & 1) { caps.moveTo(X[b] + rr, Y[b]); caps.arc(X[b], Y[b], rr, 0, Math.PI * 2); }
+            if (e & 2) { caps.moveTo(X[b + 1] + rr, Y[b + 1]); caps.arc(X[b + 1], Y[b + 1], rr, 0, Math.PI * 2); }
+          }
         }
-        // Shaded tube: dark rim (outline), body, then a soft highlight offset towards the light.
+        // Shaded tube: dark rim (outline), body, then a soft highlight offset
+        // towards the light. Occlusion darkens only the rim: body colours that
+        // stepped with it showed as bands along the tube.
         const rimD = base & 1 ? 4 : small || ao > 1 ? 0 : 1;
-        pending.push({ path, lw, rim: colour(base, 0, rimD, 0, fog), body: colour(base, 0, Math.max(2, 6 - ao), 0, fog),
-                       hi: lw > 2 ? colour(base, 0, Math.max(4, 7 - ao), ao > 1 ? 0 : 1, fog) : null });
+        pending.push({ path, hiPath, caps, fine, lw, rim: colour(base, 0, rimD, 0, fog), body: colour(base, 0, 5, 0, fog),
+                       hi: hiPath ? colour(base, 0, 6, 1, fog) : null });
       } else {
         const spr = theme.atoms[key - ATOM0] || theme.atoms[0];
         for (let m = i; m < j; m++) {

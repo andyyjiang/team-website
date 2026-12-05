@@ -87,17 +87,17 @@
      if the viewer's SPECTRUM_SINGLE is on) and the neutral colour of the shape
      swatches in the keys. */
   --mol-chain-1: #3b78c4;  /* blue */
-  --mol-chain-2: #c99a1e;  /* ochre */
-  --mol-chain-3: #c94f7c;  /* rose */
-  --mol-chain-4: #b462b0;  /* orchid */
+  --mol-chain-2: #c79b21;  /* ochre */
+  --mol-chain-3: #c84e7b;  /* rose */
+  --mol-chain-4: #ba60a9;  /* orchid */
   --mol-chain-5: #6b9a35;  /* olive */
   --mol-chain-6: #7f63c9;  /* violet */
   --mol-chain-7: #2fa3bf;  /* cyan */
   --mol-chain-8: #e07b39;  /* orange */
-  --mol-chain-9: #4f6aa3;  /* slate-blue */
-  --mol-chain-10: #2e9e74;  /* green */
-  --mol-chain-11: #6e7f8f;  /* blue-grey */
-  --mol-chain-12: #a95b3d;  /* rust */
+  --mol-chain-9: #4467a2;  /* slate-blue */
+  --mol-chain-10: #31a176;  /* green */
+  --mol-chain-11: #788898;  /* blue-grey */
+  --mol-chain-12: #a85b3b;  /* rust */
   --mol-spec-1: #3f6fd1;
   --mol-spec-2: #2fa3bf;
   --mol-spec-3: #3aa66a;
@@ -148,17 +148,17 @@
     --thumb-blend: normal;
     --thumb-bg: #ffffff;
     --mol-chain-1: #6ea4f0;
-    --mol-chain-2: #e6be45;
-    --mol-chain-3: #ec79a3;
-    --mol-chain-4: #da8ad6;
+    --mol-chain-2: #dec245;
+    --mol-chain-3: #ec78a2;
+    --mol-chain-4: #dc8ad4;
     --mol-chain-5: #97c45a;
-    --mol-chain-6: #a88cf2;
-    --mol-chain-7: #55c6e0;
+    --mol-chain-6: #a08df6;
+    --mol-chain-7: #58c6e0;
     --mol-chain-8: #f59a5c;
-    --mol-chain-9: #8099d6;
-    --mol-chain-10: #4fc596;
-    --mol-chain-11: #9aabbb;
-    --mol-chain-12: #d98463;
+    --mol-chain-9: #6589c5;
+    --mol-chain-10: #59ce9f;
+    --mol-chain-11: #9bacbc;
+    --mol-chain-12: #d78361;
     --mol-spec-1: #6e9cf5;
     --mol-spec-2: #5ccbe3;
     --mol-spec-3: #62cf8e;
@@ -823,6 +823,7 @@ a.mp-pdb:hover { color: var(--color-accent); text-decoration-color: currentColor
   width: 20px; height: 9px;
   background: radial-gradient(ellipse 3px 5px at 50% 50%, var(--mol-shape) 92%, transparent 100%) 0 0 / 5px 9px repeat-x;
 }
+.mol-sw-helix.mol-sw-cyl { height: 7px; border-radius: 4px; background: var(--mol-shape); }
 .mol-sw-strand {
   width: 20px; height: 10px; background: var(--mol-shape);
   clip-path: polygon(0 25%, 58% 25%, 58% 0, 100% 50%, 58% 100%, 58% 75%, 0 75%);
