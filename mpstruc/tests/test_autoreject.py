@@ -502,6 +502,77 @@ def test_update_text_keeps_editing_entries_byte_for_byte():
     assert new == text and counts == {"rejected": [], "unrejected": []}
 
 
+
+# A curator can add a structure the weekly job did not suggest (the site's "Add a
+# structure" form): a curation entry with status "editing" (later "approved"),
+# manual: true, who added it and the whole listing, and no suggestion fields.
+def _manual(status="editing", **kw):
+    e = {"status": status, "placement": "parent", "subgroup": "G03-S084", "owner": "",
+         "by": "andyyjiang", "byName": "Andy", "at": "2026-12-05T10:00:00.000Z",
+         "title": "Structure of a manual transporter", "released": "2026-11-25", "organism": "Escherichia coli",
+         "res": 3.1, "method": "ELECTRON MICROSCOPY", "pmid": None, "doi": "10.1000/xyz123",
+         "mp": {"name": "Manual transporter", "species": "Escherichia coli", "taxonomicDomain": "Bacteria",
+                "expressedInSpecies": None, "resolution": "3.10", "description": "cryo-EM structure", "relatedLine": None,
+                "bibliography": {"pubMedId": None, "authors": "Doe J, &amp; Roe R", "year": "2026", "title": "x",
+                                 "journal": None, "volume": None, "issue": None, "pages": None, "doi": "10.1000/xyz123"},
+                "related": ["8ABC"]},
+         "manual": True, "added": {"by": "andyyjiang", "byName": "Andy", "at": "2026-12-05T10:00:00.000Z", "source": "typed"},
+         "confirmed": {"by": "andyyjiang", "byName": "Andy", "at": "2026-12-05T10:00:00.000Z"}}
+    e.update(kw)
+    return e
+
+
+def _manual_entries():
+    return {"9ZQ9": _manual(), "9ZJ9": _manual("approved", placement="daughter", owner="22XP"),
+            "9ZZ9": _manual("approved", pushed={"by": "andyyjiang", "byName": "Andy", "at": "2026-12-05T11:00:00.000Z"})}
+
+
+def test_manual_entries_are_decided_so_never_suggested():
+    cur = _raw(_manual_entries())
+    assert decided_ids(cur) == {"9ZQ9", "9ZJ9", "9ZZ9"}
+    assert all(autoreject.is_confirmed(e) for e in cur["entries"].values())
+    # The siblings search (same-paper structures from outside the window) skips them too.
+    from mpstruc import siblings
+    got = siblings.select({"doi:x": ["1AAA"]}, {"doi:x": ["1AAA", "9ZQ9", "9ZJ9", "9ZZ9", "7NEW"]},
+                          {"9ZQ9": "2020-01-01", "9ZJ9": "2020-01-01", "9ZZ9": "2020-01-01", "7NEW": "2020-01-01"},
+                          ["2026-06-01", "2026-12-01"], set(), set(), decided_ids(cur) | {"1AAA"})
+    assert set(got) == {"7NEW"}
+
+
+def test_manual_entries_are_never_auto_rejected_tracked_or_marked():
+    ents = _manual_entries()
+    raw = _raw(copy.deepcopy(ents))
+    # Even if a later run lists them as waiting for their paper, or as newly published.
+    cands = [_cand(p, awaiting=TBP) for p in ents]
+    assert update_curation(raw, cands, _rec(list(ents)), AT) == {"rejected": [], "unrejected": []}
+    cands = [_cand(p, publishedOn="2026-11-12") for p in ents]
+    assert update_curation(raw, cands, _rec([], {p: {"on": "2026-11-12"} for p in ents}), AT) == {"rejected": [], "unrejected": []}
+    assert update_curation(raw, [], _rec(), AT) == {"rejected": [], "unrejected": []}
+    assert raw == _raw(ents)
+    rec, added = track_unpublished(_rec(), raw, "2026-12-05")
+    assert added == [] and rec["awaiting"] == {}
+    cands = [_cand("9ZQ9", autoRejected=True)]
+    mark_candidates(cands, raw)
+    assert "autoRejected" not in cands[0]
+
+
+def test_update_text_keeps_manual_entries_byte_for_byte():
+    log = [{"at": "2026-12-05T10:00:00.000Z", "by": "andyyjiang", "byName": "Andy", "action": "add", "pdb": "9ZQ9",
+            "detail": "Added 9ZQ9 by hand as a new parent in X (G03-S084) (not suggested by the automation; details typed by hand); it moves to Editing"}]
+    raw = _raw(_manual_entries(), log)
+    # As the site writes it: JSON.stringify(raw, null, 1) + "\n".
+    text = json.dumps(raw, indent=1, ensure_ascii=False) + "\n"
+    same, parsed, counts = update_text(text, [_cand("9ZQ9", awaiting=TBP)], _rec(["9ZQ9"]), AT)
+    assert same is text and counts == {"rejected": [], "unrejected": []}
+    # A run that rejects another structure rewrites the file but leaves the manual entries as they were.
+    new, parsed, counts = update_text(text, [_cand("35YU", awaiting=TBP)], _rec(["35YU"]), AT)
+    assert counts["rejected"] == ["35YU"]
+    got = json.loads(new)
+    for pdb, e in _manual_entries().items():
+        assert got["entries"][pdb] == e
+        assert json.dumps(got["entries"][pdb]) == json.dumps(e)  # same keys in the same order
+    assert got["log"][0] == log[0]
+
 # The site saves each curator's chosen colour in data/curation.json under a
 # top-level "curators" map; the weekly job must write it back unchanged.
 CURATORS = {"andyyjiang": {"color": "#2563eb", "at": "2026-12-04T09:00:00.000Z"},
