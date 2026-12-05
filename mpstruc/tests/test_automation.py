@@ -65,8 +65,18 @@ def test_fusion_partner_does_not_change_the_protein():
 
 
 def test_partial_protein_overlap_goes_to_review():
-    p = classify(_kb(), "9NEW", _s(["P2"], ["doi-new"]), {}, {})
-    assert p.placement == "review" and p.owner_pdb == "1BBB"
+    from mpstruc import placement_rules
+    table = {"decision": {"subset": {"placement": "daughter", "confidence": 0.8, "rule": "subcomplex", "why": "x"},
+                          "overlap": {"placement": "review"}}}
+    with placement_rules.using(table):
+        # P2 + P4 shares P2 with the P2 + P3 complex, and neither contains the other: curators decide.
+        p = classify(_kb(), "9NEW", _s(["P2", "P4"], ["doi-new"]), {}, {})
+        assert p.placement == "review" and p.owner_pdb == "1BBB" and p.rule == "partial-protein"
+        # P2 alone is a subcomplex of it: a daughter of its parent (placement_rules.json).
+        p = classify(_kb(), "9NEW", _s(["P2"], ["doi-new"]), {}, {})
+        assert (p.placement, p.owner_pdb, p.rule, p.confidence) == ("daughter", "1BBB", "subcomplex", 0.8)
+    with placement_rules.using({}):  # no table: everything partial stays with the curators
+        assert classify(_kb(), "9NEW", _s(["P2"], ["doi-new"]), {}, {}).placement == "review"
 
 
 def test_new_protein_becomes_parent_in_best_family():

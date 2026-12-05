@@ -151,7 +151,10 @@ def test_base_name_and_family_base():
     assert base_name("Electron Transport Chain (ETC) Super Complex III<sub>2</sub>IV") == \
         "Electron Transport Chain (ETC) Super Complex III<sub>2</sub>IV"
     fam = [("glucagon receptor (GCGR)", "2013"), ("glucagon receptor (GCGR)- G<sub>s</sub> complex, apo form", "2024"),
-           ("Glucagon receptor (GCGR)-G<sub>s</sub> complex with bound Peptide 15", "2025")]
+           ("Glucagon receptor (GCGR)-G<sub>s</sub> complex with bound Peptide 15", "2025"),
+           ("Glucagon receptor (GCGR), apo form", "2026")]
+    # half the family's names in lower case: capitalised (naming lesson 3.9; a family written
+    # mostly in lower case keeps it, see test_naming.py)
     assert family_base(fam) == "Glucagon receptor (GCGR)"
 
 

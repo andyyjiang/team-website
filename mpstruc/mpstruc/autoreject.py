@@ -65,7 +65,30 @@ DATA_FILES = ["data/candidates.json", "data/mpstruc.json", "data/import_log.json
               # one (automation.write_rule_files).
               "data/curator_rules.json", "mpstruc/reports/rule_conflicts.md", "mpstruc/reports/rule_conflicts.json",
               # Bookmark anchors of the listings on the official mpstruc site (mpstruc.anchors).
-              "data/mpstruc_links.json"]
+              "data/mpstruc_links.json",
+              # Which suggestions and decisions mpstruc lists now (mpstruc.status), and the
+              # append-only log of drafts vs official listings (mpstruc.learnlog).
+              "data/mpstruc_status.json", "data/learning/pairs.jsonl", "data/learning/snapshots.jsonl",
+              "mpstruc/reports/learning.md",
+              # The learning dataset around it (mpstruc.learnset): curator edits, feedback,
+              # blind rounds, the train / held-out split and its report.
+              "data/learning/curator_edits.jsonl", "data/learning/feedback.jsonl",
+              "data/learning/blind.jsonl", "data/learning/split.json", "mpstruc/reports/learning_dataset.md",
+              # Placement defaults re-counted on the new snapshot (placement_rules refresh, guard-checked).
+              "mpstruc/placement_rules.json",
+              # Naming conventions re-counted the same way (naming refresh, guard-checked).
+              "mpstruc/naming_rules.json",
+              # Bibliography and host conventions re-counted the same way (field_rules refresh, guard-checked).
+              "mpstruc/field_rules.json"]
+# The daily check (.github/workflows/mpstruc-daily.yml) rebuilds only the database page
+# data and the status files; it never writes data/curation.json.
+DAILY_FILES = ["data/mpstruc.json", "data/candidates.json", "data/mpstruc_links.json",
+               "data/mpstruc_status.json", "data/learning/pairs.jsonl", "data/learning/snapshots.jsonl",
+               "mpstruc/reports/learning.md", "data/learning/curator_edits.jsonl", "data/learning/feedback.jsonl",
+               "data/learning/blind.jsonl", "data/learning/split.json", "mpstruc/reports/learning_dataset.md"]
+# The daily check's learned-rule counts, committed separately after the data above so that a slow or
+# failed refresh can never hold back the day's mpstruc update (push --daily --rules-only).
+DAILY_RULE_FILES = ["mpstruc/naming_rules.json", "mpstruc/field_rules.json"]
 
 
 def now_iso() -> str:
@@ -397,6 +420,19 @@ def apply(data: Path) -> dict:
     return counts
 
 
+def daily_message(day: str, data: Path) -> str:
+    """The daily check's commit message, from the newest line of data/learning/snapshots.jsonl."""
+    try:
+        lines = (data / "learning" / "snapshots.jsonl").read_text(encoding="utf-8").splitlines()
+        last = json.loads(lines[-1]) if lines else {}
+    except (OSError, ValueError):
+        last = {}
+    n = {k: int(last.get(k) or 0) for k in ("pair", "miss", "change", "removed")}
+    return (f"Daily mpstruc check ({day}): mpstruc changed (lastEdit {last.get('snapshot') or '?'}); "
+            f"{n['pair'] + n['miss']} newly listed ({n['pair']} suggested, {n['miss']} never suggested), "
+            f"{n['change']} edited, {n['removed']} removed")
+
+
 def _last_counts(data: Path) -> tuple[int, int]:
     try:
         run = (json.loads((data / "import_log.json").read_text()).get("runs") or [{}])[-1]
@@ -412,6 +448,10 @@ def main(argv: list[str] | None = None) -> None:
     p = sub.add_parser("push", help="commit the weekly data files and push them")
     p.add_argument("--branch", required=True)
     p.add_argument("--attempts", type=int, default=3)
+    p.add_argument("--daily", action="store_true",
+                   help="the daily check's files only (never data/curation.json) and its commit message")
+    p.add_argument("--rules-only", action="store_true",
+                   help="with --daily: only the learned naming / bibliography rule tables")
     args = ap.parse_args(argv)
     data = _data_dir()
     if args.cmd == "apply":
@@ -420,6 +460,15 @@ def main(argv: list[str] | None = None) -> None:
               f"{len(counts['unrejected'])} back after publication")
         return
     day = dt.datetime.now(dt.timezone.utc).date().isoformat()
+    if args.daily and args.rules_only:
+        print(publish(data.parent, args.branch, DAILY_RULE_FILES,
+                      lambda: f"Daily mpstruc check ({day}): learned naming and bibliography counts refreshed",
+                      lambda: None, attempts=args.attempts))
+        return
+    if args.daily:
+        print(publish(data.parent, args.branch, DAILY_FILES, lambda: daily_message(day, data),
+                      lambda: None, attempts=args.attempts))
+        return
     result = publish(data.parent, args.branch, DATA_FILES, lambda: commit_message(day, *_last_counts(data)),
                      lambda: apply(data), attempts=args.attempts)
     print(result)

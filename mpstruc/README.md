@@ -25,11 +25,25 @@ python3 -m mpstruc.web            # writes ../data/mpstruc.json for the website 
 python3 -m mpstruc.placement      # how curators place structures -> reports/placement_analysis.md
 python3 -m mpstruc.automation backtest   # fit + test the automation -> model.json, reports/backtest.md
 python3 -m mpstruc.automation run        # this week's suggestions -> ../data/candidates.json
+python3 -m mpstruc.status changed         # did official mpstruc change since ../data/mpstruc.json? (exit 0 yes, 10 no, else error)
+python3 -m mpstruc.status refresh         # which suggestions / approved / pushed structures mpstruc lists now
+python3 -m mpstruc.learnlog record        # drafts vs official for HEAD:data/mpstruc.json -> data/mpstruc.json
+python3 -m mpstruc.learnlog backfill      # the same for every snapshot in git history (idempotent)
+python3 -m mpstruc.learnlog summary       # agreement per field -> reports/learning.md
 python3 -m mpstruc.automation apply-rules  # curator_rules.json on the current candidates, no weekly run
 python3 -m mpstruc.template parse          # curators' checklist (cache/template/*.docx, private) -> rows + split
 python3 -m mpstruc.template_style          # what the supervisor corrects -> reports/template_style.md
 python3 -m mpstruc.template_eval --split all --write   # drafts vs approved entries -> reports/template_baseline.md
 python3 -m mpstruc.template_rules build    # conventions learned from approved + official entries -> template_rules.json
+python3 -m mpstruc.placement_rules build   # partial-protein placement defaults from official entries -> placement_rules.json
+python3 -m mpstruc.placement_rules refresh # the same, applied only if the listing_eval guard's placement is not worse (weekly job)
+python3 -m mpstruc.naming build            # naming conventions counted on official entries -> naming_rules.json
+python3 -m mpstruc.naming refresh [--guard]  # the same; a rule (or the case share) switches only if the guard's names are not worse
+                                             # (weekly, --guard); daily without the guard: switches stay pending
+python3 -m mpstruc.naming score            # re-draft the learning pairs (train split) and compare names with mpstruc
+python3 -m mpstruc.field_rules build       # bibliography (PubMed vs PDB) and host-kind conventions -> field_rules.json
+python3 -m mpstruc.field_rules refresh     # the same; a decision changes only if the guard is not worse (daily; weekly with --listing-guard)
+python3 -m mpstruc.field_rules score --split train|heldout|guard   # draft bibliographies vs official ones
 python3 -m mpstruc.listing_eval            # drafts vs official mpstruc entries (guard for listing changes)
 python3 -m mpstruc.fusion_names            # how official names treat fused partners -> reports/fusion_names.md
 python3 -m mpstruc.blind prepare           # blind splits r1/r2/r3/test -> cache/blind/ (dossiers, truth, blinded KB)
@@ -91,7 +105,90 @@ that file with `python3 -m mpstruc.web` whenever the XML snapshot changes. Previ
 | `mpstruc/fusion_names.py` | How official names treat fused partners (BRIL, T4L, designed fiducials): `reports/fusion_names.md` |
 | `reports/blind_learning.md` | What the blind rounds found: round-by-round mistakes, test-split scores, open curator decisions |
 | `CURATION_LESSONS.md` | General curation rules learned in the blind rounds (inclusion, placement, naming, fields, related lines), with counts and public examples |
-| `../.github/workflows/mpstruc-weekly.yml` | Thursday job: refresh `../data/candidates.json` and `../data/mpstruc.json` |
+| `../.github/workflows/mpstruc-weekly.yml` | Wednesday job: refresh `../data/candidates.json` and `../data/mpstruc.json` |
+| `../.github/workflows/mpstruc-daily.yml` | Daily check: when official mpstruc changed, rebuild `../data/mpstruc.json`, refresh what it lists, append learning records (see "Daily check and learning log") |
+| `mpstruc/status.py` | Whether mpstruc changed (`changed`), and which suggestions / approved / pushed structures it lists now (`refresh`) |
+| `mpstruc/learnlog.py` | Append-only log of the automation's drafts vs the official listings (`../data/learning/`), its summary `reports/learning.md` |
+| `mpstruc/learnset.py` | The learning dataset around that log: curator edits, feedback, blind rounds, train / held-out split, `reports/learning_dataset.md` |
+| `mpstruc/placement_rules.py` | Placement defaults learned from official mpstruc (a subcomplex or protein-plus-partner of a listed entry is a daughter); refreshed weekly, guard-checked; `reports/learning_placement.md` |
+| `placement_rules.json` | Those defaults as aggregate counts (official 2020+ entries except the guard sample and the learning dataset's held-out structures) |
+| `mpstruc/naming.py` | Naming conventions learned from official mpstruc (family case, calmodulin, named antibodies, nanodisc number, local refinement, ligand roles); refreshed daily and weekly, guard-checked; `reports/learning_naming.md` |
+| `naming_rules.json` | Those conventions as aggregate counts and on/off choices (official 2020+ entries except the guard sample, blind test and held-out structures) |
+| `mpstruc/field_rules.py` | Bibliography written as official mpstruc writes it (PubMed's journal, issue, pages, authors, title; PubMed looked up by PMID or DOI) and expression hosts that name no species (vectors, "Mammalia"); refreshed daily and weekly, guard-checked; `reports/learning_fields.md` |
+| `field_rules.json` | Those conventions as aggregate counts and decisions (official papers except the guard sample, blind test and held-out structures and papers) |
+
+## Daily check and learning log
+
+Curators write listings in their own document and enter them in official mpstruc themselves; the
+automation's drafts (`../data/candidates.json`) and the curators' saved decisions and edits
+(`../data/curation.json`) are not what gets uploaded. The official export is the ground truth, so it
+is checked every day (`../.github/workflows/mpstruc-daily.yml`, 11:23 UTC, also by hand):
+
+1. Download the export (about a second). If that fails the check stops: it never rebuilds from the
+   older saved snapshot.
+2. `python -m mpstruc.status changed`: compares the export's content digest (SHA-256 with the
+   download time blanked, `model.content_digest`) with `meta.contentSha256` in `../data/mpstruc.json`.
+   Unchanged, or older than the saved snapshot (exit 10): nothing else runs and nothing is committed.
+   Any other exit code (a crash) fails the run, so a broken check is never read as "unchanged".
+3. Changed: `python -m mpstruc.web` (the database page, about a minute), `python -m mpstruc.anchors`,
+   then `python -m mpstruc.status refresh`. That uses the weekly run's own "where is it in mpstruc"
+   logic (`automation.in_mpstruc`, on a KB built from the export alone): it adds every suggestion
+   mpstruc now has to `inMpstruc` in `../data/candidates.json` and writes `../data/mpstruc_status.json`
+   (counts of suggestions / in Editing / approved / pushed / submitted structures in mpstruc and
+   not, and for each one in mpstruc where it is and since which snapshot). The site's
+   *In mpstruc* / *Not in mpstruc yet* views follow the rebuilt `../data/mpstruc.json` by themselves.
+4. `python -m mpstruc.learnlog record` and `summary`, `python -m mpstruc.learnset build`, then
+   `python -m mpstruc.autoreject push --daily`, which commits only those data files (never
+   `../data/curation.json`) with the weekly job's rebase-and-retry helper.
+5. Only after that commit: `python -m mpstruc.naming refresh` (no guard: a rule that would switch is
+   marked pending for the weekly run) and `python -m mpstruc.field_rules refresh`, committed apart with
+   `push --daily --rules-only`. A slow or failed refresh cannot hold back the day's mpstruc data.
+
+`python -m mpstruc.web` never overwrites `../data/mpstruc.json` with an export whose lastEdit is older
+than the saved one (a weekly run whose download failed falls back to the saved fixture); the weekly
+job also skips the rebuild, anchors and learning dataset steps without a fresh download. Both
+workflows check out the branch tip when they start, so a run queued behind the other one sees its
+data commit.
+
+The PDB search and drafting (about 20 minutes) stay weekly. The weekly job also runs steps 3 and 4
+after its own rebuild (only with a fresh download). Both workflows share the `mpstruc-data`
+concurrency group, so they never run at the same time.
+
+**Learning log** (`../data/learning/pairs.jsonl`, one JSON object per line, sorted keys; append-only,
+deduplicated by type + PDB + snapshot). For each change between the committed and the new snapshot:
+
+| type | What it holds |
+|---|---|
+| `pair` | A structure newly in mpstruc that the automation suggested: its last draft before the snapshot (placement, subfamily, owner, rule, confidence, membrane score, top alternatives, listing fields, the candidates.json version and how many versions suggested it), the curators' decision and `mpEdited` edits if any, the official listing, and `match` / `curatorMatch` field by field |
+| `miss` | Newly in mpstruc, never suggested (in no candidates.json version read, not in curation.json): the official listing |
+| `change` | An existing listing mpstruc edited or moved (`before` / `after`, changed fields only) |
+| `removed` | A structure mpstruc no longer lists |
+
+The official listing is kept as text (entities decoded, line breaks as `\n`, links dropped, `<sub>`,
+`<sup>`, `<i>` kept); a code mpstruc only names in a description is `kind: "description"`
+(`relatedLine: true` when written as a related line). Drafts come from git (`fetch-depth: 0` in the
+workflows): the newest `data/candidates.json` committed before the snapshot, else the draft saved
+with a curator decision. `../data/learning/snapshots.jsonl` has one line per comparison.
+`learnlog backfill` filled the log from the snapshots in git history (Oct 2 to Nov 20, 2026);
+`reports/learning.md` is the per-field summary.
+
+**Learning dataset** (`python -m mpstruc.learnset build`, run by both workflows after the log; also
+by hand with `--blind-dir` pointing at a `cache/blind` from the blind rounds). From git history and
+saved data it rebuilds, around `pairs.jsonl`:
+
+| File | What one line is |
+|---|---|
+| `../data/learning/curator_edits.jsonl` | A structure a curator decided by hand in any `curation.json` version (last state): draft -> curator per field (placement, subfamily, owner, membrane, and `mp` -> `mpEdited` text fields), status history, and which of the two agrees with the official listing once mpstruc has it |
+| `../data/learning/feedback.jsonl` | A curator comment (`feedback.json`, every version), sorted into the listing fields it is about, with the draft it was about and the official listing once mpstruc has it |
+| `../data/learning/blind.jsonl` | A structure of a blind round (Jan-Jun 2026 releases): mpstruc's truth and the automation's blind decisions at the baseline (8f82d60 = 57fded3) and after round 3 (0788a40). Kept as committed when the cache is missing (as in Actions) |
+| `../data/learning/split.json` | The train / held-out split and its counts |
+
+The split is by time: each record's week is the ISO week of the snapshot it was found in (or of the
+decision / comment); whole weeks, newest first, are held out until they hold at least 25% of the
+arrivals, and everything on or after that cut-off is held out. It rolls forward as weeks are added.
+The blind rounds keep their frozen split (r1-r3 train, test held out). `reports/learning_dataset.md`
+has the counts per field and per week, the misses, the rejected structures mpstruc later listed and
+the accepted ones it does not list yet. `curation.json` and `feedback.json` are only read.
 
 ## Design decisions
 
