@@ -595,9 +595,44 @@ def test_host_is_blank_for_expression_in_the_source_organism():
     e = _with_host(entry("9HSB", "Widget porter", [entity("Widget porter", ["Q1"])]),
                    "Spodoptera frugiperda", "Widgetella exemplaris")
     assert listing.build(e, {"Q1"})["expressedInSpecies"]
-    # Human proteins in human cells keep their host (the cell line).
+    # Human proteins in human cells: the same species, so no host either (the site owner's rule).
     e = _with_host(entry("9HSC", "Widget porter", [entity("Widget porter", ["Q1"])]), "Homo sapiens")
+    assert listing.build(e, {"Q1"})["expressedInSpecies"] is None
+    # An abbreviated genus or a strain in the PDB's host name is still the source species.
+    e = _with_host(entry("9HSD", "Widget porter", [entity("Widget porter", ["Q1"])]),
+                   "E. coli BL21(DE3)", "Escherichia coli K-12")
+    assert listing.build(e, {"Q1"})["expressedInSpecies"] is None
+    # Another species of the same genus is a real host.
+    e = _with_host(entry("9HSE", "Widget porter", [entity("Widget porter", ["Q1"])]),
+                   "Escherichia albertii", "Escherichia coli K-12")
     assert listing.build(e, {"Q1"})["expressedInSpecies"]
+
+
+def test_same_species_ignores_strains_abbreviations_and_cell_lines():
+    from mpstruc.template_rules import same_species
+    same = [("Escherichia coli K-12", "E. coli BL21(DE3)"), ("E.coli", "Escherichia coli"), ("E coli", "escherichia coli"),
+            ("HEK293 cells", "Homo sapiens"), ("Homo sapiens (HEK293)", "Homo sapiens"), ("human", "Homo sapiens"),
+            ("<i>Thermus thermophilus</i> HB8", "T. thermophilus"), ("Sf9 cells", "Spodoptera frugiperda"),
+            ("Mycobacteroides abscessus subsp. abscessus", "Mycobacteroides abscessus"),
+            ("Synechocystis sp. PCC 6803", "Synechocystis sp. PCC 6803"), ("<i>S. cerevisiae</i>", "Saccharomyces cerevisiae S288C"),
+            ("Expi293F cells", "Homo sapiens"), ("HEK293S GnTI- cells", "Homo sapiens"), ("293 GnTI- cells", "Homo sapiens"),
+            ("Expi 293 cells", "Homo sapiens"), ("293T cells", "Homo sapiens")]
+    differ = [("Escherichia coli", "Escherichia albertii"), ("Synechocystis sp. PCC 6803", "Synechococcus sp. PCC 7002"),
+              ("Spodoptera frugiperda", "Homo sapiens"), ("Human immunodeficiency virus 1", "Homo sapiens"),
+              ("Bacillus subtilis", "Brevibacillus subtilis"), ("Mus musculus", "Homo sapiens"), ("", "Homo sapiens"), (None, None)]
+    for a, b in same:
+        assert same_species(a, b) and same_species(b, a), (a, b)
+    for a, b in differ:
+        assert not same_species(a, b) and not same_species(b, a), (a, b)
+
+
+def test_host_for_drops_the_listing_species():
+    from mpstruc.listing import host_for
+    assert host_for("Escherichia coli", "E. coli") is None
+    assert host_for("Homo sapiens", "HEK293 cells") is None
+    assert host_for("Homo sapiens", "S. frugiperda") == "S. frugiperda"
+    assert host_for(None, "E. coli") == "E. coli"
+    assert host_for("Escherichia coli", None) is None
 
 
 def test_title_fallback_splits_glued_states_and_keeps_prepositions():

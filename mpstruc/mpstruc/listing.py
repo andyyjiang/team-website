@@ -2190,8 +2190,10 @@ def _host(mine: list[dict]) -> str | None:
 
     Blank when the protein was made in its own organism (the PDB host is the source
     species: E. coli in E. coli, yeast in yeast, Thermus in Thermus): mpstruc leaves it
-    blank in 126 of 141 such entries since 2015. Human proteins in human cells are the
-    exception ('HEK293 cells', 364 of 379 filled)."""
+    blank in 126 of 141 such entries since 2015. The site owner asked for it to be blank
+    for every same-species host, human proteins made in human cells included (mpstruc
+    itself writes 'HEK293 cells' there): 'expressed in' only says something when the host
+    is another organism."""
     for e in mine:
         hs = [o.get("ncbi_scientific_name") for o in e.get("rcsb_entity_host_organism") or []
               if o.get("ncbi_scientific_name")]
@@ -2199,12 +2201,18 @@ def _host(mine: list[dict]) -> str | None:
             continue
         srcs = [o.get("ncbi_scientific_name") for o in e.get("rcsb_entity_source_organism") or []
                 if o.get("ncbi_scientific_name")]
-        hb = (template_rules.binomial(hs[0]) or "").split()[:2]
-        if (srcs and len(hb) == 2 and hb == (template_rules.binomial(srcs[0]) or "").split()[:2]
-                and hb != ["Homo", "sapiens"]):
+        if srcs and template_rules.same_species(hs[0], srcs[0]):
             return None
         return template_rules.host_written(hs[0])
     return None
+
+
+def host_for(species: str | None, host: str | None) -> str | None:
+    """The written host, or None when it is the species the listing names (any strain,
+    abbreviation or cell line of it): 'expressed in' is left out then."""
+    if not host or (species and template_rules.same_species(host, species)):
+        return None
+    return host
 
 
 TAG_PART = re.compile(r"lgbit|hibit|smbit|\btag$|^synthetic construct$", re.I)
@@ -2373,7 +2381,7 @@ def build(det: dict | None, core: set[str], related: list[tuple[str, dict | None
         # 'HEK293 cells' / 'E. coli' / 'S. frugiperda'.
         "species": _esc(template_rules.species_written(species)) if species else None,
         "taxonomicDomain": domain,
-        "expressedInSpecies": _esc(_host(mine)) if hosts and hosts[0] and _host(mine) else None,
+        "expressedInSpecies": _esc(host_for(species, _host(mine))) if hosts and hosts[0] and host_for(species, _host(mine)) else None,
         # Two decimals, as curators write it ('3.10'; 1142 of 1151 official entries since 2023).
         "resolution": f"{res:.2f}" if res else None,
         "description": "<br /> ".join(lines) or None,

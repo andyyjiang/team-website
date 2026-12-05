@@ -96,6 +96,16 @@
   --tm-in: #1a7f37;
   --tm-in-bg: #e9f5ec;
   --tm-mod: #9a9a9a;
+  /* mpstruc's own heading colours for the database's families and subfamilies:
+     the family (group) in deep blue, the subfamily in deep red, each on a light band.
+     Also the placement band on Automation cards and the box a link asked for.
+     Text >= 7:1 on its band and on the page in both themes. */
+  --color-family: #1d3d8f;
+  --color-family-bg: #edf1fa;
+  --color-subfam: #9b1c1c;
+  --color-subfam-bg: #fbefef;
+  --color-hit: #1d3d8f;
+  --color-hit-bg: #f3f6fd;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -137,6 +147,12 @@
     --tm-in-bg: #12281a;
     --tm-mod: #6f6f6f;
     --toast-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+    --color-family: #a8c1ff;
+    --color-family-bg: #131b2e;
+    --color-subfam: #ffa3a3;
+    --color-subfam-bg: #2a1616;
+    --color-hit: #a8c1ff;
+    --color-hit-bg: #151d31;
   }
 }
 
@@ -617,8 +633,8 @@ a.mp-btn { display: inline-block; text-decoration: none; }
 .mp-entry:focus { outline: none; }
 .mp-entry:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .mp-entry-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
-.mp-entry-head h3 { margin: 6px 0 0; font-size: 1.08rem; font-weight: 600; line-height: 1.35; letter-spacing: -0.012em; flex-basis: 100%; }
-.mp-view h2, .mp-entry-head h3, .mp-desc, .mp-cite { overflow-wrap: anywhere; }
+.mp-entry-head h3, .mp-entry-head h4, .mp-entry-head h5 { margin: 6px 0 0; font-size: 1.08rem; font-weight: 600; line-height: 1.35; letter-spacing: -0.012em; flex-basis: 100%; }
+.mp-view h2, .mp-entry-head h3, .mp-entry-head h4, .mp-entry-head h5, .mp-desc, .mp-cite { overflow-wrap: anywhere; }
 .mp-view h2:focus { outline: none; }
 .mp-visually-hidden {
   position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
@@ -1645,11 +1661,24 @@ a.mp-mark:hover { text-decoration: underline; text-underline-offset: 2px; }
 }
 .mp-placed .mp-pdb { font-size: 0.92rem; text-decoration: none; }
 .mp-placed .mp-mark { vertical-align: 1px; }
-.mp-entry.mp-hit { border-color: var(--color-daughter); box-shadow: 0 0 0 1px var(--color-daughter); }
+/* The box a link asked for: outlined, on a faint blue, with a small label; its neighbours stay around it. */
+.mp-entry.mp-hit, .mp-entry.daughter.mp-hit {
+  border-color: var(--color-hit); box-shadow: 0 0 0 2px var(--color-hit); background: var(--color-hit-bg);
+}
+.mp-hit-tag {
+  flex-basis: 100%; font-family: var(--font-ui); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--color-hit);
+}
+.mp-hit-desc {
+  padding: 1px 6px; margin: 0 -6px; border-radius: 6px; background: var(--color-hit-bg);
+  box-shadow: inset 3px 0 0 var(--color-hit); -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+.mp-hit-line { display: inline-flex; border-radius: 999px; box-shadow: 0 0 0 2px var(--color-hit); background: var(--color-hit-bg); }
+.mp-hit-line .mp-chip.mp-hit-chip { color: var(--color-hit); border-color: transparent; }
 .mp-table tr.mp-hit td { background: color-mix(in srgb, var(--color-daughter) 11%, transparent); }
 .mp-table tr.mp-hit td:first-child { box-shadow: inset 3px 0 0 var(--color-daughter); }
 .mp-table tr { scroll-margin-top: calc(var(--header-h) + var(--tabbar-h) + 12px); }
-.mp-chip.mp-hit-chip { border-color: var(--color-daughter); color: var(--color-daughter); font-weight: 600; }
+.mp-chip.mp-hit-chip { border-color: var(--color-hit); color: var(--color-hit); font-weight: 700; }
 
 /* The curation steps strip: Automation > Editing > Approve > Push > Upload > In mpstruc. */
 .mp-pipe { margin: 4px 0 16px; }
@@ -1949,3 +1978,67 @@ p.mp-add-link:not(.mp-summary) { display: flex; flex-wrap: wrap; align-items: ce
   scroll-margin-bottom: 140px;
 }
 .mp-add-form .mp-ed-bar .mp-form-note { margin: 0 0 2px; }
+
+/* ---- Families and subfamilies as mpstruc shows them --------------------
+   A subfamily list opens under its family (group) heading, large, bold, italic
+   capitals in deep blue, and its subfamily heading, bold deep red, each on a band;
+   the entries sit nested beneath. The site's own fonts and layout. */
+.mp-bands { margin: 0 0 14px; }
+.mp-view .mp-band-group {
+  margin: 0; padding: 10px 14px; border-radius: 10px 10px 0 0;
+  background: var(--color-family-bg); color: var(--color-family); border-left: 4px solid var(--color-family);
+  font-family: var(--font-ui); font-size: 1.32rem; font-weight: 800; font-style: italic; line-height: 1.25;
+  letter-spacing: 0.02em; text-transform: uppercase;
+}
+.mp-view .mp-band-sub {
+  margin: 0; padding: 9px 14px 9px 26px; border-radius: 0 0 10px 10px;
+  background: var(--color-subfam-bg); color: var(--color-subfam); border-left: 4px solid var(--color-subfam);
+  font-family: var(--font-ui); font-size: 1.12rem; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere;
+}
+.mp-view .mp-band-sub:focus { outline: none; }
+.mp-nest { margin-left: 12px; padding-left: 14px; border-left: 3px solid color-mix(in srgb, var(--color-subfam) 35%, transparent); }
+/* Family names elsewhere in the database in the same blue; subfamily links stay in the text colour. */
+.mp-groups .card h3, .mp-side details.mp-group > summary, .mp-side details.mp-group[open] > summary { color: var(--color-family); }
+.mp-side li a.current { color: var(--color-subfam); }
+@media (max-width: 600px) {
+  .mp-view .mp-band-group { font-size: 1.08rem; padding: 8px 12px; }
+  .mp-view .mp-band-sub { font-size: 1rem; padding: 8px 12px 8px 18px; }
+  .mp-nest { margin-left: 2px; padding-left: 8px; }
+}
+
+/* ---- 'Hide families' / 'Show families' ---------------------------------- */
+.mp-dbbar { display: flex; gap: 8px; align-items: flex-start; }
+.mp-dbbar .mp-search { flex: 1; min-width: 0; }
+.mp-side-toggle { flex: none; height: 46px; white-space: nowrap; }
+@media (min-width: 861px) {
+  .mp-layout.mp-side-off { grid-template-columns: minmax(0, 1fr); }
+  .mp-layout.mp-side-off > .mp-side { display: none; }
+}
+@media (max-width: 860px) {
+  /* Phones: the panel is the 'Browse families' drop-down above the list. */
+  .mp-side-toggle { display: none; }
+}
+
+/* ---- Where it goes, on Automation cards (and Editing / Approved rows) --- */
+.mp-place-band {
+  margin: 10px 0 12px; padding: 10px 14px; border-radius: 10px;
+  background: var(--color-family-bg); border-left: 4px solid var(--color-family); overflow-wrap: anywhere;
+}
+.mp-place-band > p { margin: 0; }
+.mp-place-band .mp-place-what { font-size: 1rem; line-height: 1.45; }
+.mp-place-band .mp-place-label {
+  display: inline-block; margin-right: 6px; font-family: var(--font-ui); font-size: 0.72rem; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-family);
+}
+.mp-place-band .mp-place-master { font-weight: 700; }
+.mp-place-path { margin-top: 4px !important; font-size: 0.92rem; line-height: 1.45; }
+.mp-place-fam { color: var(--color-family); font-weight: 800; font-style: italic; text-transform: uppercase; letter-spacing: 0.02em; font-size: 0.86em; }
+.mp-place-sub, .mp-place-sub a { color: var(--color-subfam); font-weight: 700; }
+.mp-place-sep { color: var(--color-muted); margin: 0 4px; }
+.mp-place-band .mp-conf { margin-left: 4px; }
+.mp-place-alts { margin-top: 6px; font-size: 0.86rem; }
+.mp-place-alts summary { cursor: pointer; color: var(--color-muted); }
+.mp-place-alts ol { margin: 4px 0 0; padding-left: 22px; }
+.mp-appr-where .mp-place-fam { font-size: 0.82em; }
+.mp-entry.mp-hit:focus-visible { outline: 2px solid var(--color-hit); outline-offset: 3px; }
+.mp-entry.mp-hit-owner:focus-visible { outline: 2px dashed color-mix(in srgb, var(--color-hit) 60%, transparent); outline-offset: 3px; }
