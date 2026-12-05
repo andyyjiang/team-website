@@ -44,6 +44,7 @@ const OLD = Object.entries(seed.entries).find(([, d]) => d.status === "approved"
 const OLD2 = Object.entries(seed.entries).find(([k, d]) => k !== OLD && d.status === "approved" && !d.pushed && !d.confirmed && d.by && d.by !== "second-curator")?.[0];
 
 let failures = 0;
+const isObj = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 const ok = (cond, what, extra) => {
   if (cond) console.log(`  ok   ${what}`);
   else { failures++; console.log(`  FAIL ${what}${extra !== undefined ? ` -> ${JSON.stringify(extra).slice(0, 400)}` : ""}`); }
@@ -508,6 +509,291 @@ async function main() {
     const fit4 = await ph.page.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: window.innerWidth }));
     ok(fit4.sw <= fit4.w, "Upload to mpstruc with the Confirmed by chip: no sideways scrolling at 375 px (dark)", fit4);
     await ph.ctx.close();
+
+    // ---- 12. Add a structure by hand ----
+    console.log("12. Add a structure by hand");
+    {
+      const consoleErrs = [];
+      const watch = (pg) => pg.on("console", (msg) => {
+        // Requests to other hosts are aborted on purpose by this test (offline); anything else is a real error.
+        if (msg.type() === "error" && !/Failed to load resource|ERR_FAILED/.test(msg.text())) consoleErrs.push(msg.text());
+      });
+      watch(page);
+      const dbText = readFileSync(path.join(ROOT, "data/mpstruc.json"), "utf8").toUpperCase();
+      const taken = (id) => dbText.includes(id) || cands.some((c) => c.pdb === id) || gh.entry(id);
+      const ids = [];
+      for (const a of "ZYXWV") for (const b of "QJKZ") { const id = `9${a}${b}9`; if (!taken(id)) ids.push(id); }
+      const [M1, M2, M3] = ids;
+      const SUG = free.find((c) => !gh.entry(c.pdb));
+      const OFFICIAL = parentsOf.get(A.subgroup)[0];
+      const otherSg = [...parentsOf.keys()].find((k) => k !== A.subgroup && (parentsOf.get(k) || []).length);
+      console.log(`  manual IDs ${M1} (typed), ${M2} (from RCSB fixture), ${M3} (find link); suggestion ${SUG.pdb}; official ${OFFICIAL}`);
+      const AF = (k) => `#add-${k}`;
+      const lookup = async (id) => {
+        await page.fill(AF("pdb"), id);
+        await page.locator("#mp-add-lookup").click();
+      };
+      const idErr = async () => (await page.locator(`${AF("pdb")}-err`).textContent()).trim();
+
+      // Entry points
+      await page.goto(`${base}#/automation`);
+      await page.waitForSelector(".mp-add-link a[href='#/editing/add']");
+      ok(true, "Automation tab links to Add a structure");
+      await page.goto(`${base}#/editing`);
+      await page.waitForSelector(".mp-add-link a[href='#/editing/add']");
+      ok(true, "Editing tab links to Add a structure");
+      await page.goto(`${base}#/`);
+      await page.waitForSelector(".mp-add-link a[href='#/editing/add']");
+      ok(true, "Database tab links to Add a structure (signed in)");
+
+      // Refusals
+      await page.goto(`${base}#/editing/add`);
+      await page.waitForSelector(AF("pdb"));
+      ok(await page.evaluate(() => document.activeElement?.id) === "add-pdb", "the PDB ID field has focus");
+      await lookup("ABCD");
+      await page.waitForFunction(() => document.getElementById("add-pdb-err")?.textContent.trim());
+      ok(/not a PDB ID/.test(await idErr()) && await page.getAttribute(AF("pdb"), "aria-invalid") === "true", "a bad ID is refused", await idErr());
+      await lookup(OFFICIAL);
+      await page.waitForFunction((id) => document.getElementById("add-pdb-err")?.textContent.includes(id), OFFICIAL);
+      ok(/already in mpstruc/.test(await idErr()) && await page.locator(`${AF("pdb")}-err a`).count() === 1, "an ID in mpstruc is refused, with a link", await idErr());
+      await lookup(OLD.toLowerCase());
+      await page.waitForFunction((id) => document.getElementById("add-pdb-err")?.textContent.includes(id), OLD);
+      ok(/already has a decision/.test(await idErr()) && await page.getAttribute(`${AF("pdb")}-err a`, "href") === `#/find/${OLD}`, "a decided ID is refused, with a link to it", await idErr());
+      await lookup(SUG.pdb);
+      await page.waitForFunction((id) => document.getElementById("add-pdb-err")?.textContent.includes(id), SUG.pdb);
+      ok(/this week's suggestions/.test(await idErr()) && await page.getAttribute(`${AF("pdb")}-err a`, "href") === `#/automation/card/${SUG.pdb}`, "a suggestion is refused, with a link to its card", await idErr());
+      ok(putCount() === gh.puts.filter((p) => p.status === 200).length && await page.locator("#mp-add-form").count() === 0, "nothing saved, no step 2");
+
+      // RCSB down (the test blocks it): type everything by hand.
+      const n0 = putCount();
+      await lookup(M1);
+      await page.waitForSelector("#mp-add-form");
+      ok(/Could not reach RCSB/.test(await page.locator("#mp-add-status").textContent()), "says RCSB could not be reached", await page.locator("#mp-add-status").textContent());
+      ok(await page.evaluate(() => document.activeElement?.id) === "mp-add-step2", "focus moves to step 2");
+      await page.locator("#mp-add-save").click();
+      ok(/Not added yet/.test(await page.locator("#mp-add-msg").textContent()) && await page.getAttribute(AF("name"), "aria-invalid") === "true", "empty name and subfamily are refused");
+      ok(await page.evaluate(() => document.activeElement?.id) === "add-subgroup", "focus on the first field to fix (Where it goes comes first)", await page.evaluate(() => document.activeElement?.id));
+      await page.fill(AF("name"), "Manual transporter <sub>2</sub>");
+      await page.fill(AF("species"), "Escherichia coli");
+      await page.selectOption(AF("taxonomicDomain"), "Bacteria");
+      await page.fill(AF("resolution"), "3.1");
+      await page.fill(AF("description"), "cryo-EM structure");
+      await page.selectOption(AF("method"), "ELECTRON MICROSCOPY");
+      await page.fill(AF("released"), "2026-11-25");
+      await page.fill(AF("title"), "Structure of a manual transporter");
+      await page.fill(AF("bibliography-authors"), "Doe J, &amp; Roe R");
+      await page.fill(AF("bibliography-year"), "2026");
+      await page.fill(AF("bibliography-doi"), "https://doi.org/10.1000/xyz123");
+      await page.fill(AF("related"), "8ABC, bad!");
+      await page.fill(AF("note"), "added by the e2e test");
+      await page.selectOption(AF("subgroup"), A.subgroup);
+      await page.locator("#mp-add-save").click();
+      ok(/Not a PDB ID/.test(await page.locator(`${AF("related")}-err`).textContent()), "a bad related ID is refused");
+      await page.fill(AF("related"), "8ABC");
+      // Re-render while typing keeps what was typed.
+      await page.evaluate(() => window.dispatchEvent(new HashChangeEvent("hashchange")));
+      ok(await page.inputValue(AF("name")) === "Manual transporter <sub>2</sub>", "typed fields survive a re-render");
+      await page.locator("#mp-add-save").click();
+      await waitPuts(page, n0 + 1);
+      let e = gh.entry(M1);
+      ok(putCount() === n0 + 1, "one commit for the add", gh.puts.slice(-1).map((p) => p.message));
+      ok(/^Curator andyyjiang: add .+ manually \(to Editing\)/.test(gh.puts.at(-1).message), "commit message says add manually", gh.puts.at(-1).message);
+      ok(e?.status === "editing" && e.manual === true && e.added?.by === "andyyjiang" && e.added.source === "typed", "saved in Editing, marked manual with who added it", e);
+      ok(e && e.placement === "parent" && e.subgroup === A.subgroup && e.owner === "", "placement saved", e && [e.placement, e.subgroup, e.owner]);
+      ok(e && !("suggested" in e) && !("suggestedSubgroup" in e) && !("membrane" in e), "no suggested placement or membrane score", e && Object.keys(e));
+      ok(e?.mp?.name === "Manual transporter <sub>2</sub>" && e.mp.resolution === "3.1" && e.mp.bibliography.doi === "10.1000/xyz123"
+         && e.mp.bibliography.authors === "Doe J, &amp; Roe R" && JSON.stringify(e.mp.related) === '["8ABC"]', "full mp saved", e?.mp);
+      ok(e?.title === "Structure of a manual transporter" && e.released === "2026-11-25" && e.res === 3.1 && e.method === "ELECTRON MICROSCOPY" && e.doi === "10.1000/xyz123",
+         "snapshot fields saved", e && [e.title, e.released, e.res, e.method, e.doi]);
+      ok(e?.note === "added by the e2e test", "note saved");
+      const logLine = gh.doc().log.at(-1);
+      ok(logLine.action === "add" && logLine.pdb === M1 && /by hand/.test(logLine.detail), "logged as add", logLine);
+      await page.waitForSelector(`#ed-${M1}-form`);
+      ok(/#\/editing\/[0-9A-Z]{4}$/.test(page.url()), "goes to its editor in Editing", page.url());
+      ok(await page.locator(`#c-${M1} .mp-badge.manual`).count() === 1, "Editing row says Added by hand");
+      ok((await page.locator(`#edv-back-${M1}`).textContent()).trim() === "Remove" && await page.locator(`#c-${M1} a[href="#/automation/card/${M1}"]`).count() === 0,
+         "Editing offers Remove, not Back to Automation or the Automation card");
+      ok(/added by hand/i.test(await page.locator(`#ed-${M1}-form .mp-ed-intro`).textContent()), "the editor says it was added by hand");
+      ok(await page.inputValue(`#ed-${M1}-name`) === "Manual transporter <sub>2</sub>", "the editor starts from what was entered");
+      await clearToasts(page);
+
+      // Editing -> Approve keeps it manual, with no invented suggestion.
+      let n = putCount();
+      await page.fill(`#ed-${M1}-species`, "Escherichia coli K-12");
+      await page.locator(`#ed-${M1}-approve`).click();
+      await waitPuts(page, n + 1);
+      e = gh.entry(M1);
+      ok(e?.status === "approved" && e.manual === true && e.added?.by === "andyyjiang", "approved, still marked manual", e && { status: e.status, manual: e.manual, added: e.added });
+      ok(e && !("suggested" in e) && !("suggestedSubgroup" in e) && !("suggestedOwner" in e) && !("membrane" in e), "still no suggested placement after approval", e && Object.keys(e));
+      ok(e?.mpEdited?.species === "Escherichia coli K-12" && e.mp.name === "Manual transporter <sub>2</sub>", "edit saved as mpEdited over the added listing");
+      await clearToasts(page);
+      await page.goto(`${base}#/approved`);
+      await page.waitForSelector(`#c-${M1}`);
+      ok(await page.locator(`#c-${M1} .mp-badge.manual`).count() === 1 && (await page.locator(`#ap-undo-${M1}`).textContent()).trim() === "Remove", "Approved row: Added by hand, Remove instead of Undo approval");
+      ok(await page.locator(`#c-${M1} .mp-appr-diff`).count() === 1 && !/Placement|Subfamily/.test(await page.locator(`#c-${M1} .mp-appr-diff summary`).textContent()),
+         "changes list only the edited field, no phantom placement change", await page.locator(`#c-${M1} .mp-appr-diff summary`).textContent());
+
+      // Push to the database: the Database tab shows it.
+      n = putCount();
+      await page.locator(`#ap-push-${M1}`).click();
+      const dlg = page.locator("dialog.mp-dialog[open] button[value=ok]");
+      if (await dlg.count()) await dlg.click();
+      await waitPuts(page, n + 1);
+      ok(isObj(gh.entry(M1)?.pushed) && gh.entry(M1).manual === true, "pushed, still manual", [gh.entry(M1)?.pushed, await toastText(page), gh.puts.at(-1).message]);
+      await clearToasts(page);
+      await page.goto(`${base}#/entry/NEW-${M1}`);
+      await page.waitForFunction(() => /Manual transporter/.test(document.querySelector("#mpstruc-app")?.textContent || ""));
+      ok(/Escherichia coli K-12/.test(await page.locator("#mpstruc-app").textContent()), "the Database tab shows the pushed entry with its edits");
+      await page.goto(`${base}#/notinmpstruc`);
+      await page.waitForSelector(`.mp-ready-row#c-${M1}`);
+      ok(/Added by hand by/.test(await page.locator(`#c-${M1} .mp-rej-facts`).textContent()), "Upload to mpstruc lists it, added by hand");
+      // The XML and CSV downloads.
+      const xml = await page.evaluate(async (id) => {
+        const got = {};
+        const orig = URL.createObjectURL;
+        URL.createObjectURL = (b) => { got.blob = b; return orig.call(URL, b); };
+        location.hash = "#/automation";
+        await new Promise((r) => setTimeout(r, 600));
+        for (let i = 0; i < 50 && !document.getElementById("mp-dl-xml"); i++) await new Promise((r) => setTimeout(r, 100));
+        document.getElementById("mp-dl-xml").click();
+        await new Promise((r) => setTimeout(r, 300));
+        const x = got.blob ? await got.blob.text() : "";
+        got.blob = null;
+        document.getElementById("mp-dl-csv").click();
+        await new Promise((r) => setTimeout(r, 300));
+        const c = got.blob ? await got.blob.text() : "";
+        URL.createObjectURL = orig;
+        return { x: x.slice(Math.max(0, x.indexOf(`<pdbCode>${id}`) - 300), x.indexOf(`<pdbCode>${id}`) + 200), c: c.split("\r\n").find((l) => l.startsWith(`"${id}"`)) || "" };
+      }, M1);
+      ok(/added by hand/.test(xml.x) && /Manual transporter/.test(xml.x), "XML export lists it, noted as added by hand", xml.x);
+      ok(/"yes"$/.test(xml.c) && !/"0"/.test(xml.c.split(",")[13] || ""), "CSV: Added by hand, no membrane percentage", xml.c.slice(0, 300));
+      // Activity log
+      await page.goto(`${base}#/log`);
+      await page.fill("#mp-log-q", M1);
+      await page.waitForTimeout(300);
+      const logText = await page.locator("#mpstruc-app").textContent();
+      ok(/ADD/.test(logText) && /by hand/.test(logText), "Activity log shows the add", logText.slice(0, 200));
+
+      // Remove (pushed): confirm dialog, then gone from the curators' lists and the database.
+      await page.goto(`${base}#/approved/pushed`);
+      await page.waitForSelector(`#ap-undo-${M1}`);
+      n = putCount();
+      await page.locator(`#ap-undo-${M1}`).click();
+      await page.waitForSelector("dialog.mp-dialog[open]");
+      ok(/added by hand/.test(await page.locator("#mp-dialog-text").textContent()) && !/To decide/.test(await page.locator("#mp-dialog-text").textContent()), "Remove asks first, without 'To decide'");
+      await page.locator("dialog.mp-dialog[open] button[value=ok]").click();
+      await waitPuts(page, n + 1);
+      ok(gh.entry(M1) === undefined && gh.doc().log.at(-1).action === "remove", "removed and logged", gh.doc().log.at(-1));
+      ok(/Removed/.test(await toastText(page)) && !/To decide/.test(await toastText(page)), "toast says removed", await toastText(page));
+      await clearToasts(page);
+      await page.goto(`${base}#/entry/NEW-${M1}`);
+      await page.waitForTimeout(400);
+      ok(!/Manual transporter/.test(await page.locator("#mpstruc-app").textContent()), "gone from the database");
+
+      // RCSB answers (a fixture): the form is filled in; daughter placement with the owner checks.
+      const gql = { data: { entry: {
+        rcsb_id: M2, struct: { title: "Cryo-EM structure of bovine concentrative nucleoside transporter 3" }, exptl: [{ method: "ELECTRON MICROSCOPY" }],
+        rcsb_entry_info: { resolution_combined: [3.6712] }, rcsb_accession_info: { initial_release_date: "2026-11-25T00:00:00Z" },
+        rcsb_primary_citation: { rcsb_authors: ["Wright, N.J.", "Zhang, F.", "Lee, S.-Y."], title: "Antiviral drug recognition & transport of CNT3.", journal_abbrev: "Nat.Chem.Biol.",
+          journal_volume: "20", journal_issue: null, page_first: "1144", page_last: "1153", year: 2024, pdbx_database_id_DOI: "10.1038/s41589-024-01559-8", pdbx_database_id_PubMed: 38418906 },
+        polymer_entities: [
+          { rcsb_polymer_entity: { pdbx_description: "Fab heavy chain" }, entity_poly: { rcsb_entity_polymer_type: "Protein", rcsb_sample_sequence_length: 230 },
+            rcsb_entity_source_organism: [{ ncbi_scientific_name: "Mus musculus", taxonomy_lineage: [{ name: "Eukaryota" }] }], rcsb_entity_host_organism: [] },
+          { rcsb_polymer_entity: { pdbx_description: "Small partner protein" }, entity_poly: { rcsb_entity_polymer_type: "Protein", rcsb_sample_sequence_length: 90 },
+            rcsb_entity_source_organism: [{ ncbi_scientific_name: "Escherichia coli K-12", taxonomy_lineage: [{ name: "Bacteria" }] }], rcsb_entity_host_organism: [] },
+          { rcsb_polymer_entity: { pdbx_description: "SODIUM/NUCLEOSIDE COTRANSPORTER" }, entity_poly: { rcsb_entity_polymer_type: "Protein", rcsb_sample_sequence_length: 690 },
+            rcsb_entity_source_organism: [{ ncbi_scientific_name: "Bos taurus", taxonomy_lineage: [{ name: "Eukaryota" }, { name: "Metazoa" }] }],
+            rcsb_entity_host_organism: [{ ncbi_scientific_name: "Homo sapiens" }] }] } } };
+      const asked = [];
+      const fixture = (route) => {
+        const u = route.request().url();
+        asked.push(u);
+        if (u.startsWith("https://data.rcsb.org/graphql")) return route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify(gql) });
+        return route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" },
+          body: JSON.stringify({ result_set: [{ identifier: M2 }, { identifier: "8TZ2" }, { identifier: "8TZ1" }] }) });
+      };
+      await ctx.route(/^https:\/\/(data|search)\.rcsb\.org\//, fixture);
+      await page.goto(`${base}#/editing/add`);
+      await page.waitForSelector(AF("pdb"));
+      await lookup(M2);
+      await page.waitForSelector("#mp-add-form");
+      ok(/Filled in from the PDB entry/.test(await page.locator("#mp-add-status").textContent()), "says it was filled in from RCSB");
+      const val = async (k) => page.inputValue(AF(k));
+      ok(await val("name") === "Sodium/nucleoside cotransporter", "name from the longest protein that is not an antibody, not in capitals", await val("name"));
+      ok(await val("species") === "Bos taurus" && await page.inputValue(AF("taxonomicDomain")) === "Eukaryota" && await val("expressedInSpecies") === "HEK293 cells",
+         "species, domain and host as curators write them", [await val("species"), await val("expressedInSpecies")]);
+      ok(await val("resolution") === "3.67" && await val("description") === "cryo-EM structure" && await page.inputValue(AF("method")) === "ELECTRON MICROSCOPY"
+         && await val("released") === "2026-11-25", "resolution, method line, method and release date", [await val("resolution"), await val("description"), await val("released")]);
+      // Shown as mpstruc markup, as the editor shows it (& is written &amp;).
+      ok(await val("bibliography-authors") === "Wright NJ, Zhang F, &amp; Lee SY" && await val("bibliography-title") === "Antiviral drug recognition &amp; transport of CNT3."
+         && await val("bibliography-journal") === "Nat.Chem.Biol." && await val("bibliography-pages") === "1144-1153" && await val("bibliography-pubMedId") === "38418906"
+         && await val("bibliography-doi") === "10.1038/s41589-024-01559-8" && await val("bibliography-year") === "2024", "paper filled in", [await val("bibliography-authors"), await val("bibliography-pages")]);
+      ok(await val("related") === "8TZ1 8TZ2", "related PDB IDs from the same paper", await val("related"));
+      ok(asked.some((u) => u.includes("search.rcsb.org")), "asked RCSB search for the same paper");
+      // Daughter of OWNER, with the subfamily set to another one: the form moves it to OWNER's subfamily and asks again.
+      await page.selectOption(AF("placement"), "daughter");
+      ok(!(await page.locator(AF("owner")).isDisabled()), "the owner field opens for a daughter");
+      await page.fill(AF("owner"), M2);
+      await page.selectOption(AF("subgroup"), otherSg);
+      await page.locator("#mp-add-save").click();
+      ok(/cannot be listed under itself/.test(await page.locator(`${AF("owner")}-err`).textContent()), "an entry cannot be its own owner");
+      await page.fill(AF("owner"), "9QQQ");
+      await page.locator("#mp-add-save").click();
+      ok(/not a parent protein in mpstruc/.test(await page.locator(`${AF("owner")}-err`).textContent()), "an unknown owner is refused", await page.locator(`${AF("owner")}-err`).textContent());
+      await page.fill(AF("owner"), OWNER);
+      n = putCount();
+      await page.locator("#mp-add-save").click();
+      ok(/press Add to Editing again/.test(await page.locator("#mp-add-msg").textContent()) && await page.inputValue(AF("subgroup")) === A.subgroup && putCount() === n,
+         "the subfamily follows the owner, and a second press confirms", await page.locator("#mp-add-msg").textContent());
+      await page.locator("#mp-add-save").click();
+      await waitPuts(page, n + 1);
+      e = gh.entry(M2);
+      ok(e?.status === "editing" && e.manual && e.added.source === "rcsb" && e.placement === "daughter" && e.owner === OWNER && e.subgroup === A.subgroup, "saved as a daughter of the owner", e && [e.placement, e.owner, e.subgroup]);
+      ok(e?.mp?.bibliography?.authors === "Wright NJ, Zhang F, &amp; Lee SY" && e.mp.bibliography.title === "Antiviral drug recognition &amp; transport of CNT3." && e.res === 3.67,
+         "markup saved as mpstruc writes it (&amp;)", e?.mp?.bibliography);
+      await clearToasts(page);
+      // Already added: the form refuses it now.
+      await page.goto(`${base}#/editing/add`);
+      await lookup(M2);
+      await page.waitForFunction((id) => document.getElementById("add-pdb-err")?.textContent.includes(id), M2);
+      ok(/already added by hand/.test(await idErr()), "a structure already added is refused", await idErr());
+      // Remove from Editing.
+      await page.goto(`${base}#/editing/${M2}`);
+      await page.waitForSelector(`#edv-back-${M2}`);
+      n = putCount();
+      await page.locator(`#edv-back-${M2}`).click();
+      await page.waitForSelector("dialog.mp-dialog[open]");
+      await page.locator("dialog.mp-dialog[open] button[value=ok]").click();
+      await waitPuts(page, n + 1);
+      ok(gh.entry(M2) === undefined && await page.locator(`#c-${M2}`).count() === 0, "Remove in Editing takes it off");
+      await clearToasts(page);
+      await ctx.unroute(/^https:\/\/(data|search)\.rcsb\.org\//, fixture);
+
+      // A PDB ID the site does not know: its page offers 'Add <ID> by hand', which starts the lookup.
+      await page.goto(`${base}#/find/${M3}`);
+      await page.waitForSelector(`.mp-add-link a[href="#/editing/add/${M3}"]`);
+      await page.locator(`.mp-add-link a[href="#/editing/add/${M3}"]`).click();
+      await page.waitForSelector("#mp-add-form");
+      ok(/Could not reach RCSB/.test(await page.locator("#mp-add-status").textContent()) && /9/.test(await page.locator(".mp-add-chosen").textContent()), "the link looks it up straight away");
+      await page.locator("#mp-add-cancel").click();
+      await page.waitForSelector("#mp-edv-filters");
+
+      // Phone width, dark mode
+      for (const [w, scheme] of [[1280, "light"], [375, "dark"]]) {
+        const pp = await newPage({ width: w, scheme });
+        watch(pp.page);
+        await pp.page.goto(`${base}#/editing/add/${M3}`);
+        await signedIn(pp.page);
+        await pp.page.waitForSelector("#mp-add-form");
+        await pp.page.selectOption("#add-placement", "related");
+        await pp.page.locator("#mp-add-save").click();
+        const fitA = await pp.page.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: window.innerWidth, bg: getComputedStyle(document.body).backgroundColor }));
+        ok(fitA.sw <= fitA.w, `Add form: no sideways scrolling at ${w} px (${scheme})`, fitA);
+        if (scheme === "dark") ok(/rgb\((\d{1,2}), (\d{1,2}), (\d{1,2})\)/.test(fitA.bg), "Add form: dark background", fitA.bg);
+        await pp.ctx.close();
+      }
+      ok(consoleErrs.length === 0, "no console errors in the add flow", consoleErrs);
+    }
 
     ok(errors.length === 0, "no page errors", errors);
     await ctx.close();

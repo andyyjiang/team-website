@@ -1925,3 +1925,21 @@ a.site-version:focus-visible { outline: 2px solid var(--color-focus); outline-of
 .mp-color-pick input[type="color"] { width: 44px; height: 34px; padding: 2px; border: 1px solid var(--color-border-strong); border-radius: 8px; background: var(--color-surface); cursor: pointer; }
 .mp-color-pick input[type="color"]:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 .mp-mycolor-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 0; }
+
+/* ---- Decisions › Editing › Add a structure (entered by hand) ---- */
+.mp-badge.manual { text-transform: none; letter-spacing: 0.02em; color: var(--color-related); background: color-mix(in srgb, var(--color-related) 8%, transparent);
+  border-color: color-mix(in srgb, var(--color-related) 45%, transparent); }
+.mp-add-link { overflow-wrap: anywhere; }
+p.mp-add-link:not(.mp-summary) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 12px 0; }
+.mp-add .mp-ed { margin-top: 14px; }
+.mp-add-idrow { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; margin-bottom: 6px; }
+.mp-add-idrow .mp-ed-field { flex: 0 1 220px; }
+.mp-add-chosen { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 4px 0 0; }
+.mp-add-form .mp-ed-fields { margin-top: 10px; }
+.mp-add-status { margin: 0 0 4px; padding: 8px 10px; border-radius: 6px; font-size: 0.86rem; overflow-wrap: anywhere; }
+.mp-add-status.ok { background: var(--color-bg-alt); color: var(--color-text); }
+.mp-add-status.warn { background: var(--color-warn-bg); color: var(--color-warn-text); }
+.mp-add .mp-field-err a { color: inherit; }
+.mp-linkbtn { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+.mp-linkbtn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.mp-add-form fieldset > .mp-ed-hint { margin-bottom: 10px; }
