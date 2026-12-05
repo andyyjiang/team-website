@@ -219,6 +219,8 @@ def build(db: Database, online: bool = True) -> dict:
         "meta": {
             "timestamp": meta.get("timeStamp"), "lastNewProtein": meta.get("lastNewProteinDate"),
             "lastEdit": meta.get("lastDatabaseEditDate"), "sha256": db.sha256,
+            # The same without the download time: unchanged while mpstruc is (python -m mpstruc.status changed).
+            "contentSha256": db.content_sha256,
             "source": meta.get("url"), "createdBy": meta.get("createdBy"),
             "maintainedBy": meta.get("maintainedBy"), "copyright": meta.get("copyright"),
             "pdbChecked": online,

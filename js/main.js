@@ -711,7 +711,7 @@ links.addEventListener("click", (event) => {
       <p class="mp-summary">Snapshot of ${esc(m.timestamp)} · last new protein ${esc((m.lastNewProtein || "").slice(0, 10))}${state.nNew
         ? ` · <a href="#/search/${encodeURIComponent("*new")}">${state.nNew} ${state.nNew === 1 ? "structure" : "structures"} added by curators since</a>` : ""}</p>
       <p class="mp-summary mp-legend">Every entry is marked ${mpMark("in")} (listed in the official mpstruc), ${mpMark("out")} (added by curators here)
-        or ${mpMark("sent")} (sent to the mpstruc maintainers, waiting for the weekly check).
+        or ${mpMark("sent")} (sent to the mpstruc maintainers, waiting for the daily check).
         ${nReady ? `<a class="mp-upload-link" href="#/notinmpstruc">Ready to upload to mpstruc (${nReady})</a>` : "Everything curators added is in mpstruc."}</p>
       <div class="mp-stats">
         <div class="mp-stat"><b>${c.parents.toLocaleString()}</b><span>parent proteins</span></div>
@@ -990,7 +990,7 @@ links.addEventListener("click", (event) => {
       ${e.isNew ? `<p class="mp-newnote">Pushed to the database by ${esc(e.newBy)} on ${esc(fmtDate(e.newAt))}${e.approvedBy && e.approvedBy !== e.newBy ? ` (approved by ${esc(e.approvedBy)})` : ""}
         from the Automation tab${e.edited ? ", with the entry edited by a curator" : ""}. It is in this site's shared
         curation record (<code>data/curation.json</code>) and in <a href="#/notinmpstruc">Ready to upload to mpstruc</a>, but not yet in the official mpstruc file${isSubmitted(e.pdb)
-          ? " (submitted to the mpstruc maintainers; it is marked In mpstruc once the weekly check finds it there)" : ""}.
+          ? " (submitted to the mpstruc maintainers; it is marked In mpstruc once the daily check finds it there)" : ""}.
         ${signedIn() ? `<a href="#/approved/pushed">See it in Decisions › Pushed</a>` : ""}</p>` : ""}
       ${stagedNote(e.pdb)}
       ${(e.bib || []).length ? `<h3>Bibliography</h3>${e.bib.map((b, i) => `<div>${i ? "<b>Secondary</b>" : "<b>Primary</b>"}${citation(b, true)}</div>`).join("")}` : ""}
@@ -6223,10 +6223,10 @@ links.addEventListener("click", (event) => {
         <div class="mp-actions"><button class="mp-btn secondary" type="button" id="mp-push-notice-ok">Got it</button></div></div>` : "";
     const intro = filter === "pushed"
       ? `Approved structures a curator has pushed: they are listed in the <a href="#/">Database</a> tab. <b>Remove from database</b> takes one out again
-         (it stays approved). The next step is to <a href="#/notinmpstruc">upload them to mpstruc</a>. Each week the site reads the newest official
+         (it stays approved). The next step is to <a href="#/notinmpstruc">upload them to mpstruc</a>. Each day the site checks the newest official
          mpstruc file; a structure it lists moves to <i>Now in mpstruc</i> at the bottom, and the database shows the official entry.`
       : filter === "inmpstruc"
-        ? `Approved structures the official mpstruc file now lists (snapshot of ${esc(snapDate())}), found automatically by the weekly check: nothing more
+        ? `Approved structures the official mpstruc file now lists (snapshot of ${esc(snapDate())}), found automatically by the daily check: nothing more
            to do for them, pushed or not. If mpstruc placed one differently from what the team pushed, it says so.`
       : filter === "edited"
         ? `Approved structures whose listing a curator changed from the weekly suggestion, pushed or not. Open <i>Changed</i> on a structure to see
@@ -7185,7 +7185,7 @@ links.addEventListener("click", (event) => {
       ${pipeline("upload")}
       <p class="mp-summary">Structures in this site's database that the official mpstruc does not list yet. This is the list to upload from:
         download them for the mpstruc entry form (one row per structure, in the form's columns) or as mpstruc XML, enter them in mpstruc, then
-        ${signedIn() ? "press <b>Mark as submitted to mpstruc</b>" : "a signed-in curator marks them as submitted"}. Each week the site reads the newest
+        ${signedIn() ? "press <b>Mark as submitted to mpstruc</b>" : "a signed-in curator marks them as submitted"}. Each day the site checks the newest
         official mpstruc file (now the snapshot of ${esc(snapDate())}); a structure it lists is marked ${mpMark("in")} by itself and leaves this list.</p>
       <form class="mp-filters mp-rej-filters" id="mp-up-filters" role="search" aria-label="Filter structures to upload">
         <label>Show<select name="show" id="mp-up-show">${opt("", `All not in mpstruc (${counts.all})`)}${opt("waiting", `Not submitted yet (${counts.all - counts.sent})`)}${opt("sent", `Submitted, waiting for mpstruc (${counts.sent})`)}</select></label>
@@ -7226,7 +7226,7 @@ links.addEventListener("click", (event) => {
     });
     mutate({ changes, action: on ? "submit" : "unsubmit", what: on ? `mark ${subject(ids)} as submitted` : `mark ${subject(ids)} as not submitted`,
              message: `Curator ${cur.user.login}: mark ${listIds(ids)} as ${on ? "" : "not "}submitted to mpstruc`,
-             done: (ok, miss, before) => afterRej(on ? `Marked ${subject(ok)} as submitted to mpstruc. ${ok.length === 1 ? "It is" : "They are"} marked In mpstruc by itself once the weekly check finds ${ok.length === 1 ? "it" : "them"} in the official file.`
+             done: (ok, miss, before) => afterRej(on ? `Marked ${subject(ok)} as submitted to mpstruc. ${ok.length === 1 ? "It is" : "They are"} marked In mpstruc by itself once the daily check finds ${ok.length === 1 ? "it" : "them"} in the official file.`
                  : `Marked ${subject(ok)} as not submitted to mpstruc.`, ok, miss, before, written, on ? "marking as submitted" : "marking as not submitted",
                { undo: { action: on ? "unsubmit" : "submit", detail: (p) => `Undid marking ${p} as ${on ? "" : "not "}submitted to mpstruc` } }) });
   }

@@ -65,7 +65,16 @@ DATA_FILES = ["data/candidates.json", "data/mpstruc.json", "data/import_log.json
               # one (automation.write_rule_files).
               "data/curator_rules.json", "mpstruc/reports/rule_conflicts.md", "mpstruc/reports/rule_conflicts.json",
               # Bookmark anchors of the listings on the official mpstruc site (mpstruc.anchors).
-              "data/mpstruc_links.json"]
+              "data/mpstruc_links.json",
+              # Which suggestions and decisions mpstruc lists now (mpstruc.status), and the
+              # append-only log of drafts vs official listings (mpstruc.learnlog).
+              "data/mpstruc_status.json", "data/learning/pairs.jsonl", "data/learning/snapshots.jsonl",
+              "mpstruc/reports/learning.md"]
+# The daily check (.github/workflows/mpstruc-daily.yml) rebuilds only the database page
+# data and the status files; it never writes data/curation.json.
+DAILY_FILES = ["data/mpstruc.json", "data/candidates.json", "data/mpstruc_links.json",
+               "data/mpstruc_status.json", "data/learning/pairs.jsonl", "data/learning/snapshots.jsonl",
+               "mpstruc/reports/learning.md"]
 
 
 def now_iso() -> str:
@@ -397,6 +406,19 @@ def apply(data: Path) -> dict:
     return counts
 
 
+def daily_message(day: str, data: Path) -> str:
+    """The daily check's commit message, from the newest line of data/learning/snapshots.jsonl."""
+    try:
+        lines = (data / "learning" / "snapshots.jsonl").read_text(encoding="utf-8").splitlines()
+        last = json.loads(lines[-1]) if lines else {}
+    except (OSError, ValueError):
+        last = {}
+    n = {k: int(last.get(k) or 0) for k in ("pair", "miss", "change", "removed")}
+    return (f"Daily mpstruc check ({day}): mpstruc changed (lastEdit {last.get('snapshot') or '?'}); "
+            f"{n['pair'] + n['miss']} newly listed ({n['pair']} suggested, {n['miss']} never suggested), "
+            f"{n['change']} edited, {n['removed']} removed")
+
+
 def _last_counts(data: Path) -> tuple[int, int]:
     try:
         run = (json.loads((data / "import_log.json").read_text()).get("runs") or [{}])[-1]
@@ -412,6 +434,8 @@ def main(argv: list[str] | None = None) -> None:
     p = sub.add_parser("push", help="commit the weekly data files and push them")
     p.add_argument("--branch", required=True)
     p.add_argument("--attempts", type=int, default=3)
+    p.add_argument("--daily", action="store_true",
+                   help="the daily check's files only (never data/curation.json) and its commit message")
     args = ap.parse_args(argv)
     data = _data_dir()
     if args.cmd == "apply":
@@ -420,6 +444,10 @@ def main(argv: list[str] | None = None) -> None:
               f"{len(counts['unrejected'])} back after publication")
         return
     day = dt.datetime.now(dt.timezone.utc).date().isoformat()
+    if args.daily:
+        print(publish(data.parent, args.branch, DAILY_FILES, lambda: daily_message(day, data),
+                      lambda: None, attempts=args.attempts))
+        return
     result = publish(data.parent, args.branch, DATA_FILES, lambda: commit_message(day, *_last_counts(data)),
                      lambda: apply(data), attempts=args.attempts)
     print(result)

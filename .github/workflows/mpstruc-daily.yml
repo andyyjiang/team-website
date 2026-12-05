@@ -1,0 +1,104 @@
+# Daily mpstruc check: is the official mpstruc database any different today?
+# Curators enter listings in official mpstruc themselves (from their own document),
+# so this keeps the site's "In mpstruc" / "Not in mpstruc yet" views up to date
+# between the weekly runs and records what the automation drafted against what
+# mpstruc listed (data/learning/, python -m mpstruc.learnlog).
+#
+# Every day at 11:23 UTC (early morning in California, after mpstruc's editing day)
+# and by hand from the Actions tab. It downloads the official XML (about a second)
+# and stops there, with no commit, when mpstruc has not changed since
+# data/mpstruc.json (content digest without the download time) or the download
+# fails (it never rebuilds from the older saved snapshot). When it changed it
+# rebuilds the database page data (data/mpstruc.json), refreshes which
+# suggestions / approved / pushed structures mpstruc now lists
+# (python -m mpstruc.status refresh, the same logic the weekly run uses), appends
+# the learning records, and commits only those data files. The PDB search and
+# drafting stay in the weekly run (mpstruc-weekly.yml); both share one
+# concurrency group, so they never run at the same time. data/curation.json is
+# never written here.
+name: mpstruc daily check
+
+on:
+  schedule:
+    - cron: "23 11 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mpstruc-data
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The learning log reads earlier data/candidates.json versions (the drafts curators saw).
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: pip install numpy openpyxl
+
+      - name: Download the latest mpstruc XML (skips the check if this fails)
+        id: xml
+        working-directory: mpstruc
+        run: |
+          if curl -fsSL --retry 3 --max-time 300 -o latest.xml https://blanco.biomol.uci.edu/mpstruc/listAll/mpstrucTblXml \
+             && python -c "from mpstruc.model import load; load('latest.xml')"; then
+            echo "MPSTRUC_XML=$PWD/latest.xml" >> "$GITHUB_ENV"
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Could not download or parse the latest mpstruc XML; nothing checked today"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Did mpstruc change since the saved snapshot?
+        id: changed
+        if: ${{ steps.xml.outputs.ok == 'true' }}
+        working-directory: mpstruc
+        run: |
+          if python -m mpstruc.status changed; then
+            echo "yes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "yes=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Rebuild the database page data
+        if: ${{ steps.changed.outputs.yes == 'true' }}
+        working-directory: mpstruc
+        run: python -m mpstruc.web
+
+      - name: Refresh the links to official mpstruc listings (keeps the saved file if this fails)
+        if: ${{ steps.changed.outputs.yes == 'true' }}
+        working-directory: mpstruc
+        continue-on-error: true
+        timeout-minutes: 10
+        run: python -m mpstruc.anchors
+
+      - name: Which suggestions and decisions mpstruc lists now
+        if: ${{ steps.changed.outputs.yes == 'true' }}
+        working-directory: mpstruc
+        run: python -m mpstruc.status refresh
+
+      - name: Record drafts vs official listings (learning log)
+        if: ${{ steps.changed.outputs.yes == 'true' }}
+        working-directory: mpstruc
+        run: |
+          python -m mpstruc.learnlog record
+          python -m mpstruc.learnlog summary
+
+      - name: Commit updated data
+        if: ${{ steps.changed.outputs.yes == 'true' }}
+        working-directory: mpstruc
+        run: |
+          git config user.name "mpstruc-bot"
+          git config user.email "mpstruc-bot@users.noreply.github.com"
+          python -m mpstruc.autoreject push --daily --branch "${GITHUB_REF_NAME}" --attempts 3

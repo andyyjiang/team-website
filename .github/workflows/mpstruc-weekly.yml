@@ -3,6 +3,7 @@
 # 22:17 UTC is the afternoon in California) and can be started by hand from the
 # Actions tab. After the update it reads the other group's Vercel demo page (in a
 # headless browser, like a visitor) and compares this week's releases with it.
+# The daily check (mpstruc-daily.yml) refreshes the database page in between.
 # It commits only data/*.json (data/awaiting.json remembers
 # structures waiting for their paper, so they are re-checked until it is out;
 # they are recorded as rejected "Not published yet" in data/curation.json and
@@ -22,6 +23,11 @@ on:
 permissions:
   contents: write
 
+# Shared with the daily check (mpstruc-daily.yml): the two never run at the same time.
+concurrency:
+  group: mpstruc-data
+  cancel-in-progress: false
+
 jobs:
   update:
     runs-on: ubuntu-latest
@@ -31,6 +37,9 @@ jobs:
     timeout-minutes: ${{ inputs.whole && 270 || 150 }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The learning log reads earlier data/candidates.json versions (the drafts curators saw).
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
@@ -72,6 +81,23 @@ jobs:
         continue-on-error: true
         timeout-minutes: 10
         run: python -m mpstruc.anchors
+
+      # Only with this week's download: never from the older saved snapshot.
+      - name: Which suggestions and decisions mpstruc lists now
+        if: ${{ env.MPSTRUC_XML != '' }}
+        working-directory: mpstruc
+        continue-on-error: true
+        timeout-minutes: 5
+        run: python -m mpstruc.status refresh
+
+      - name: Record drafts vs official listings (learning log)
+        if: ${{ env.MPSTRUC_XML != '' }}
+        working-directory: mpstruc
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          python -m mpstruc.learnlog record
+          python -m mpstruc.learnlog summary
 
       # ---- Comparison with the Vercel demo (https://mpstruc-viewer-demo.vercel.app/).
       # None of these steps can fail the job (each has continue-on-error and a time
