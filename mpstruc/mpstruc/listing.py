@@ -51,6 +51,7 @@ import time
 from collections import Counter
 
 from . import ligands as ligand_rules
+from . import naming as naming_rules
 from . import template_rules, uniprot
 from .markup import format_text
 
@@ -1197,6 +1198,13 @@ NOT_A_LIGAND = re.compile(r"^(?:monomers?|dimers?|trimers?|tetramers?|pentamers?
                           r"compounds?|drugs?|inhibitors?|agonists?|antagonists?|lipids?|nascent|apo|holo)$", re.I)
 
 
+# A G protein the title names ('Go heterotrimer', 'Gi1 hetero trimer', 'mini-Gs') is the complex's
+# partner, never the name of a bound compound ('... - G<sub>o</sub> complex with bound G<sub>o</sub>
+# heterotrimer' was drafted for 9PQD).
+G_PARTNER_TERM = re.compile(r"hetero[- ]?trimer|(?<![A-Za-z0-9])(?:mini[- ]?)?G(?:[soqitz]|olf|\d{2})\d?(?![a-z0-9])|"
+                            r"G[- ]?proteins?\b|arrestin", re.I)
+
+
 def _chem_names(det: dict, cid: str) -> list[str]:
     """Every name the PDB gives a chemical: its name, description and synonyms."""
     for n in det.get("nonpolymer_entities") or []:
@@ -1287,7 +1295,7 @@ def facets(det: dict, core: set[str], use_entity_mutations: bool = True, aliases
     for i in order:
         if bound[i][1] == "id":
             pick = next((t for t in free if _norm(t) not in own_words and not NOT_A_LIGAND.match(t) and
-                         re.fullmatch(r"\S+(?: [a-z]\S*)?(?: [A-Z0-9]{1,3})?", t)), None)
+                         not G_PARTNER_TERM.search(t) and re.fullmatch(r"\S+(?: [a-z]\S*)?(?: [A-Z0-9]{1,3})?", t)), None)
         else:
             names = _chem_names(det, ligs[i][0]) + [bound[i][0]]
             pick = next((t for t in free if _fits_ligand(t, names, own_words, len(ligs) > 1)), None)
@@ -1657,7 +1665,7 @@ _COND = re.compile(
     r"digitonin|amphipol|MSP|saposin|peptidisc|total|native|liposome|presence|absence)|in [a-z]+[- ]facing|"
     r"[A-Z]\d+[A-Z](?:/[A-Z]\d+[A-Z])* mutant|mutant\b|[\w-]+-(?:bound|free)\b|[\w-]+[- ]facing\b|"
     r"(?:open|closed|inactive|active|resting|desensiti[sz]ed|occluded|inhibited|intermediate)\b|pH\b|E\d\b|"
-    r"state\b|form\b|(?:mini[- ]?)?G<sub>|G protein|β-arrestin|&beta;-arrestin|beta-arrestin|focused|local\b|"
+    r"state\b|form\b|(?:mini[- ]?)?G<sub>|(?:mini[- ]?)?(?-i:G[soqi]\d?)(?:\b|-)|G protein|β-arrestin|&beta;-arrestin|beta-arrestin|focused|local\b|"
     r"consensus|composite|full[- ]length|crystal|x-ray|cryo|structure\b)", re.I)
 
 
@@ -1717,7 +1725,7 @@ def _depth_at(s: str, i: int) -> int:
     return max(d, 0)
 
 
-def family_base(names: list[tuple[str | None, str | None]]) -> str | None:
+def family_base(names: list[tuple[str | None, str | None]], cap: bool | None = None) -> str | None:
     """The protein name mpstruc uses most for a family, from (name, year)
     pairs of the entries that share the protein; ties go to the newest.
     Names that differ only in case or markup ('D3' / 'D<sub>3</sub>') count
@@ -1737,7 +1745,18 @@ def family_base(names: list[tuple[str | None, str | None]]) -> str | None:
         return None
     rec = max(seen.values(), key=lambda r: (r["n"], r["year"]))
     best = max(rec["spell"], key=lambda b: (rec["spell"][b], rec["last"][b]))
-    return _cap(best) if re.match(r"[a-z]{4,}\b", best) else best
+    # A family mpstruc writes in lower case keeps it ('gastric H<sup>+</sup>,K<sup>+</sup>-ATPase',
+    # 'lipoprotein ... LolCDE') when most of its names do. Daughters (2020 on) of families whose
+    # usual name is in lower case: keeping lower case once at least 60% of the family's names
+    # start in lower case writes 100 of 117 in the right case, capitalising always 26 of 117
+    # (naming lesson 3.9). The share is learned (naming_rules.json, lowercase_family.share).
+    if cap is None:
+        share = naming_rules.lowercase_share()
+        lows = [bool(re.match(r"[a-z]", (n or "").strip())) for n, _ in names if n]
+        cap = share is None or not lows or sum(lows) / len(lows) < share
+    if re.match(r"[a-z]{4,}\b", best) and cap:
+        return _cap(best)
+    return best
 
 
 # Words that do not make a protein name on their own.
@@ -1997,30 +2016,78 @@ def name_condition(det: dict, core: set[str], aliases: list[str] = (), notes: li
     if notes is not None:
         notes.extend(f.get("ligandNotes") or [])
     named = f.get("named", set())
+    title = _title(det)
     bits = ""
     # The setting follows the protein directly ('X in nanodiscs, apo form', 'X in nanodiscs
     # with bound Y'): 87 of 109 settings in official names of 2023 on (and the approved
     # checklist rows) are attached with a space and most come before the rest.
     if f.get("env"):
-        bits += " " + " and ".join(x if x.startswith("in ") else f"in {x}" for x in f["env"])
+        env = [x if x.startswith("in ") else f"in {x}" for x in f["env"]]
+        if naming_rules.on("nanodisc_number") and re.search(r"\bnanodisc\b", title, re.I) and \
+                not re.search(r"\bnanodiscs\b", title, re.I):
+            # The title's own number (naming lesson 3.12): 'nanodisc' titles are written 'in
+            # nanodisc' in official names 42 of 51 times.
+            env = [re.sub(r"\bnanodiscs\b", "nanodisc", x) for x in env]
+        bits += " " + " and ".join(env)
     if f.get("mut"):
         bits += ", " + _mut_phrase(f["mut"])
     if f.get("g"):
         bits += f" - {f['g'][0]} complex"
     cplx = [x for x in f.get("cplx", []) if x in named]
+    if naming_rules.on("calmodulin") and "calmodulin" in f.get("cplx", []) and "calmodulin" not in cplx and \
+            not any(naming_rules.CAM_TITLE.search(a or "") for a in aliases):  # 'SK channel calmodulin complex'
+        # A calmodulin chain the title names by its abbreviation ('KCNQ2-CaM'): official names
+        # name calmodulin whenever the title does (naming lesson 3.10), spelled as the title has it.
+        m = naming_rules.CAM_TITLE.search(title)
+        if m:
+            cplx.append("CaM" if m[0] == "CaM" else "calmodulin")
+    if naming_rules.on("antibody") and f.get("ab") and not f.get("g"):
+        # An antibody the title names with its clone, not a routine helper (Nb35, scFv16, anti-BRIL
+        # Fab), in a structure without a G protein or arrestin (naming lesson 3.11). Not a megabody:
+        # official names give one 4 times in 10 (lesson 6).
+        cplx += [_antibody_label(x) for x in f["ab"] if _antibody_label(x) not in cplx
+                 and not re.match(r"megabody|mb[-\s]?\d", x, re.I)]
     if cplx:
         bits += " in complex with " + _join(cplx)
     if f.get("bound"):
-        bits += " with bound " + _join(f["bound"])
+        bound = f["bound"]
+        if naming_rules.on("ligand_role"):
+            # The ligand's role as the title gives it ('agonist SIM1', 'antagonist S5A1'): kept in
+            # official names 46 of 67 times the title has it (naming lesson 3.14).
+            bound = [f"{r} {x}" if (r := naming_rules.role_of(x, title)) else x for x in bound]
+        bits += " with bound " + _join(bound)
     tail = []
     if f.get("apo") and not f.get("bound"):
         tail.append(f.get("apo_noun") or "apo form" if f["apo"][0] == "apo" else f["apo"][0])
     tail += f.get("ph", []) + _states(f.get("state", []))
     # 'class 2' stays in the name (11 of 11 titles that give one; lines 94 of 102).
     tail += [c for c in f.get("cls", []) if re.fullmatch(r"class \S+", c)]
+    # A local / focused refinement or consensus map stays in the name, last (naming lesson 3.13).
+    tail += [x for x in _refinement(f.get("cls", [])) if x not in tail]
     if tail:
         bits += ", " + ", ".join(tail)
     return bits
+
+
+def _antibody_label(said: str) -> str:
+    """'Nb25' -> 'nanobody Nb25', 'Mb25' -> 'megabody Mb25', 'Sb1' -> 'sybody Sb1' (as official names
+    write a bare clone code); a label that already says what it is ('Fab175', 'UIC2 Fab') stays."""
+    for code, word in (("Nb", "nanobody"), ("Mb", "megabody"), ("Sb", "sybody")):
+        if re.fullmatch(rf"{code}[-\s]?\w*\d\w*", said, re.I):
+            return f"{word} {code}{said[2:].lstrip('- ')}"
+    return said
+
+
+def _refinement(cls: list[str]) -> list[str]:
+    out = []
+    for c in cls:
+        if re.match(r"local", c) and naming_rules.on("refinement"):
+            out.append("local refinement")
+        elif re.match(r"focus", c) and naming_rules.on("refinement"):
+            out.append("focused refinement")
+        elif re.match(r"consensus", c) and naming_rules.on("consensus"):
+            out.append(c)
+    return list(dict.fromkeys(out))
 
 
 def family_wording(cond: str, family_names: list[tuple[str | None, str | None]]) -> str:

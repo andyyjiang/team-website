@@ -102,6 +102,16 @@ jobs:
         timeout-minutes: 5
         run: python -m mpstruc.learnset build
 
+      # Naming conventions re-counted on the new official copy and the rolling split
+      # (mpstruc/naming_rules.json); a rule switches on or off only if the listing_eval
+      # guard's names are not worse. On failure or timeout the saved table stays.
+      - name: Refresh the learned naming rules (guard-checked; keeps the saved table if this fails)
+        if: ${{ steps.changed.outputs.yes == 'true' }}
+        working-directory: mpstruc
+        continue-on-error: true
+        timeout-minutes: 30
+        run: python -m mpstruc.naming refresh --guard
+
       - name: Commit updated data
         if: ${{ steps.changed.outputs.yes == 'true' }}
         working-directory: mpstruc

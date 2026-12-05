@@ -69,6 +69,16 @@ jobs:
         timeout-minutes: 20
         run: python -m mpstruc.placement_rules refresh
 
+      # Re-count the naming conventions on the saved official copy and the learning split
+      # (mpstruc/naming_rules.json, mpstruc/naming.py). New counts are written as they are; a
+      # rule is switched on or off only if the listing_eval guard's names do not get worse.
+      # On failure or timeout the saved table stays.
+      - name: Refresh the learned naming rules (guard-checked; keeps the saved table if this fails)
+        working-directory: mpstruc
+        continue-on-error: true
+        timeout-minutes: 30
+        run: python -m mpstruc.naming refresh --guard
+
       - name: Find and place new structures
         working-directory: mpstruc
         run: python -m mpstruc.automation run

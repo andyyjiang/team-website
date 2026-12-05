@@ -75,13 +75,16 @@ DATA_FILES = ["data/candidates.json", "data/mpstruc.json", "data/import_log.json
               "data/learning/curator_edits.jsonl", "data/learning/feedback.jsonl",
               "data/learning/blind.jsonl", "data/learning/split.json", "mpstruc/reports/learning_dataset.md",
               # Placement defaults re-counted on the new snapshot (placement_rules refresh, guard-checked).
-              "mpstruc/placement_rules.json"]
+              "mpstruc/placement_rules.json",
+              # Naming conventions re-counted the same way (naming refresh, guard-checked).
+              "mpstruc/naming_rules.json"]
 # The daily check (.github/workflows/mpstruc-daily.yml) rebuilds only the database page
 # data and the status files; it never writes data/curation.json.
 DAILY_FILES = ["data/mpstruc.json", "data/candidates.json", "data/mpstruc_links.json",
                "data/mpstruc_status.json", "data/learning/pairs.jsonl", "data/learning/snapshots.jsonl",
                "mpstruc/reports/learning.md", "data/learning/curator_edits.jsonl", "data/learning/feedback.jsonl",
-               "data/learning/blind.jsonl", "data/learning/split.json", "mpstruc/reports/learning_dataset.md"]
+               "data/learning/blind.jsonl", "data/learning/split.json", "mpstruc/reports/learning_dataset.md",
+               "mpstruc/naming_rules.json"]
 
 
 def now_iso() -> str:

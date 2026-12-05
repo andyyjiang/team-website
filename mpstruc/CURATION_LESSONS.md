@@ -317,6 +317,47 @@ plain (53 of 60) and do not add markup to Q10 or Vo by rule.
 for drugs and substrates; for ATP/ADP the two forms are close (49 vs 38), so follow the title. *(code)*
 *Example:* 9ODE "μ-opioid receptor-G<sub>i</sub> complex with bound lofentanil, nucleotide free".
 
+Lessons 3.9-3.14 were learned from the differences between the automation's drafts and official
+mpstruc (learning dataset train split and blind rounds r1-r3; `python -m mpstruc.naming`,
+reports/learning_naming.md). Counts are official entries of 2020+ papers whose PDB title shows the
+trigger, without the guard sample, the blind test split and the held-out weeks; they are re-counted
+on every new official copy into naming_rules.json, and a rule changes on/off only when the
+listing_eval guard is not worse.
+
+**3.9 A family written in lower case keeps it.** A daughter copies its family's name with the
+family's own first letter when most of the family is written that way ("gastric H<sup>+</sup>,K<sup>+</sup>-ATPase
+with bound YK01", "lipoprotein outer membrane localization (Lol) protein LolCDE ..."). *Why:* daughters
+of families whose usual name starts in lower case: with lower case kept once at least 60% of the
+family's names start in lower case, 100 of 117 come out in the right case; capitalising always gets
+26 of 117 right. Mixed families (the glucagon receptor family, about half and half) stay capitalised. *(code)*
+
+**3.10 Name calmodulin when the title does, as the title spells it** ("KCNQ2 rectifier K<sup>+</sup>
+channel in complex with CaM and QO-58" for a "KCNQ2-CaM" title): 15 of 15 such official names name it.
+Not again when the family name already says it ("... (SK) channel calmodulin complex"). *(code)*
+
+**3.11 An antibody the title names with its clone is named** when it is not a routine helper (3.5)
+and there is no G protein or arrestin: "in complex with nanobody Nb10", "in complex with Fab25".
+*Why:* titles naming an antibody without a helper or G protein: named 53 of 80; with the clone code
+the automation recognises, 10 of 12. Megabodies stay out (4 of 10, section 6). *(code)*
+
+**3.12 Nanodisc in the title's number:** a title that says "nanodisc" gives "in nanodisc" (42 of 51
+official names), "nanodiscs" stays plural (3.4). *(code)* *Example:* 9PXN "HCN1 hyperpolarization-activated
+channel in nanodisc, apo state".
+
+**3.13 A local / focused refinement or consensus map stays at the end of the name** (", local
+refinement", ", focused refinement"): titles with local/focused refinement 9 of 10, consensus 6 of 8.
+*(code)* *Examples:* 9PPQ "μ-opioid receptor, with bound 0505, local refinement"; 9S3O "..., focused refinement".
+
+**3.14 Keep the ligand's role when the title puts it right before the ligand** ("with bound agonist
+SIM1", "with bound antagonist S5A1", "inverse agonist compound 15"): 46 of 67 official names that name
+such a ligand keep the role. Drop "small molecule" ("small molecule agonist SIM1" -> "agonist SIM1").
+A role written after the ligand ("LZD505 agonist") stays a not-rule (section 6). *(code)*
+
+Also fixed while learning (bugs, not conventions): a family name with a plain "-Gq"/"-Gi" complex
+("2-oxoglutarate receptor 1 (OXGR1)-Gq complex ...") now loses its condition like "- G<sub>q</sub>"
+does (the draft read "...-G<sub>q</sub> complex - G<sub>q</sub> complex"), and a G protein the title
+names ("Go heterotrimer") is never taken as the name of a bound compound.
+
 
 ## 4. Related lines
 

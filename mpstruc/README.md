@@ -37,6 +37,9 @@ python3 -m mpstruc.template_eval --split all --write   # drafts vs approved entr
 python3 -m mpstruc.template_rules build    # conventions learned from approved + official entries -> template_rules.json
 python3 -m mpstruc.placement_rules build   # partial-protein placement defaults from official entries -> placement_rules.json
 python3 -m mpstruc.placement_rules refresh # the same, applied only if the listing_eval guard's placement is not worse (weekly job)
+python3 -m mpstruc.naming build            # naming conventions counted on official entries -> naming_rules.json
+python3 -m mpstruc.naming refresh --guard  # the same; a rule switches on/off only if the guard's names are not worse (daily + weekly)
+python3 -m mpstruc.naming score            # re-draft the learning pairs (train split) and compare names with mpstruc
 python3 -m mpstruc.listing_eval            # drafts vs official mpstruc entries (guard for listing changes)
 python3 -m mpstruc.fusion_names            # how official names treat fused partners -> reports/fusion_names.md
 python3 -m mpstruc.blind prepare           # blind splits r1/r2/r3/test -> cache/blind/ (dossiers, truth, blinded KB)
@@ -105,6 +108,8 @@ that file with `python3 -m mpstruc.web` whenever the XML snapshot changes. Previ
 | `mpstruc/learnset.py` | The learning dataset around that log: curator edits, feedback, blind rounds, train / held-out split, `reports/learning_dataset.md` |
 | `mpstruc/placement_rules.py` | Placement defaults learned from official mpstruc (a subcomplex or protein-plus-partner of a listed entry is a daughter); refreshed weekly, guard-checked; `reports/learning_placement.md` |
 | `placement_rules.json` | Those defaults as aggregate counts (official 2020+ entries except the guard sample and the learning dataset's held-out structures) |
+| `mpstruc/naming.py` | Naming conventions learned from official mpstruc (family case, calmodulin, named antibodies, nanodisc number, local refinement, ligand roles); refreshed daily and weekly, guard-checked; `reports/learning_naming.md` |
+| `naming_rules.json` | Those conventions as aggregate counts and on/off choices (official 2020+ entries except the guard sample, blind test and held-out structures) |
 
 ## Daily check and learning log
 
