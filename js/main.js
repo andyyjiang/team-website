@@ -100,7 +100,8 @@ links.addEventListener("click", (event) => {
   // its own species leaves it blank (as the PDB does). Same rules as
   // mpstruc/template_rules.py same_species(): strains, substrains and serovars aside
   // ('Escherichia coli K-12' = 'E. coli BL21(DE3)' = 'E.coli'), a cell line counts as its
-  // organism ('HEK293 cells' = 'Homo sapiens'); two species of one genus differ, and so do
+  // organism ('HEK293 cells' = 'Homo sapiens'), though shownHost() keeps a cell line as the host;
+  // two species of one genus differ, and so do
   // two 'sp.' strains with different names. Saved data is never rewritten: only what is
   // shown, copied or exported leaves the redundant host out.
   const HOST_CELL_LINES = [["hek293", "homo sapiens"], ["hek 293", "homo sapiens"], ["hek-293", "homo sapiens"], ["hek", "homo sapiens"],
@@ -134,8 +135,17 @@ links.addEventListener("click", (event) => {
     if (["sp", "spp"].includes(ea) || ["sp", "spp"].includes(eb)) return wa.slice(1).map(bare).join(" ") === wb.slice(1).map(bare).join(" ");
     return ea === eb;
   }
-  // The host to show, copy or export: "" when it is the listing's own species.
-  const shownHost = (species, host) => (host && !sameSpecies(host, species) ? host : "");
+  // A cell line as the host ('HEK293 cells', 'Expi293F cells', 'Homo sapiens (HEK293)'):
+  // mpstruc writes '(expressed in HEK293 cells)' even for human proteins, so it is kept.
+  // Same rules as mpstruc/template_rules.py is_cell_line().
+  function isCellLine(name) {
+    const p = strip(name).replace(/&nbsp;|\u00a0/g, " ").toLowerCase().replace(/\s+/g, " ").trim();
+    const parts = [p, ...[...p.matchAll(/\(([^)]*)\)/g)].map((m) => m[1].trim())];
+    return parts.some((x) => HOST_CELL_LINES.some(([cl]) => x.startsWith(cl) && !/[a-z]/.test(x.charAt(cl.length))));
+  }
+  // The host to show, copy or export: "" when it is the listing's own species (any strain
+  // or abbreviation of it); a cell line of that species is still shown.
+  const shownHost = (species, host) => (host && (!sameSpecies(host, species) || isCellLine(host)) ? host : "");
   const asText = (h) => esc(strip(h));
   const rcsb = (id) => `https://www.rcsb.org/structure/${encodeURIComponent(id)}`;
   // The PDB's own picture of a structure (as on rcsb.org). Falls back to the
