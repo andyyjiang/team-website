@@ -23136,6 +23136,488 @@
     "byName": "gyewonhan",
     "at": "2026-12-04T23:37:49.424Z"
    }
+  },
+  "12PO": {
+   "status": "editing",
+   "placement": "daughter",
+   "subgroup": "G03-S048",
+   "owner": "4PIR",
+   "by": "gye_won_han",
+   "byName": "gyewonhan",
+   "at": "2026-12-05T00:25:26.171Z",
+   "title": "Full-length mouse 5-HT3A receptor, apo",
+   "released": "2026-12-02",
+   "organism": "Mus musculus",
+   "res": 2.85,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": "43059310",
+   "doi": "10.1111/bph.70741",
+   "mp": {
+    "name": "Serotonin 5-HT<sub>3A</sub> receptor, apo form",
+    "species": "Mus musculus",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "S. frugiperda",
+    "resolution": "2.85",
+    "description": "cryo-EM structure<br /> with bound 5-chloroindole, closed state 1, 2.95 &Aring;: 12PP<br /> with bound 5-chloroindole, closed state 2, 3.22 &Aring;: 12PQ<br /> closed state, 2.69 &Aring;: 12PR<br /> with bound 5-chloroindole, closed state, 3.23 &Aring;: 12PT<br /> with bound serotonin, open state, 3.30 &Aring;: 12PU<br /> with bound SMP100, pre-active state 1, 2.66 &Aring;: 12PV<br /> with bound SMP100, pre-active state 2, 2.66 &Aring;: 12PW<br /> with bound SMP100, open state, 2.67 &Aring;: 12PX",
+    "bibliography": {
+     "pubMedId": "43059310",
+     "authors": "Stauffer MM, Felt KC, Befekadu HB, Assaiya A, &amp; Chakrapani S",
+     "year": "2026",
+     "title": "Structural characterisation of the effect of 5-chloroindole on orthosteric activation of murine 5-HT 3A receptors.",
+     "journal": "Br.J.Pharmacol.",
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": "10.1111/bph.70741"
+    },
+    "pdbTitle": "Full-length mouse 5-HT3A receptor, apo",
+    "ligandNotes": [
+     {
+      "id": "NAG",
+      "name": "2-acetamido-2-deoxy-beta-D-glucopyranose",
+      "decision": "omitted",
+      "why": "curators named 2-acetamido-2-deoxy-beta-D-glucopyranose in 5 of the 1147 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ]
+   },
+   "suggested": "daughter",
+   "suggestedSubgroup": "G03-S048",
+   "suggestedOwner": "4PIR",
+   "membrane": 0.955
+  },
+  "12PP": {
+   "status": "editing",
+   "placement": "related",
+   "subgroup": "G03-S048",
+   "owner": "12PO",
+   "by": "gye_won_han",
+   "byName": "gyewonhan",
+   "at": "2026-12-05T00:25:26.171Z",
+   "title": "Full-length mouse 5-HT3A receptor in presence of 5-chloroindole, closed 1",
+   "released": "2026-12-02",
+   "organism": "Mus musculus",
+   "res": 2.95,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": "43059310",
+   "doi": "10.1111/bph.70741",
+   "mp": {
+    "name": "Serotonin 5-HT<sub>3A</sub> receptor with bound 5-chloroindole, closed state 1",
+    "species": "Mus musculus",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "S. frugiperda",
+    "resolution": "2.95",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": "43059310",
+     "authors": "Stauffer MM, Felt KC, Befekadu HB, Assaiya A, &amp; Chakrapani S",
+     "year": "2026",
+     "title": "Structural characterisation of the effect of 5-chloroindole on orthosteric activation of murine 5-HT 3A receptors.",
+     "journal": "Br.J.Pharmacol.",
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": "10.1111/bph.70741"
+    },
+    "pdbTitle": "Full-length mouse 5-HT3A receptor in presence of 5-chloroindole, closed 1",
+    "ligandNotes": [
+     {
+      "id": "NAG",
+      "name": "2-acetamido-2-deoxy-beta-D-glucopyranose",
+      "decision": "omitted",
+      "why": "curators named 2-acetamido-2-deoxy-beta-D-glucopyranose in 5 of the 1147 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "11S",
+      "name": "5-chloro-1H-indole",
+      "decision": "named",
+      "why": "small-molecule ligand: curators name such ligands in 96% of mpstruc structures when the PDB title mentions them; mpstruc has not seen this one"
+     }
+    ],
+    "relatedLine": "with bound 5-chloroindole, closed state 1, 2.95 &Aring;: 12PP"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S048",
+   "suggestedOwner": "12PO",
+   "membrane": 0.95
+  },
+  "12PQ": {
+   "status": "editing",
+   "placement": "related",
+   "subgroup": "G03-S048",
+   "owner": "12PO",
+   "by": "gye_won_han",
+   "byName": "gyewonhan",
+   "at": "2026-12-05T00:25:26.171Z",
+   "title": "Full-length mouse 5-HT3A receptor in presence of 5-chloroindole, Closed 2",
+   "released": "2026-12-02",
+   "organism": "Mus musculus",
+   "res": 3.22,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": "43059310",
+   "doi": "10.1111/bph.70741",
+   "mp": {
+    "name": "Serotonin 5-HT<sub>3A</sub> receptor with bound 5-chloroindole, closed state 2",
+    "species": "Mus musculus",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "S. frugiperda",
+    "resolution": "3.22",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": "43059310",
+     "authors": "Stauffer MM, Felt KC, Befekadu HB, Assaiya A, &amp; Chakrapani S",
+     "year": "2026",
+     "title": "Structural characterisation of the effect of 5-chloroindole on orthosteric activation of murine 5-HT 3A receptors.",
+     "journal": "Br.J.Pharmacol.",
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": "10.1111/bph.70741"
+    },
+    "pdbTitle": "Full-length mouse 5-HT3A receptor in presence of 5-chloroindole, Closed 2",
+    "ligandNotes": [
+     {
+      "id": "NAG",
+      "name": "2-acetamido-2-deoxy-beta-D-glucopyranose",
+      "decision": "omitted",
+      "why": "curators named 2-acetamido-2-deoxy-beta-D-glucopyranose in 5 of the 1147 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "11S",
+      "name": "5-chloro-1H-indole",
+      "decision": "named",
+      "why": "small-molecule ligand: curators name such ligands in 96% of mpstruc structures when the PDB title mentions them; mpstruc has not seen this one"
+     }
+    ],
+    "relatedLine": "with bound 5-chloroindole, closed state 2, 3.22 &Aring;: 12PQ"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S048",
+   "suggestedOwner": "12PO",
+   "membrane": 0.95
+  },
+  "12PR": {
+   "status": "editing",
+   "placement": "related",
+   "subgroup": "G03-S048",
+   "owner": "12PO",
+   "by": "gye_won_han",
+   "byName": "gyewonhan",
+   "at": "2026-12-05T00:25:26.171Z",
+   "title": "Full-length mouse 5-HT3A receptor incubated with 1 micromolar serotonin, closed",
+   "released": "2026-12-02",
+   "organism": "Mus musculus",
+   "res": 2.69,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": "43059310",
+   "doi": "10.1111/bph.70741",
+   "mp": {
+    "name": "Serotonin 5-HT<sub>3A</sub> receptor, closed state",
+    "species": "Mus musculus",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "S. frugiperda",
+    "resolution": "2.69",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": "43059310",
+     "authors": "Stauffer MM, Felt KC, Befekadu HB, Assaiya A, &amp; Chakrapani S",
+     "year": "2026",
+     "title": "Structural characterisation of the effect of 5-chloroindole on orthosteric activation of murine 5-HT 3A receptors.",
+     "journal": "Br.J.Pharmacol.",
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": "10.1111/bph.70741"
+    },
+    "pdbTitle": "Full-length mouse 5-HT3A receptor incubated with 1 micromolar serotonin, closed",
+    "ligandNotes": [
+     {
+      "id": "NAG",
+      "name": "2-acetamido-2-deoxy-beta-D-glucopyranose",
+      "decision": "omitted",
+      "why": "curators named 2-acetamido-2-deoxy-beta-D-glucopyranose in 5 of the 1147 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ],
+    "relatedLine": "closed state, 2.69 &Aring;: 12PR"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S048",
+   "suggestedOwner": "12PO",
+   "membrane": 0.952
+  },
+  "12PT": {
+   "status": "editing",
+   "placement": "related",
+   "subgroup": "G03-S048",
+   "owner": "12PO",
+   "by": "gye_won_han",
+   "byName": "gyewonhan",
+   "at": "2026-12-05T00:25:26.171Z",
+   "title": "Full-length mouse 5-HT3A receptor in presence of 5-chloroindole, incubated with serotonin, closed",
+   "released": "2026-12-02",
+   "organism": "Mus musculus",
+   "res": 3.23,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": "43059310",
+   "doi": "10.1111/bph.70741",
+   "mp": {
+    "name": "Serotonin 5-HT<sub>3A</sub> receptor with bound 5-chloroindole, closed state",
+    "species": "Mus musculus",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "S. frugiperda",
+    "resolution": "3.23",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": "43059310",
+     "authors": "Stauffer MM, Felt KC, Befekadu HB, Assaiya A, &amp; Chakrapani S",
+     "year": "2026",
+     "title": "Structural characterisation of the effect of 5-chloroindole on orthosteric activation of murine 5-HT 3A receptors.",
+     "journal": "Br.J.Pharmacol.",
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": "10.1111/bph.70741"
+    },
+    "pdbTitle": "Full-length mouse 5-HT3A receptor in presence of 5-chloroindole, incubated with serotonin, closed",
+    "ligandNotes": [
+     {
+      "id": "NAG",
+      "name": "2-acetamido-2-deoxy-beta-D-glucopyranose",
+      "decision": "omitted",
+      "why": "curators named 2-acetamido-2-deoxy-beta-D-glucopyranose in 5 of the 1147 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "11S",
+      "name": "5-chloro-1H-indole",
+      "decision": "named",
+      "why": "small-molecule ligand: curators name such ligands in 96% of mpstruc structures when the PDB title mentions them; mpstruc has not seen this one"
+     }
+    ],
+    "relatedLine": "with bound 5-chloroindole, closed state, 3.23 &Aring;: 12PT"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S048",
+   "suggestedOwner": "12PO",
+   "membrane": 0.95
+  },
+  "12PU": {
+   "status": "editing",
+   "placement": "related",
+   "subgroup": "G03-S048",
+   "owner": "12PO",
+   "by": "gye_won_han",
+   "byName": "gyewonhan",
+   "at": "2026-12-05T00:25:26.171Z",
+   "title": "Full-length mouse 5-HT3A receptor in presence of serotonin, incubated with 5-chloroindole, open",
+   "released": "2026-12-02",
+   "organism": "Mus musculus",
+   "res": 3.3,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": "43059310",
+   "doi": "10.1111/bph.70741",
+   "mp": {
+    "name": "Serotonin 5-HT<sub>3A</sub> receptor with bound serotonin, open state",
+    "species": "Mus musculus",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "S. frugiperda",
+    "resolution": "3.30",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": "43059310",
+     "authors": "Stauffer MM, Felt KC, Befekadu HB, Assaiya A, &amp; Chakrapani S",
+     "year": "2026",
+     "title": "Structural characterisation of the effect of 5-chloroindole on orthosteric activation of murine 5-HT 3A receptors.",
+     "journal": "Br.J.Pharmacol.",
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": "10.1111/bph.70741"
+    },
+    "pdbTitle": "Full-length mouse 5-HT3A receptor in presence of serotonin, incubated with 5-chloroindole, open",
+    "ligandNotes": [
+     {
+      "id": "NAG",
+      "name": "2-acetamido-2-deoxy-beta-D-glucopyranose",
+      "decision": "omitted",
+      "why": "curators named 2-acetamido-2-deoxy-beta-D-glucopyranose in 5 of the 1147 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "SRO",
+      "name": "SEROTONIN",
+      "decision": "named",
+      "why": "curators named SEROTONIN in 18 of the 18 mpstruc structures that have it and where the PDB title mentions it"
+     }
+    ],
+    "relatedLine": "with bound serotonin, open state, 3.30 &Aring;: 12PU"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S048",
+   "suggestedOwner": "12PO",
+   "membrane": 0.951
+  },
+  "12PV": {
+   "status": "editing",
+   "placement": "related",
+   "subgroup": "G03-S048",
+   "owner": "12PO",
+   "by": "gye_won_han",
+   "byName": "gyewonhan",
+   "at": "2026-12-05T00:25:26.171Z",
+   "title": "Full-length mouse 5-HT3A receptor in presence of SMP100, incubated with 5-chloroindole, pre-active 1",
+   "released": "2026-12-02",
+   "organism": "Mus musculus",
+   "res": 2.66,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": "43059310",
+   "doi": "10.1111/bph.70741",
+   "mp": {
+    "name": "Serotonin 5-HT<sub>3A</sub> receptor with bound SMP100, pre-active state 1",
+    "species": "Mus musculus",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "S. frugiperda",
+    "resolution": "2.66",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": "43059310",
+     "authors": "Stauffer MM, Felt KC, Befekadu HB, Assaiya A, &amp; Chakrapani S",
+     "year": "2026",
+     "title": "Structural characterisation of the effect of 5-chloroindole on orthosteric activation of murine 5-HT 3A receptors.",
+     "journal": "Br.J.Pharmacol.",
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": "10.1111/bph.70741"
+    },
+    "pdbTitle": "Full-length mouse 5-HT3A receptor in presence of SMP100, incubated with 5-chloroindole, pre-active 1",
+    "ligandNotes": [
+     {
+      "id": "NAG",
+      "name": "2-acetamido-2-deoxy-beta-D-glucopyranose",
+      "decision": "omitted",
+      "why": "curators named 2-acetamido-2-deoxy-beta-D-glucopyranose in 5 of the 1147 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "Y82",
+      "name": "5-[(1R,3S,4R)-1-azabicyclo[2.2.2]octan-3-yl]-1,3,4,5-tetrahydro-6H-azepino[5,4,3-cd]indazol-6-one",
+      "decision": "named",
+      "why": "small-molecule ligand: curators name such ligands in 85% of mpstruc structures when the PDB title names a compound that may be them; mpstruc has this one in 2 such structures, named in 2"
+     }
+    ],
+    "relatedLine": "with bound SMP100, pre-active state 1, 2.66 &Aring;: 12PV"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S048",
+   "suggestedOwner": "12PO",
+   "membrane": 0.951
+  },
+  "12PW": {
+   "status": "editing",
+   "placement": "related",
+   "subgroup": "G03-S048",
+   "owner": "12PO",
+   "by": "gye_won_han",
+   "byName": "gyewonhan",
+   "at": "2026-12-05T00:25:26.171Z",
+   "title": "Full-length mouse 5-HT3A receptor in presence of SMP100, incubated with 5-chloroindole, pre-active 2",
+   "released": "2026-12-02",
+   "organism": "Mus musculus",
+   "res": 2.66,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": "43059310",
+   "doi": "10.1111/bph.70741",
+   "mp": {
+    "name": "Serotonin 5-HT<sub>3A</sub> receptor with bound SMP100, pre-active state 2",
+    "species": "Mus musculus",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "S. frugiperda",
+    "resolution": "2.66",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": "43059310",
+     "authors": "Stauffer MM, Felt KC, Befekadu HB, Assaiya A, &amp; Chakrapani S",
+     "year": "2026",
+     "title": "Structural characterisation of the effect of 5-chloroindole on orthosteric activation of murine 5-HT 3A receptors.",
+     "journal": "Br.J.Pharmacol.",
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": "10.1111/bph.70741"
+    },
+    "pdbTitle": "Full-length mouse 5-HT3A receptor in presence of SMP100, incubated with 5-chloroindole, pre-active 2",
+    "ligandNotes": [
+     {
+      "id": "NAG",
+      "name": "2-acetamido-2-deoxy-beta-D-glucopyranose",
+      "decision": "omitted",
+      "why": "curators named 2-acetamido-2-deoxy-beta-D-glucopyranose in 5 of the 1147 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "Y82",
+      "name": "5-[(1R,3S,4R)-1-azabicyclo[2.2.2]octan-3-yl]-1,3,4,5-tetrahydro-6H-azepino[5,4,3-cd]indazol-6-one",
+      "decision": "named",
+      "why": "small-molecule ligand: curators name such ligands in 85% of mpstruc structures when the PDB title names a compound that may be them; mpstruc has this one in 2 such structures, named in 2"
+     }
+    ],
+    "relatedLine": "with bound SMP100, pre-active state 2, 2.66 &Aring;: 12PW"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S048",
+   "suggestedOwner": "12PO",
+   "membrane": 0.951
+  },
+  "12PX": {
+   "status": "editing",
+   "placement": "related",
+   "subgroup": "G03-S048",
+   "owner": "12PO",
+   "by": "gye_won_han",
+   "byName": "gyewonhan",
+   "at": "2026-12-05T00:25:26.171Z",
+   "title": "Full-length mouse 5HT3A receptor in presence of SMP100, incubated with 5-chloroindole, open",
+   "released": "2026-12-02",
+   "organism": "Mus musculus",
+   "res": 2.67,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": "43059310",
+   "doi": "10.1111/bph.70741",
+   "mp": {
+    "name": "Serotonin 5-HT<sub>3A</sub> receptor with bound SMP100, open state",
+    "species": "Mus musculus",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "S. frugiperda",
+    "resolution": "2.67",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": "43059310",
+     "authors": "Stauffer MM, Felt KC, Befekadu HB, Assaiya A, &amp; Chakrapani S",
+     "year": "2026",
+     "title": "Structural characterisation of the effect of 5-chloroindole on orthosteric activation of murine 5-HT 3A receptors.",
+     "journal": "Br.J.Pharmacol.",
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": "10.1111/bph.70741"
+    },
+    "pdbTitle": "Full-length mouse 5HT3A receptor in presence of SMP100, incubated with 5-chloroindole, open",
+    "ligandNotes": [
+     {
+      "id": "NAG",
+      "name": "2-acetamido-2-deoxy-beta-D-glucopyranose",
+      "decision": "omitted",
+      "why": "curators named 2-acetamido-2-deoxy-beta-D-glucopyranose in 5 of the 1147 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "Y82",
+      "name": "5-[(1R,3S,4R)-1-azabicyclo[2.2.2]octan-3-yl]-1,3,4,5-tetrahydro-6H-azepino[5,4,3-cd]indazol-6-one",
+      "decision": "named",
+      "why": "small-molecule ligand: curators name such ligands in 85% of mpstruc structures when the PDB title names a compound that may be them; mpstruc has this one in 2 such structures, named in 2"
+     }
+    ],
+    "relatedLine": "with bound SMP100, open state, 2.67 &Aring;: 12PX"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S048",
+   "suggestedOwner": "12PO",
+   "membrane": 0.951
   }
  },
  "log": [
@@ -28016,6 +28498,78 @@
    "action": "push",
    "pdb": "30CI",
    "detail": "Pushed 30CI to the database as a new parent in Electron Transport Chain Complexes: Complex III (Cytochrome bc1) (G03-S144)"
+  },
+  {
+   "at": "2026-12-05T00:25:26.171Z",
+   "by": "gye_won_han",
+   "byName": "gyewonhan",
+   "action": "confirm",
+   "pdb": "12PO",
+   "detail": "Confirmed 12PO as a membrane protein for mpstruc (suggested a daughter of 4PIR in Cys-Loop Receptor Family (G03-S048)), together with 12PP, 12PQ, 12PR and 5 more; it moves to Editing"
+  },
+  {
+   "at": "2026-12-05T00:25:26.171Z",
+   "by": "gye_won_han",
+   "byName": "gyewonhan",
+   "action": "confirm",
+   "pdb": "12PP",
+   "detail": "Confirmed 12PP as a membrane protein for mpstruc (suggested a related entry of 12PO in Cys-Loop Receptor Family (G03-S048)), together with 12PO, 12PQ, 12PR and 5 more; it moves to Editing"
+  },
+  {
+   "at": "2026-12-05T00:25:26.171Z",
+   "by": "gye_won_han",
+   "byName": "gyewonhan",
+   "action": "confirm",
+   "pdb": "12PQ",
+   "detail": "Confirmed 12PQ as a membrane protein for mpstruc (suggested a related entry of 12PO in Cys-Loop Receptor Family (G03-S048)), together with 12PO, 12PP, 12PR and 5 more; it moves to Editing"
+  },
+  {
+   "at": "2026-12-05T00:25:26.171Z",
+   "by": "gye_won_han",
+   "byName": "gyewonhan",
+   "action": "confirm",
+   "pdb": "12PR",
+   "detail": "Confirmed 12PR as a membrane protein for mpstruc (suggested a related entry of 12PO in Cys-Loop Receptor Family (G03-S048)), together with 12PO, 12PP, 12PQ and 5 more; it moves to Editing"
+  },
+  {
+   "at": "2026-12-05T00:25:26.171Z",
+   "by": "gye_won_han",
+   "byName": "gyewonhan",
+   "action": "confirm",
+   "pdb": "12PT",
+   "detail": "Confirmed 12PT as a membrane protein for mpstruc (suggested a related entry of 12PO in Cys-Loop Receptor Family (G03-S048)), together with 12PO, 12PP, 12PQ and 5 more; it moves to Editing"
+  },
+  {
+   "at": "2026-12-05T00:25:26.171Z",
+   "by": "gye_won_han",
+   "byName": "gyewonhan",
+   "action": "confirm",
+   "pdb": "12PU",
+   "detail": "Confirmed 12PU as a membrane protein for mpstruc (suggested a related entry of 12PO in Cys-Loop Receptor Family (G03-S048)), together with 12PO, 12PP, 12PQ and 5 more; it moves to Editing"
+  },
+  {
+   "at": "2026-12-05T00:25:26.171Z",
+   "by": "gye_won_han",
+   "byName": "gyewonhan",
+   "action": "confirm",
+   "pdb": "12PV",
+   "detail": "Confirmed 12PV as a membrane protein for mpstruc (suggested a related entry of 12PO in Cys-Loop Receptor Family (G03-S048)), together with 12PO, 12PP, 12PQ and 5 more; it moves to Editing"
+  },
+  {
+   "at": "2026-12-05T00:25:26.171Z",
+   "by": "gye_won_han",
+   "byName": "gyewonhan",
+   "action": "confirm",
+   "pdb": "12PW",
+   "detail": "Confirmed 12PW as a membrane protein for mpstruc (suggested a related entry of 12PO in Cys-Loop Receptor Family (G03-S048)), together with 12PO, 12PP, 12PQ and 5 more; it moves to Editing"
+  },
+  {
+   "at": "2026-12-05T00:25:26.171Z",
+   "by": "gye_won_han",
+   "byName": "gyewonhan",
+   "action": "confirm",
+   "pdb": "12PX",
+   "detail": "Confirmed 12PX as a membrane protein for mpstruc (suggested a related entry of 12PO in Cys-Loop Receptor Family (G03-S048)), together with 12PO, 12PP, 12PQ and 5 more; it moves to Editing"
   }
  ],
  "curators": {

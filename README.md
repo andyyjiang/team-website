@@ -1,4 +1,4 @@
-# Team Website
+# OpenMP
 
 Our club/business website: plain HTML and CSS, hosted on GitHub Pages.
 
