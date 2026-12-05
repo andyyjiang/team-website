@@ -534,6 +534,9 @@ async function main() {
         await page.locator("#mp-add-lookup").click();
       };
       const idErr = async () => (await page.locator(`${AF("pdb")}-err`).textContent()).trim();
+      const inView = (sel) => page.evaluate((q) => { const el = document.querySelector(q), bar = document.querySelector("#mp-add-form .mp-ed-bar");
+        if (!el) return false; const r = el.getBoundingClientRect(), b = bar ? bar.getBoundingClientRect() : { top: innerHeight };
+        return r.top >= 0 && r.bottom <= innerHeight && (bar && bar.contains(el) ? true : r.bottom <= b.top + 1); }, sel);
 
       // Entry points
       await page.goto(`${base}#/automation`);
@@ -593,6 +596,23 @@ async function main() {
       // Re-render while typing keeps what was typed.
       await page.evaluate(() => window.dispatchEvent(new HashChangeEvent("hashchange")));
       ok(await page.inputValue(AF("name")) === "Manual transporter <sub>2</sub>", "typed fields survive a re-render");
+      // Typed related IDs that are entries or suggestions of their own are refused.
+      await page.fill(AF("related"), `8ABC ${OFFICIAL} ${SUG.pdb}`);
+      await page.locator("#mp-add-save").click();
+      const relErr = await page.locator(`${AF("related")}-err`).textContent();
+      ok(/Already listed or suggested/.test(relErr) && relErr.includes(`${OFFICIAL} (in mpstruc)`) && relErr.includes(`${SUG.pdb} (a suggestion)`) && !relErr.includes("8ABC"),
+         "related IDs already in mpstruc or suggested are refused", relErr);
+      await page.fill(AF("related"), "8ABC");
+      // Focus goes to the first field to fix in page order (Released comes before the paper's Year), and it is not hidden by the bar.
+      await page.fill(AF("released"), "2026/1/1");
+      await page.fill(AF("bibliography-year"), "20x");
+      await page.locator("#mp-add-save").click();
+      await page.waitForTimeout(900);
+      ok(await page.evaluate(() => document.activeElement?.id) === "add-released" && /\(Released, Year\)/.test(await page.locator("#mp-add-msg").textContent()),
+         "focus and the message follow page order", [await page.evaluate(() => document.activeElement?.id), await page.locator("#mp-add-msg").textContent()]);
+      ok(await inView("#add-released") && await inView("#add-released-err") && await inView("#mp-add-msg"), "the focused field, its error and the summary are on screen");
+      await page.fill(AF("released"), "2026-11-25");
+      await page.fill(AF("bibliography-year"), "2026");
       await page.locator("#mp-add-save").click();
       await waitPuts(page, n0 + 1);
       let e = gh.entry(M1);
@@ -614,6 +634,7 @@ async function main() {
       ok((await page.locator(`#edv-back-${M1}`).textContent()).trim() === "Remove" && await page.locator(`#c-${M1} a[href="#/automation/card/${M1}"]`).count() === 0,
          "Editing offers Remove, not Back to Automation or the Automation card");
       ok(/added by hand/i.test(await page.locator(`#ed-${M1}-form .mp-ed-intro`).textContent()), "the editor says it was added by hand");
+      ok(await page.locator(`#fb-new-${M1}`).count() === 0 && await page.locator(`#c-${M1} .mp-fb`).count() === 0, "Editing row: no 'Suggest a fix for the AI' or Re-generate");
       ok(await page.inputValue(`#ed-${M1}-name`) === "Manual transporter <sub>2</sub>", "the editor starts from what was entered");
       await clearToasts(page);
 
@@ -632,6 +653,16 @@ async function main() {
       ok(await page.locator(`#c-${M1} .mp-badge.manual`).count() === 1 && (await page.locator(`#ap-undo-${M1}`).textContent()).trim() === "Remove", "Approved row: Added by hand, Remove instead of Undo approval");
       ok(await page.locator(`#c-${M1} .mp-appr-diff`).count() === 1 && !/Placement|Subfamily/.test(await page.locator(`#c-${M1} .mp-appr-diff summary`).textContent()),
          "changes list only the edited field, no phantom placement change", await page.locator(`#c-${M1} .mp-appr-diff summary`).textContent());
+      ok(await page.locator(`#c-${M1} .mp-fb`).count() === 0 && /Full listing as entered/.test(await page.locator(`#c-${M1} .mp-appr-listing summary`).textContent()),
+         "Approved row: no AI feedback bar, 'Full listing as entered'");
+      // Its related PDB ID cannot be added again as its own entry.
+      await page.goto(`${base}#/editing/add`);
+      await lookup("8ABC");
+      await page.waitForFunction(() => document.getElementById("add-pdb-err")?.textContent.includes("8ABC"));
+      ok(new RegExp(`related PDB entry of ${M1}`).test(await idErr()) && await page.getAttribute(`${AF("pdb")}-err a`, "href") === `#/find/${M1}`,
+         "a related ID of an entry in Decisions is refused", await idErr());
+      await page.goto(`${base}#/approved`);
+      await page.waitForSelector(`#ap-push-${M1}`);
 
       // Push to the database: the Database tab shows it.
       n = putCount();
@@ -644,6 +675,11 @@ async function main() {
       await page.goto(`${base}#/entry/NEW-${M1}`);
       await page.waitForFunction(() => /Manual transporter/.test(document.querySelector("#mpstruc-app")?.textContent || ""));
       ok(/Escherichia coli K-12/.test(await page.locator("#mpstruc-app").textContent()), "the Database tab shows the pushed entry with its edits");
+      await page.goto(`${base}#/editing/add`);
+      await lookup("8ABC");
+      await page.waitForFunction(() => document.getElementById("add-pdb-err")?.textContent.includes("8ABC"));
+      ok(/already listed in the database/.test(await idErr()) && await page.getAttribute(`${AF("pdb")}-err a`, "href") === "#/pdb/8ABC/about",
+         "a related ID of a pushed entry is refused, with a link to where the database lists it", await idErr());
       await page.goto(`${base}#/notinmpstruc`);
       await page.waitForSelector(`.mp-ready-row#c-${M1}`);
       ok(/Added by hand by/.test(await page.locator(`#c-${M1} .mp-rej-facts`).textContent()), "Upload to mpstruc lists it, added by hand");
@@ -710,7 +746,7 @@ async function main() {
         asked.push(u);
         if (u.startsWith("https://data.rcsb.org/graphql")) return route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify(gql) });
         return route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" },
-          body: JSON.stringify({ result_set: [{ identifier: M2 }, { identifier: "8TZ2" }, { identifier: "8TZ1" }] }) });
+          body: JSON.stringify({ result_set: [{ identifier: M2 }, { identifier: ids[4] }, { identifier: OFFICIAL }, { identifier: SUG.pdb }, { identifier: ids[3] }] }) });
       };
       await ctx.route(/^https:\/\/(data|search)\.rcsb\.org\//, fixture);
       await page.goto(`${base}#/editing/add`);
@@ -728,7 +764,9 @@ async function main() {
       ok(await val("bibliography-authors") === "Wright NJ, Zhang F, &amp; Lee SY" && await val("bibliography-title") === "Antiviral drug recognition &amp; transport of CNT3."
          && await val("bibliography-journal") === "Nat.Chem.Biol." && await val("bibliography-pages") === "1144-1153" && await val("bibliography-pubMedId") === "38418906"
          && await val("bibliography-doi") === "10.1038/s41589-024-01559-8" && await val("bibliography-year") === "2024", "paper filled in", [await val("bibliography-authors"), await val("bibliography-pages")]);
-      ok(await val("related") === "8TZ1 8TZ2", "related PDB IDs from the same paper", await val("related"));
+      ok(await val("related") === [ids[3], ids[4]].sort().join(" "), "related PDB IDs from the same paper, without those in mpstruc or suggested", await val("related"));
+      const st2 = await page.locator("#mp-add-status").textContent();
+      ok(st2.includes(`${OFFICIAL} (in mpstruc)`) && st2.includes(`${SUG.pdb} (a suggestion)`), "the status names the same-paper IDs already listed or suggested", st2);
       ok(asked.some((u) => u.includes("search.rcsb.org")), "asked RCSB search for the same paper");
       // Daughter of OWNER, with the subfamily set to another one: the form moves it to OWNER's subfamily and asks again.
       await page.selectOption(AF("placement"), "daughter");
@@ -745,6 +783,7 @@ async function main() {
       await page.locator("#mp-add-save").click();
       ok(/press Add to Editing again/.test(await page.locator("#mp-add-msg").textContent()) && await page.inputValue(AF("subgroup")) === A.subgroup && putCount() === n,
          "the subfamily follows the owner, and a second press confirms", await page.locator("#mp-add-msg").textContent());
+      ok(await inView("#mp-add-msg"), "the subfamily notice is on screen (in the sticky bar)");
       await page.locator("#mp-add-save").click();
       await waitPuts(page, n + 1);
       e = gh.entry(M2);
@@ -775,6 +814,14 @@ async function main() {
       await page.locator(`.mp-add-link a[href="#/editing/add/${M3}"]`).click();
       await page.waitForSelector("#mp-add-form");
       ok(/Could not reach RCSB/.test(await page.locator("#mp-add-status").textContent()) && /9/.test(await page.locator(".mp-add-chosen").textContent()), "the link looks it up straight away");
+      // Try RCSB again keeps what was typed (RCSB is still down here).
+      await page.fill(AF("name"), "Kept by retry");
+      await page.selectOption(AF("placement"), "related");
+      await page.locator("#mp-add-retry").click();
+      await page.waitForTimeout(300);
+      await page.waitForFunction(() => document.getElementById("mp-add-retry") && !document.querySelector(".mp-add .mp-loading"));
+      ok(await page.inputValue(AF("name")) === "Kept by retry" && await page.inputValue(AF("placement")) === "related", "Try RCSB again keeps the typed fields",
+         [await page.inputValue(AF("name")), await page.inputValue(AF("placement"))]);
       await page.locator("#mp-add-cancel").click();
       await page.waitForSelector("#mp-edv-filters");
 
@@ -789,6 +836,13 @@ async function main() {
         await pp.page.locator("#mp-add-save").click();
         const fitA = await pp.page.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: window.innerWidth, bg: getComputedStyle(document.body).backgroundColor }));
         ok(fitA.sw <= fitA.w, `Add form: no sideways scrolling at ${w} px (${scheme})`, fitA);
+        await pp.page.waitForTimeout(900);
+        const vis = await pp.page.evaluate(() => {
+          const el = document.activeElement, bar = document.querySelector("#mp-add-form .mp-ed-bar"), msg = document.getElementById("mp-add-msg");
+          const r = el.getBoundingClientRect(), b = bar.getBoundingClientRect(), m = msg.getBoundingClientRect();
+          return { id: el.id, ok: r.top >= 0 && r.bottom <= b.top, msg: m.top >= 0 && m.bottom <= innerHeight && m.height > 0 };
+        });
+        ok(vis.id.startsWith("add-") && vis.ok && vis.msg, `Add form: the focused field and the summary are not hidden by the bar at ${w} px`, vis);
         if (scheme === "dark") ok(/rgb\((\d{1,2}), (\d{1,2}), (\d{1,2})\)/.test(fitA.bg), "Add form: dark background", fitA.bg);
         await pp.ctx.close();
       }

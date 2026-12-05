@@ -6153,7 +6153,7 @@ links.addEventListener("click", (event) => {
           <div><dt>In the database</dt><dd>${r.pushed ? `Pushed by ${esc(r.pushedBy || "a curator")}, <time datetime="${esc(r.pushedAt)}">${esc(fmtDate(r.pushedAt))}</time>` : "Not yet"}</dd></div>
           <div><dt>Released</dt><dd>${esc(dayText(r.released) || "—")}</dd></div>
         </dl>
-        <details class="mp-appr-listing"><summary>Full listing as drafted</summary>
+        <details class="mp-appr-listing"><summary>${isManual(d) ? "Full listing as entered" : "Full listing as drafted"}</summary>
           <div class="mp-appr-preview"><h3 class="mp-ed-prevname">${r.name || esc(r.title || r.pdb)}</h3>
           ${c ? mpListing(c, effectiveMp(d, r.c) || {}, { placement: d.placement, owner: d.owner }) : ""}</div></details>
         ${fbBlock(r.pdb)}
@@ -6737,10 +6737,10 @@ links.addEventListener("click", (event) => {
   const addBlank = () => ({ ...Object.fromEntries(ADD_FIELDS.map((k) => [k, ""])), method: "", released: "", title: "", related: "", note: "",
                             placement: "parent", subgroup: "", owner: "" });
   const addv = { id: "", typed: "", phase: "id", fetched: "", why: "", f: addBlank(), err: {}, msg: "", msgOk: false, idErr: "", seq: 0,
-                 waiting: false, saving: false, focus: "", nSame: 0 };
+                 waiting: false, saving: false, focus: "", nSame: 0, taken: [] };
   function addReset(id = "") {
     Object.assign(addv, { id: "", typed: id, phase: "id", fetched: "", why: "", f: addBlank(), err: {}, msg: "", msgOk: false, idErr: "",
-                          waiting: false, saving: false, focus: "", nSame: 0 });
+                          waiting: false, saving: false, focus: "", nSame: 0, taken: [] });
     addv.seq++;
   }
   const addId = (path) => `add-${path.replace(".", "-")}`;
@@ -6753,7 +6753,8 @@ links.addEventListener("click", (event) => {
     if (!addv.focus) return;
     const el = document.getElementById(addv.focus);
     addv.focus = "";
-    if (el) { focusEl(el); el.scrollIntoView({ block: "nearest" }); }
+    // Centred, so neither the sticky header nor the sticky Add to Editing bar covers the field and its message.
+    if (el) { focusEl(el); el.scrollIntoView({ block: "center" }); }
   }
 
   // Why a PDB ID cannot be added here: { text (HTML), href, label } or null.
@@ -6773,12 +6774,41 @@ links.addEventListener("click", (event) => {
         ? ` To add it by hand anyway, first ${e.status === "deleted" ? "restore" : "unarchive"} it there (it then has no decision).` : "";
       return { text: `${esc(id)} already has a decision: ${what}${who ? ` by ${esc(who)}` : ""}.${back}`, href: `#/find/${esc(id)}`, label: `Open ${esc(id)} in Decisions` };
     }
+    if ((state.byPdb.get(id) || []).some((r) => r.type !== "mentioned")) {
+      return { text: `${esc(id)} is already listed in the database, as a related entry of a structure curators pushed.`, href: `#/pdb/${esc(id)}/about`,
+               label: `Open where the database lists ${esc(id)}` };
+    }
+    const under = addRelatedOf(id);
+    if (under) {
+      return { text: `${esc(id)} is already a related PDB entry of ${esc(under)}, which is in Decisions (Editing or Approved).`, href: `#/find/${esc(under)}`, label: `Open ${esc(under)} in Decisions` };
+    }
     if (!auto.cands && !auto.error) return { wait: true };
     if (auto.cands && candIndex().has(id)) {
       return { text: `${esc(id)} is one of this week's suggestions: approve it on its Automation card instead.`, href: `#/automation/card/${esc(id)}`,
                label: `Open the Automation card of ${esc(id)}` };
     }
     return null;
+  }
+
+  // The curator decision (in Editing or approved) whose related PDB IDs include id, or "".
+  function addRelatedOf(id) {
+    for (const [pdb, d] of Object.entries(curation.entries)) {
+      if (pdb === id || !isConfirmed(d)) continue;
+      const rel = (effectiveMp(d, null) || {}).related;
+      if (Array.isArray(rel) && rel.some((r) => String(r).toUpperCase() === id)) return pdb;
+    }
+    return "";
+  }
+  // Why a related PDB ID cannot be listed with a new entry ("" when it can): it is
+  // already its own entry or listed somewhere, a curator decision, or a suggestion.
+  function addTaken(x, self = "") {
+    if (inMpNow(x)) return "in mpstruc";
+    if ((state.byPdb.get(x) || []).some((r) => r.type !== "mentioned")) return "in the database";
+    if (Object.hasOwn(curation.entries, x) || optimistic.has(x)) return "a curator decision";
+    if (auto.cands && candIndex().has(x)) return "a suggestion";
+    const under = addRelatedOf(x);
+    if (under && under !== self) return `related to ${under}`;
+    return "";
   }
 
   // ---- RCSB: the PDB entry, written the way the weekly job drafts a listing ----
@@ -6887,7 +6917,8 @@ links.addEventListener("click", (event) => {
   }
 
   // Step 1: check the typed ID, then fill the form from RCSB (or leave it for typing).
-  async function addLookup() {
+  // keep: the form as typed (Try RCSB again): RCSB only fills the fields still empty.
+  async function addLookup(keep = null) {
     const raw = addv.typed.trim(), id = relatedId(raw);
     addv.idErr = ""; addv.msg = ""; addv.waiting = false;
     if (!id) {
@@ -6906,17 +6937,22 @@ links.addEventListener("click", (event) => {
       return;
     }
     const seq = ++addv.seq;
-    Object.assign(addv, { id, typed: id, phase: "loading", fetched: "", why: "", f: addBlank(), err: {} });
+    Object.assign(addv, { id, typed: id, phase: "loading", fetched: "", why: "", f: keep ? { ...keep } : addBlank(), err: keep ? addv.err : {}, nSame: 0, taken: [] });
     addPaint();
     const got = await rcsbEntry(id);
     if (seq !== addv.seq) return; // the curator started again meanwhile
     addv.fetched = got.status;
     if (got.status === "ok") {
-      Object.assign(addv.f, rcsbFields(got.entry));
+      const filled = rcsbFields(got.entry);
+      for (const [k, v] of Object.entries(filled)) if (!keep || !String(addv.f[k] ?? "").trim()) addv.f[k] = v;
       const same = await rcsbSamePaper(id, addv.f["bibliography.doi"], addv.f["bibliography.pubMedId"]);
       if (seq !== addv.seq) return;
-      addv.nSame = same.length;
-      addv.f.related = same.slice(0, 40).join(" ");
+      // Structures of the same paper that are already entries, decisions or suggestions are not
+      // prefilled (they would be listed twice): the status names them instead.
+      const free = [];
+      for (const x of same) { const why = addTaken(x); if (why) addv.taken.push({ id: x, why }); else free.push(x); }
+      addv.nSame = free.length;
+      if (!keep || !String(addv.f.related || "").trim()) addv.f.related = free.slice(0, 40).join(" ");
     } else if (got.status === "down") addv.why = got.error;
     addv.phase = "fields";
     addv.focus = "mp-add-step2";
@@ -6926,8 +6962,11 @@ links.addEventListener("click", (event) => {
   function addStatus() {
     const id = esc(addv.id);
     if (addv.fetched === "ok") {
+      const t = addv.taken;
+      const takenText = t.length ? ` Also from this paper, already listed or suggested, so not filled in as related: ${t.slice(0, 12).map((x) =>
+        `${esc(x.id)} (${esc(x.why)})`).join(", ")}${t.length > 12 ? ` and ${t.length - 12} more` : ""}. Consider placing ${id} as a daughter or related entry of one of them.` : "";
       return `<p class="mp-add-status ok" id="mp-add-status" role="status">Filled in from the PDB entry of ${id} at RCSB, the way the weekly job drafts a listing.
-        Check every field${addv.nSame ? `; the related PDB entries are the ${addv.nSame > 40 ? "first 40 of the " : ""}${addv.nSame} other ${addv.nSame === 1 ? "entry" : "entries"} citing the same paper` : ""}.</p>`;
+        Check every field${addv.nSame ? `; the related PDB entries are the ${addv.nSame > 40 ? "first 40 of the " : ""}${addv.nSame} other ${addv.nSame === 1 ? "entry" : "entries"} citing the same paper` : ""}.${takenText}</p>`;
     }
     if (addv.fetched === "missing") {
       return `<p class="mp-add-status warn" id="mp-add-status" role="status">RCSB has no released entry ${id} (it may not be released yet, or the ID may be mistyped).
@@ -7045,8 +7084,8 @@ links.addEventListener("click", (event) => {
             </div>
           </fieldset>
         </div>
-        <p class="mp-form-note${addv.msgOk ? " ok" : ""}" id="mp-add-msg" aria-live="polite">${esc(addv.msg)}</p>
         <div class="mp-ed-bar">
+          <p class="mp-form-note${addv.msgOk ? " ok" : ""}" id="mp-add-msg" aria-live="polite">${esc(addv.msg)}</p>
           <button class="mp-btn" type="submit" id="mp-add-save"${addv.saving ? " disabled" : ""}>${addv.saving ? "Saving…" : "Add to Editing"}</button>
           <a class="mp-btn secondary" href="#/editing" id="mp-add-cancel">Cancel</a>
         </div>
@@ -7084,6 +7123,10 @@ links.addEventListener("click", (event) => {
     const relIds = relTyped.map(relatedId);
     const badRel = relTyped.filter((x, i) => !relIds[i]);
     if (badRel.length) addv.err.related = `Not a PDB ID: ${badRel.slice(0, 5).join(", ")}. Use 4-character IDs such as 9ABC, separated by spaces.`;
+    else {
+      const taken = [...new Set(relIds.filter((x) => x !== pdb))].map((x) => [x, addTaken(x)]).filter(([, why]) => why);
+      if (taken.length) addv.err.related = `Already listed or suggested on their own: ${taken.slice(0, 5).map(([x, why]) => `${x} (${why})`).join(", ")}. Take them out, or place ${pdb} under one of them.`;
+    }
     if (f.released.trim() && !/^\d{4}-\d\d-\d\d$/.test(f.released.trim())) addv.err.released = "Write the release date as YYYY-MM-DD, for example 2026-12-02, or leave it empty.";
     const owner = f.owner.trim().toUpperCase();
     let sg = f.subgroup;
@@ -7102,7 +7145,9 @@ links.addEventListener("click", (event) => {
       } else sg = check.subgroup || sg;
       if (!addv.err.owner && sg) delete addv.err.subgroup;
     }
-    const bad = ["placement", "subgroup", "owner", ...ADD_FIELDS, "released", "related"].filter((k) => addv.err[k]);
+    // In page order, so focus goes to the first field to fix on the page.
+    const bad = [...document.querySelectorAll("#mp-add-form [data-add]")].map((el) => el.dataset.add).filter((k) => addv.err[k]);
+    for (const k of Object.keys(addv.err)) if (addv.err[k] && !bad.includes(k)) bad.push(k);
     if (bad.length) {
       addv.msg = `Not added yet: ${bad.length === 1 ? "one field needs" : `${bad.length} fields need`} fixing (${bad.map((k) => (k === "related" ? "Related PDB IDs" : k === "released" ? "Released" : CHANGE_LABEL[k] || ED_LABEL[k] || k)).join(", ")}).`;
       addv.focus = addId(bad[0]);
@@ -7174,7 +7219,8 @@ links.addEventListener("click", (event) => {
     const other = document.getElementById("mp-add-other");
     if (other) other.addEventListener("click", () => { addReset(addv.id); addv.focus = addId("pdb"); addPaint(); });
     const retry = document.getElementById("mp-add-retry");
-    if (retry) retry.addEventListener("click", () => { const id = addv.id; addReset(id); addv.typed = id; addLookup(); });
+    // Keep what was typed: RCSB only fills the fields still empty (and nothing changes if it is still down).
+    if (retry) retry.addEventListener("click", () => { addRead(); const kept = { ...addv.f }; addv.typed = addv.id; addLookup(kept); });
     const form = document.getElementById("mp-add-form");
     if (form) {
       form.addEventListener("input", (ev) => {
@@ -8314,6 +8360,8 @@ links.addEventListener("click", (event) => {
   // On a card or row: the button, the count of what was already said, and (opened) the form and the list.
   function fbBlock(pdb) {
     if (!PDB_RE.test(String(pdb || ""))) return "";
+    // Added by hand: there is no AI draft to fix or redraft (feedback left before it was added still shows).
+    if (isManual(curation.entries[pdb]) && !fbFor(pdb).length) return "";
     const id = esc(pdb), items = fbFor(pdb), can = signedIn(), open = fb.open.has(pdb) && items.length > 0;
     const f = fb.form && fb.form.pdb === pdb ? fb.form : null;
     const nOpen = items.filter((i) => !fbIsDone(i)).length, saving = fb.ops.some((op) => op.pdbs.includes(pdb));

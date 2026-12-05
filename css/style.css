@@ -1943,3 +1943,9 @@ p.mp-add-link:not(.mp-summary) { display: flex; flex-wrap: wrap; align-items: ce
 .mp-linkbtn { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 .mp-linkbtn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .mp-add-form fieldset > .mp-ed-hint { margin-bottom: 10px; }
+/* Add a structure: a focused field stays clear of the sticky header and the sticky Add to Editing bar. */
+.mp-add-form :is(input, select, textarea) {
+  scroll-margin-top: calc(var(--header-h) + var(--tabbar-h) + 12px);
+  scroll-margin-bottom: 140px;
+}
+.mp-add-form .mp-ed-bar .mp-form-note { margin: 0 0 2px; }
