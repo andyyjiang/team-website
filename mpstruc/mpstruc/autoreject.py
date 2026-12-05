@@ -73,7 +73,9 @@ DATA_FILES = ["data/candidates.json", "data/mpstruc.json", "data/import_log.json
               # The learning dataset around it (mpstruc.learnset): curator edits, feedback,
               # blind rounds, the train / held-out split and its report.
               "data/learning/curator_edits.jsonl", "data/learning/feedback.jsonl",
-              "data/learning/blind.jsonl", "data/learning/split.json", "mpstruc/reports/learning_dataset.md"]
+              "data/learning/blind.jsonl", "data/learning/split.json", "mpstruc/reports/learning_dataset.md",
+              # Placement defaults re-counted on the new snapshot (placement_rules refresh, guard-checked).
+              "mpstruc/placement_rules.json"]
 # The daily check (.github/workflows/mpstruc-daily.yml) rebuilds only the database page
 # data and the status files; it never writes data/curation.json.
 DAILY_FILES = ["data/mpstruc.json", "data/candidates.json", "data/mpstruc_links.json",

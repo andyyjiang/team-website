@@ -59,6 +59,16 @@ jobs:
             echo "::warning::Could not download or parse the latest mpstruc XML; using the saved snapshot"
           fi
 
+      # Re-count the partial-protein placement defaults on this snapshot
+      # (mpstruc/placement_rules.json). New counts are written as they are; a change in
+      # what a case defaults to is applied only if the listing_eval guard sample's
+      # placement figures do not get worse. On failure or timeout the saved table stays.
+      - name: Refresh the learned placement defaults (guard-checked; keeps the saved table if this fails)
+        working-directory: mpstruc
+        continue-on-error: true
+        timeout-minutes: 20
+        run: python -m mpstruc.placement_rules refresh
+
       - name: Find and place new structures
         working-directory: mpstruc
         run: python -m mpstruc.automation run

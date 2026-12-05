@@ -195,7 +195,8 @@ same subfamily (89%). *Example:* human SK2 9VU9 is a new parent, not a daughter 
 
 **2.8 A subcomplex of an existing complex (same accessions) is a daughter of that complex's parent**, in
 that parent's subfamily (73% strict subset; 98.7% exact match). *Example:* R. rubrum RC 9KZH is a
-daughter of the R. rubrum LH1-RC 7EQD in Light-Harvesting+Reaction Center Complexes.
+daughter of the R. rubrum LH1-RC 7EQD in Light-Harvesting+Reaction Center Complexes. For subsets, supersets and overlaps of
+*other* papers' entries see 2.15.
 
 **2.9 A photosystem solved with its LHC antenna goes in "Photosystem+Light-Harvesting Complex
 Supercomplex"** (listed parents with both: 12 there vs 5 in Photosystems; photosystems without LHC are
@@ -231,6 +232,24 @@ daughter of 6MHQ (headed by 9Z9B), not two.
 named as an enzyme). A protein with a known reaction goes to its enzyme subfamily (TMEM164, a lipid
 acyltransferase, 9LW1). For a complex that shares only one auxiliary subunit with a listed complex
 of another function, check the catalytic subunits' family before inheriting its subfamily.
+
+**2.15 Partial protein match: decide by how the protein sets relate.** When a structure shares some, but
+not all, of its membrane proteins with listed entries (no entry has exactly its proteins, 2.7) and no
+paper links it to one (2.6), compare the sets: *(code: `placement_rules.json`, re-counted weekly,
+guard-checked)*
+- **subset** (a subcomplex of a listed complex): daughter of the parent most of those entries hang under.
+  *Why:* official 2020+ entries in this case 38 of 44 daughters, 35 of 44 under that parent (confidence 0.80).
+  *Example:* MC3R-G<sub>s</sub> 9K3F is a daughter of 8IOC.
+- **superset** (the listed protein plus a new subunit or partner): daughter too, but name "new parent" as the
+  alternative. *Why:* 54 of 83 daughters, 44 of 83 under that parent (confidence 0.53); 29 became new parents.
+  *Example:* μ-opioid receptor-β-arrestin1 9WSV is a daughter of 4DKL.
+- **overlap** (two complexes that share a subunit, neither containing the other): no default, the curators
+  decide. *Why:* 31 daughters vs 33 parents.
+*Backtest (2025 releases, all before the learning dataset's held-out weeks):* "no default" went from 4.2% to
+1.2% of structures, placement type right +12 (658 to 670 of 814), fully right +12 (519 to 531). Per
+structure the defaults are right less often than per entry (subcomplex 7 of 13, supercomplex 5 of 11),
+because a head's paper-mates are related lines (2.1): keep the confidence modest. Curators, given these as
+'review', chose daughter of the suggested parent 3 of 3 times in the train weeks (35YU, 9PTT, 9TGP).
 
 ---
 
@@ -413,6 +432,14 @@ BRIL part) is E. coli; GPR139 9M42 is Homo sapiens, not the xylanase's Niallia c
   only below the threshold, i.e. exclude with the reason stated (1.11).
 - Head of a new study by "control/DMSO", wild type, composite map or "gated state": none beats the
   lowest ID over 1,459 studies (2.1, 2.2 stand; about 29% of heads stay unpredictable).
+- A learned head model (softmax over a study's members: apo / ligand title, lowest / highest ID, ID
+  position, best resolution, resolution gap, focused map, G protein, wild type, mutant, shortest title,
+  title overlap with the paper, first / last deposit), fitted on 1,407 official studies of 2020+ papers
+  (guard and held-out structures left out), 5-fold by study: 71.5% vs 70.6% for rule 2.1 (72 studies won,
+  60 lost; not significant). Head choice is still the largest placement error (about 60% of the 2025
+  backtest's wrong placements); do not replace 2.1 without a signal outside the PDB entry.
+- "Awaiting a paper" structures listed anyway (blind r1-r3: 12 of 102 with membrane likelihood >= 0.41,
+  vs 279 of 485 published ones): 1.1 stands; 9WFO-like exceptions are not a rule.
 - Paper-only details: mutations named only in the PDB entity record (1 of 10), miniG<sub>x</sub> when
   the title says G<sub>x</sub> (4 of 36), adding "state" after a bare title state word (18 add vs 55
   keep), "full length" in names (24 vs 24), naming a megabody (4 of 10), tissue words (17 of 31),

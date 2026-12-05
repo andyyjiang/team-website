@@ -20,7 +20,9 @@ Every decision carries its evidence and a confidence taken from the
 backtest. The rules come from reports/placement_analysis.md:
   related   same primary citation as an existing entry, same protein   (93%)
   daughter  same protein(s) as an earlier entry, different paper       (94%)
-  partial   shares some proteins only (complexes, fusions)             (67%: review)
+  partial   shares some proteins only (complexes, fusions): a subcomplex or the
+            protein plus a partner is a daughter (placement_rules.json, learned
+            from official mpstruc); two complexes sharing a subunit: review
   parent    protein not yet in mpstruc                                 (90%)
 RCSB's copy of the mpstruc classification is never used as evidence.
 
@@ -42,7 +44,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import rcsb, rules as rules_mod, siblings as siblings_mod, template_rules
+from . import placement_rules, rcsb, rules as rules_mod, siblings as siblings_mod, template_rules
 from .model import Database, load
 from .placement import MEMBRANE_SOURCES, entity_summary
 from .report import ROOT, source_xml
@@ -368,6 +370,18 @@ def classify(kb: KB, pdb: str, s: dict, batch_leads: dict[str, str], conf: dict[
         k = Counter((x.parent_key, x.sg) for x in prior).most_common(1)[0][0]
         shared = sorted(core & {u for x in prior for u in x.s["core"]})
         ev.append(f"Shares {', '.join(shared)} with {len(prior)} known entries (complex or fusion differs)")
+        # A subcomplex (or, less often, the protein plus a partner) is a daughter in official
+        # mpstruc; the decisions and their counts are in placement_rules.json.
+        rel = placement_rules.relation(core, [x.s["core"] for x in prior if x.s])
+        d = placement_rules.decision(rel)
+        if d:
+            what = "a subset of a listed entry's (a subcomplex)" if rel == "subset" else \
+                "a listed entry's plus others (an added subunit or partner)"
+            ev.append(f"Its proteins are {what}; {d['why']}")
+            # A backtest-fitted confidence (model.json) wins over the table's entry-level rate, as for
+            # every other rule: per structure it is lower, since paper-mates of the head are related lines.
+            return Proposal(pdb, "daughter", k[1], alts, _parent_pdb(kb, k[0]), k[0],
+                            conf.get(d["rule"], d["confidence"]), d["rule"], ev)
         return Proposal(pdb, "review", k[1], alts, _parent_pdb(kb, k[0]), k[0], conf.get("partial", 0.6),
                         "partial-protein", ev)
 
@@ -976,7 +990,8 @@ def confidences(result: dict) -> dict[str, float]:
     (type, subfamily and parent/owner) in the tuning period."""
     out = {}
     names = {"same-paper": "related", "same-paper-batch": "related-batch", "same-protein": "daughter",
-             "partial-protein": "partial", "new-protein": "parent", "keyword-barrel": "keyword-barrel"}
+             "partial-protein": "partial", "new-protein": "parent", "keyword-barrel": "keyword-barrel",
+             "subcomplex": "subcomplex", "supercomplex": "supercomplex"}
     for rule, r in result["by_rule"].items():
         if rule in names and r["full"]["n"]:
             out[names[rule]] = round(r["full"]["correct"] / r["full"]["n"], 3)

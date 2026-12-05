@@ -35,6 +35,8 @@ python3 -m mpstruc.template parse          # curators' checklist (cache/template
 python3 -m mpstruc.template_style          # what the supervisor corrects -> reports/template_style.md
 python3 -m mpstruc.template_eval --split all --write   # drafts vs approved entries -> reports/template_baseline.md
 python3 -m mpstruc.template_rules build    # conventions learned from approved + official entries -> template_rules.json
+python3 -m mpstruc.placement_rules build   # partial-protein placement defaults from official entries -> placement_rules.json
+python3 -m mpstruc.placement_rules refresh # the same, applied only if the listing_eval guard's placement is not worse (weekly job)
 python3 -m mpstruc.listing_eval            # drafts vs official mpstruc entries (guard for listing changes)
 python3 -m mpstruc.fusion_names            # how official names treat fused partners -> reports/fusion_names.md
 python3 -m mpstruc.blind prepare           # blind splits r1/r2/r3/test -> cache/blind/ (dossiers, truth, blinded KB)
@@ -101,6 +103,8 @@ that file with `python3 -m mpstruc.web` whenever the XML snapshot changes. Previ
 | `mpstruc/status.py` | Whether mpstruc changed (`changed`), and which suggestions / approved / pushed structures it lists now (`refresh`) |
 | `mpstruc/learnlog.py` | Append-only log of the automation's drafts vs the official listings (`../data/learning/`), its summary `reports/learning.md` |
 | `mpstruc/learnset.py` | The learning dataset around that log: curator edits, feedback, blind rounds, train / held-out split, `reports/learning_dataset.md` |
+| `mpstruc/placement_rules.py` | Placement defaults learned from official mpstruc (a subcomplex or protein-plus-partner of a listed entry is a daughter); refreshed weekly, guard-checked; `reports/learning_placement.md` |
+| `placement_rules.json` | Those defaults as aggregate counts (official 2020+ entries except the guard sample and the learning dataset's held-out structures) |
 
 ## Daily check and learning log
 

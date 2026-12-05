@@ -2666,6 +2666,7 @@ links.addEventListener("click", (event) => {
 
     const names = { "same-paper": "Same paper as an mpstruc entry → related", "same-paper-batch": "Same paper as another new structure → related",
                     "same-protein": "Same protein as an mpstruc entry → daughter", "partial-protein": "Shares only some proteins → curator decides",
+                    "subcomplex": "Subcomplex of an mpstruc entry → daughter", "supercomplex": "An mpstruc entry's proteins plus more → daughter",
                     "new-protein": "Protein not in mpstruc → new parent", "no-evidence": "No link to any subfamily → curator decides" };
     const rules = Object.entries(b.by_rule).map(([r, x]) => {
       const decides = !(r.includes("partial") || r === "no-evidence");
