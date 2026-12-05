@@ -1,7 +1,7 @@
 {
- "version": "1.25",
- "pr": 25,
- "title": "Same-publication line on suggestions; designed fusion partners in names",
- "mergedAt": "2026-12-04T23:00:37Z",
- "sha": "e6cf40a83535e71f3c575ff64cd249cdbfd53a39"
+ "version": "1.26",
+ "pr": 26,
+ "title": "Rename the site to OpenMP",
+ "mergedAt": "2026-12-05T00:21:18Z",
+ "sha": "e8146e1e08b376400bd58a961e46f59f489a2895"
 }
