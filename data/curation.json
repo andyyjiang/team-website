@@ -23618,6 +23618,54 @@
    "suggestedSubgroup": "G03-S048",
    "suggestedOwner": "12PO",
    "membrane": 0.951
+  },
+  "10RH": {
+   "status": "editing",
+   "placement": "daughter",
+   "subgroup": "G03-S051",
+   "owner": "7TMW",
+   "by": "gye_won_han",
+   "byName": "gyewonhan",
+   "at": "2026-12-09T00:40:09.560Z",
+   "title": "relaxin receptor RXFP1",
+   "released": "2026-12-02",
+   "organism": "Homo sapiens",
+   "res": 3.5,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": "43056450",
+   "doi": "10.1126/science.aei0135",
+   "mp": {
+    "name": "Relaxin family peptide receptor 1 (RXFP1)",
+    "species": "Homo sapiens",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "HEK293 cells",
+    "resolution": "3.50",
+    "description": "cryo-EM structure<br /> miniG<sub>s</sub> complex with bound AZD5462, 3.96 &Aring;: 10SP<br /> with bound relaxin-2 and Relaxin B chain, 3.52 &Aring;: 10UZ",
+    "bibliography": {
+     "pubMedId": "43056450",
+     "authors": "Osei-Owusu J, Girbau T, Wang X, Smith JS, Shen P, Erlandson SC, Williamson AK, Cong X, Grinstaff MW, Kahne DE, Bechara C, &amp; Kruse AC",
+     "year": "2026",
+     "title": "Divergent activation of the RXFP1 relaxin receptor by protein and small-molecule agonists.",
+     "journal": "Science",
+     "volume": "394",
+     "issue": null,
+     "pages": "eaei0135",
+     "doi": "10.1126/science.aei0135"
+    },
+    "pdbTitle": "relaxin receptor RXFP1",
+    "ligandNotes": [
+     {
+      "id": "NAG",
+      "name": "2-acetamido-2-deoxy-beta-D-glucopyranose",
+      "decision": "omitted",
+      "why": "curators named 2-acetamido-2-deoxy-beta-D-glucopyranose in 5 of the 1147 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ]
+   },
+   "suggested": "daughter",
+   "suggestedSubgroup": "G03-S051",
+   "suggestedOwner": "7TMW",
+   "membrane": 0.955
   }
  },
  "log": [
@@ -28570,6 +28618,14 @@
    "action": "confirm",
    "pdb": "12PX",
    "detail": "Confirmed 12PX as a membrane protein for mpstruc (suggested a related entry of 12PO in Cys-Loop Receptor Family (G03-S048)), together with 12PO, 12PP, 12PQ and 5 more; it moves to Editing"
+  },
+  {
+   "at": "2026-12-09T00:40:09.561Z",
+   "by": "gye_won_han",
+   "byName": "gyewonhan",
+   "action": "confirm",
+   "pdb": "10RH",
+   "detail": "Confirmed 10RH as a membrane protein for mpstruc (suggested a daughter of 7TMW in G Protein-Coupled Receptors: Class A (G03-S051)); it moves to Editing"
   }
  ],
  "curators": {
