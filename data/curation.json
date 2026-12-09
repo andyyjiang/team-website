@@ -23620,13 +23620,14 @@
    "membrane": 0.951
   },
   "10RH": {
-   "status": "editing",
+   "status": "approved",
    "placement": "daughter",
    "subgroup": "G03-S051",
    "owner": "7TMW",
+   "edited": true,
    "by": "gye_won_han",
    "byName": "gyewonhan",
-   "at": "2026-12-09T00:40:09.560Z",
+   "at": "2026-12-09T00:40:41.321Z",
    "title": "relaxin receptor RXFP1",
    "released": "2026-12-02",
    "organism": "Homo sapiens",
@@ -23665,7 +23666,32 @@
    "suggested": "daughter",
    "suggestedSubgroup": "G03-S051",
    "suggestedOwner": "7TMW",
-   "membrane": 0.955
+   "membrane": 0.955,
+   "confirmed": {
+    "by": "gye_won_han",
+    "byName": "gyewonhan",
+    "at": "2026-12-09T00:40:09.560Z"
+   },
+   "mpEdited": {
+    "name": "Relaxin family peptide receptor 1 (RXFP1)",
+    "species": "Homo sapiens",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "HEK293 cells",
+    "resolution": "3.50",
+    "description": "cryo-EM structure<br /> miniG<sub>s</sub> complex with bound AZD5462, 3.96 &Aring;: 10SP<br /> with bound relaxin-2, 3.52 &Aring;: 10UZ",
+    "bibliography": {
+     "pubMedId": "43056450",
+     "authors": "Osei-Owusu J, Girbau T, Wang X, Smith JS, Shen P, Erlandson SC, Williamson AK, Cong X, Grinstaff MW, Kahne DE, Bechara C, &amp; Kruse AC",
+     "year": "2026",
+     "title": "Divergent activation of the RXFP1 relaxin receptor by protein and small-molecule agonists.",
+     "journal": "Science",
+     "volume": "394",
+     "issue": null,
+     "pages": "eaei0135",
+     "doi": "10.1126/science.aei0135"
+    },
+    "related": []
+   }
   }
  },
  "log": [
@@ -28626,6 +28652,14 @@
    "action": "confirm",
    "pdb": "10RH",
    "detail": "Confirmed 10RH as a membrane protein for mpstruc (suggested a daughter of 7TMW in G Protein-Coupled Receptors: Class A (G03-S051)); it moves to Editing"
+  },
+  {
+   "at": "2026-12-09T00:40:41.321Z",
+   "by": "gye_won_han",
+   "byName": "gyewonhan",
+   "action": "approve",
+   "pdb": "10RH",
+   "detail": "Approved 10RH as a daughter of 7TMW in G Protein-Coupled Receptors: Class A (G03-S051) after editing; changed Description"
   }
  ],
  "curators": {
