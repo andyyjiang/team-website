@@ -23691,6 +23691,11 @@
      "doi": "10.1126/science.aei0135"
     },
     "related": []
+   },
+   "pushed": {
+    "by": "gye_won_han",
+    "byName": "gyewonhan",
+    "at": "2026-12-09T00:41:17.362Z"
    }
   }
  },
@@ -28660,6 +28665,14 @@
    "action": "approve",
    "pdb": "10RH",
    "detail": "Approved 10RH as a daughter of 7TMW in G Protein-Coupled Receptors: Class A (G03-S051) after editing; changed Description"
+  },
+  {
+   "at": "2026-12-09T00:41:17.362Z",
+   "by": "gye_won_han",
+   "byName": "gyewonhan",
+   "action": "push",
+   "pdb": "10RH",
+   "detail": "Pushed 10RH to the database as a daughter of 7TMW in G Protein-Coupled Receptors: Class A (G03-S051)"
   }
  ],
  "curators": {
