@@ -23749,6 +23749,11 @@
     "by": "gye_won_han",
     "byName": "gyewonhan",
     "at": "2026-12-09T01:02:57.942Z"
+   },
+   "pushed": {
+    "by": "gye_won_han",
+    "byName": "gyewonhan",
+    "at": "2026-12-09T01:03:31.879Z"
    }
   }
  },
@@ -28742,6 +28747,14 @@
    "action": "approve",
    "pdb": "9ZJE",
    "detail": "Approved 9ZJE as a daughter of 8GY7 in G Protein-Coupled Receptors: Class A (G03-S051) after editing"
+  },
+  {
+   "at": "2026-12-09T01:03:31.879Z",
+   "by": "gye_won_han",
+   "byName": "gyewonhan",
+   "action": "push",
+   "pdb": "9ZJE",
+   "detail": "Pushed 9ZJE to the database as a daughter of 8GY7 in G Protein-Coupled Receptors: Class A (G03-S051)"
   }
  ],
  "curators": {
