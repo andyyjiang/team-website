@@ -3,6 +3,7 @@
 # 22:17 UTC is the afternoon in California) and can be started by hand from the
 # Actions tab. After the update it reads the other group's Vercel demo page (in a
 # headless browser, like a visitor) and compares this week's releases with it.
+# The daily check (mpstruc-daily.yml) refreshes the database page in between.
 # It commits only data/*.json (data/awaiting.json remembers
 # structures waiting for their paper, so they are re-checked until it is out;
 # they are recorded as rejected "Not published yet" in data/curation.json and
@@ -22,15 +23,27 @@ on:
 permissions:
   contents: write
 
+# Shared with the daily check (mpstruc-daily.yml): the two never run at the same time.
+concurrency:
+  group: mpstruc-data
+  cancel-in-progress: false
+
 jobs:
   update:
     runs-on: ubuntu-latest
-    # The mpstruc update needs up to ~60 minutes; the Vercel steps have their own limits
-    # (browser 10 + page 25 + merge 10 + weekly comparison 20 minutes, and 120 for the
-    # whole database), so the job limit leaves room for the commit step after them.
-    timeout-minutes: ${{ inputs.whole && 270 || 150 }}
+    # The mpstruc update needs up to ~60 minutes, the guard-checked rule refreshes up to
+    # 20 + 45 + 45; the Vercel steps have their own limits (browser 10 + page 25 + merge 10 +
+    # weekly comparison 20 minutes, and 120 for the whole database), so the job limit leaves
+    # room for the commit step after them.
+    timeout-minutes: ${{ inputs.whole && 360 || 240 }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The branch tip when the run starts, not the commit it was queued on: a run that
+          # waited behind the daily check (shared concurrency group) must see its data commit.
+          ref: ${{ github.ref_name }}
+          # The learning log reads earlier data/candidates.json versions (the drafts curators saw).
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
@@ -50,13 +63,60 @@ jobs:
             echo "::warning::Could not download or parse the latest mpstruc XML; using the saved snapshot"
           fi
 
+      # Re-count the partial-protein placement defaults on this snapshot
+      # (mpstruc/placement_rules.json). New counts are written as they are; a change in
+      # what a case defaults to is applied only if the listing_eval guard sample's
+      # placement figures do not get worse. On failure or timeout the saved table stays.
+      - name: Refresh the learned placement defaults (guard-checked; keeps the saved table if this fails)
+        working-directory: mpstruc
+        continue-on-error: true
+        timeout-minutes: 20
+        run: python -m mpstruc.placement_rules refresh
+
+      # Re-count the naming conventions on the saved official copy and the learning split
+      # (mpstruc/naming_rules.json, mpstruc/naming.py). New counts are written as they are; a
+      # rule is switched on or off only if the listing_eval guard's names do not get worse.
+      # On failure or timeout the saved table stays.
+      - name: Refresh the learned naming rules (guard-checked; keeps the saved table if this fails)
+        working-directory: mpstruc
+        continue-on-error: true
+        timeout-minutes: 45
+        env:
+          # two listing_eval runs (old and new table) must both fit in the step's limit
+          NAMING_GUARD_TIMEOUT: "1200"
+        run: python -m mpstruc.naming refresh --guard
+
+      # Bibliography and expression-host conventions re-counted on the saved official copy
+      # against PubMed and the PDB (mpstruc/field_rules.json, mpstruc/field_rules.py). A decision
+      # changes only if the guard sample's bibliographies are not worse, and a host kind only if
+      # listing_eval's hosts are not worse. On failure, timeout or without PubMed the saved table stays.
+      - name: Refresh the learned bibliography and host rules (guard-checked; keeps the saved table if this fails)
+        working-directory: mpstruc
+        continue-on-error: true
+        timeout-minutes: 45
+        env:
+          FIELD_GUARD_TIMEOUT: "1200"
+        run: python -m mpstruc.field_rules refresh --listing-guard
+
       - name: Find and place new structures
         working-directory: mpstruc
         run: python -m mpstruc.automation run
 
+      # Only with this week's download: rebuilding from the older saved snapshot would roll the
+      # committed data/mpstruc.json back (mpstruc.web also refuses an export older than it).
       - name: Rebuild the database page data
+        if: ${{ env.MPSTRUC_XML != '' }}
         working-directory: mpstruc
         run: python -m mpstruc.web
+
+      # Records which data issues the rebuild above fixed or added (data/issues_resolved.json),
+      # the same recheck the daily run makes; keeps the saved record if this fails.
+      - name: Recheck the data issues (keeps the saved record if this fails)
+        if: ${{ env.MPSTRUC_XML != '' }}
+        working-directory: mpstruc
+        continue-on-error: true
+        timeout-minutes: 15
+        run: python -m mpstruc.issues refresh
 
       # The rebuild above already puts the EMDB map IDs into data/mpstruc.json; this
       # adds them to this week's suggestions in data/candidates.json (written by the
@@ -68,10 +128,35 @@ jobs:
         run: python -m mpstruc.web links
 
       - name: Refresh the links to official mpstruc listings (keeps the saved file if this fails)
+        if: ${{ env.MPSTRUC_XML != '' }}
         working-directory: mpstruc
         continue-on-error: true
         timeout-minutes: 10
         run: python -m mpstruc.anchors
+
+      # Only with this week's download: never from the older saved snapshot.
+      - name: Which suggestions and decisions mpstruc lists now
+        if: ${{ env.MPSTRUC_XML != '' }}
+        working-directory: mpstruc
+        continue-on-error: true
+        timeout-minutes: 5
+        run: python -m mpstruc.status refresh
+
+      - name: Record drafts vs official listings (learning log)
+        if: ${{ env.MPSTRUC_XML != '' }}
+        working-directory: mpstruc
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          python -m mpstruc.learnlog record
+          python -m mpstruc.learnlog summary
+
+      - name: Rebuild the learning dataset (curator edits, feedback, split, report)
+        if: ${{ env.MPSTRUC_XML != '' }}
+        working-directory: mpstruc
+        continue-on-error: true
+        timeout-minutes: 5
+        run: python -m mpstruc.learnset build
 
       # ---- Comparison with the Vercel demo (https://mpstruc-viewer-demo.vercel.app/).
       # None of these steps can fail the job (each has continue-on-error and a time

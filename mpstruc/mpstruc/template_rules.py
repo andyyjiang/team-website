@@ -45,7 +45,9 @@ SINCE_YEAR = "2020"
 
 # Cell lines curators write as the host, and the organism they come from.
 CELL_LINES = {"hek293": "homo sapiens", "hek 293": "homo sapiens", "hek-293": "homo sapiens", "hek": "homo sapiens",
-              "expi293": "homo sapiens", "hela": "homo sapiens", "sf9": "spodoptera frugiperda",
+              "expi293f": "homo sapiens", "expi293": "homo sapiens", "expi 293": "homo sapiens",
+              "293t": "homo sapiens", "293f": "homo sapiens", "293s": "homo sapiens", "293": "homo sapiens",
+              "hela": "homo sapiens", "sf9": "spodoptera frugiperda",
               "sf21": "spodoptera frugiperda", "high five": "trichoplusia ni", "hi5": "trichoplusia ni",
               "cho": "cricetulus griseus", "tni": "trichoplusia ni"}
 # Words that make a source organism a virus or phage: kept as the PDB writes it.
@@ -74,6 +76,65 @@ def organism_key(name: str | None) -> str:
             break
     w = re.findall(r"[a-z]+", p)
     return f"{w[0][0]} {w[1]}" if len(w) >= 2 else " ".join(w)
+
+
+# Common names a host or species is sometimes written with, and the organism they mean.
+COMMON_NAMES = {"human": "homo sapiens", "mouse": "mus musculus", "rat": "rattus norvegicus",
+                "yeast": "saccharomyces cerevisiae", "baker's yeast": "saccharomyces cerevisiae",
+                "bovine": "bos taurus", "cattle": "bos taurus", "pig": "sus scrofa", "chicken": "gallus gallus",
+                "zebrafish": "danio rerio", "fruit fly": "drosophila melanogaster"}
+
+
+def _org_words(name: str | None) -> list[str]:
+    """Lower-case words of an organism name, cell lines and common names as their organism,
+    without bracketed notes ('Homo sapiens (HEK293)'). An abbreviated genus keeps its dot."""
+    p = re.sub(r"\([^)]*\)", " ", _plain(name).lower()).strip()
+    for cl, org in CELL_LINES.items():
+        if re.match(rf"^{re.escape(cl)}(?![a-z])", p):
+            p = org
+            break
+    p = re.sub(r"\s+cells?$", "", p).strip()
+    p = COMMON_NAMES.get(p, p)
+    return re.findall(r"[a-z0-9][a-z0-9'-]*\.?", p)
+
+
+def is_cell_line(name: str | None) -> bool:
+    """Does a host name a cell line ('HEK293 cells', 'Expi293F cells', 'Homo sapiens (HEK293)',
+    'Sf9 cells') rather than an organism? mpstruc writes '(expressed in HEK293 cells)' even for
+    human proteins, so a cell line is kept as the host where the organism itself would not be."""
+    p = _plain(name).lower()
+    parts = [p] + re.findall(r"\(([^)]*)\)", p)
+    return any(re.match(rf"^\s*{re.escape(cl)}(?![a-z])", x) for x in parts for cl in CELL_LINES)
+
+
+def same_species(a: str | None, b: str | None) -> bool:
+    """Do two organism names mean the same species? Strains, substrains and serovars aside
+    ('Escherichia coli K-12' = 'E. coli BL21(DE3)' = 'E.coli'), a cell line counts as its
+    organism ('HEK293 cells' = 'Homo sapiens'). Two species of one genus are not the same
+    ('Escherichia coli' / 'Escherichia albertii'), nor two 'sp.' strains with different
+    names ('Synechocystis sp. PCC 6803' / 'Synechococcus sp. PCC 7002')."""
+    wa, wb = _org_words(a), _org_words(b)
+    if not wa or not wb:
+        return False
+    if len(wa) < 2 or len(wb) < 2:
+        return [w.rstrip(".") for w in wa] == [w.rstrip(".") for w in wb]
+    ga, gb = wa[0], wb[0]
+    ea, eb = wa[1].rstrip("."), wb[1].rstrip(".")
+
+    def genus_same(x: str, y: str) -> bool:
+        x0, y0 = x.rstrip("."), y.rstrip(".")
+        if x0 == y0:
+            return True
+        short, long_, raw = (x0, y0, x) if len(x0) < len(y0) else (y0, x0, y)
+        # 'E.' or 'E' for 'Escherichia'; 'Sacch.' for 'Saccharomyces'.
+        return (len(short) == 1 or raw.endswith(".")) and long_.startswith(short)
+
+    if not genus_same(ga, gb):
+        return False
+    if ea in ("sp", "spp") or eb in ("sp", "spp"):
+        # 'Nostoc sp. PCC 7120': the strain names the organism.
+        return [w.rstrip(".") for w in wa[1:]] == [w.rstrip(".") for w in wb[1:]]
+    return ea == eb
 
 
 def binomial(name: str | None) -> str | None:
@@ -121,6 +182,10 @@ def host_written(host: str | None, rules: dict | None = None) -> str | None:
     'Escherichia coli BL21(DE3)' -> 'E. coli'); without a learned form, the binomial."""
     if not host:
         return host
+    # A host that names no species (an expression vector, 'Mammalia'): the organism curators
+    # take it for, learned in field_rules.json ('Mammalian expression vector ...' -> Homo sapiens).
+    from .field_rules import host_organism
+    host = host_organism(host) or host
     if host.strip() == "Spodoptera":
         # Genus only in the PDB: Sf9/Sf21 cells (mpstruc names frugiperda in 6 of 7 such entries).
         host = "Spodoptera frugiperda"

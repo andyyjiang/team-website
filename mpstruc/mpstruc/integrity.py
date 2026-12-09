@@ -389,6 +389,8 @@ def check_obsolete(db: Database) -> list[Finding]:
     """Needs network (RCSB holdings); results are cached under cache/."""
     from . import rcsb
     current = rcsb.current_entry_ids()
+    if not current:  # a failed or empty holdings list would make every ID look obsolete
+        raise RuntimeError("the RCSB list of current entries is empty")
     unreleased = rcsb.unreleased_entry_ids()
     occ: dict[str, str] = {}
     for e in db.entries():

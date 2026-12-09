@@ -1,0 +1,57 @@
+{
+ "about": "Placement defaults learned from official mpstruc (placement_rules.py). Counts are aggregate; the guard sample (listing_eval) and the learning dataset's held-out structures are left out.",
+ "decision": {
+  "overlap": {
+   "placement": "review",
+   "why": "official 2020+ entries in this case: daughter 44 of 87, under the plurality parent 27 of 87, parent 43: no clear majority"
+  },
+  "subset": {
+   "confidence": 0.82,
+   "placement": "daughter",
+   "rule": "subcomplex",
+   "why": "official 2020+ entries in this case: daughter 29 of 34, under the parent most earlier entries hang under 28 of 34"
+  },
+  "superset": {
+   "placement": "review",
+   "why": "official 2020+ entries in this case: daughter 49 of 72, under the plurality parent 43 of 72, parent 23: no clear majority"
+  },
+  "unanchored": {
+   "placement": "review",
+   "why": "official 2020+ entries in this case: daughter 16 of 21, under the plurality parent 9 of 21, parent 5: no clear majority"
+  }
+ },
+ "excluded": {
+  "guard": 413,
+  "heldout": 743
+ },
+ "minN": 20,
+ "minShare": 0.6,
+ "partial": {
+  "overlap": {
+   "daughter": 44,
+   "daughter_under_top_parent": 27,
+   "n": 87,
+   "parent": 43
+  },
+  "subset": {
+   "daughter": 29,
+   "daughter_under_top_parent": 28,
+   "n": 34,
+   "parent": 5
+  },
+  "superset": {
+   "daughter": 49,
+   "daughter_under_top_parent": 43,
+   "n": 72,
+   "parent": 23
+  },
+  "unanchored": {
+   "daughter": 16,
+   "daughter_under_top_parent": 9,
+   "n": 21,
+   "parent": 5
+  }
+ },
+ "since": "2020",
+ "snapshot": "mpstruc_2026-10-15.xml"
+}

@@ -87,7 +87,7 @@ links.addEventListener("click", (event) => {
   heroMode(location.hash.replace(/^#\/?/, "").split("/")[0]);
   const state = { data: null, byKey: new Map(), byPdb: new Map(), all: [], sgOf: new Map(),
                   filters: { domain: "", method: "", host: "", resMax: "", yearFrom: "", yearTo: "", issues: "", mpstruc: "" },
-                  newRel: new Map(), nNew: 0, unplaced: [], merged: [], focusPdb: "", scrollHit: false };
+                  newRel: new Map(), nNew: 0, unplaced: [], merged: [], focusPdb: "", focusIsBox: false, scrollHit: false };
 
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -95,6 +95,57 @@ links.addEventListener("click", (event) => {
   // is not safe HTML. Rule: never put strip() output into markup directly; use
   // asText() (strip, then escape) instead, or textContent.
   const strip = (h) => String(h ?? "").replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+  // ---- 'expressed in' the source species itself --------------------------------
+  // mpstruc says '(expressed in X)' only when X is another organism: a protein made in
+  // its own species leaves it blank (as the PDB does). Same rules as
+  // mpstruc/template_rules.py same_species(): strains, substrains and serovars aside
+  // ('Escherichia coli K-12' = 'E. coli BL21(DE3)' = 'E.coli'), a cell line counts as its
+  // organism ('HEK293 cells' = 'Homo sapiens'), though shownHost() keeps a cell line as the host;
+  // two species of one genus differ, and so do
+  // two 'sp.' strains with different names. Saved data is never rewritten: only what is
+  // shown, copied or exported leaves the redundant host out.
+  const HOST_CELL_LINES = [["hek293", "homo sapiens"], ["hek 293", "homo sapiens"], ["hek-293", "homo sapiens"], ["hek", "homo sapiens"],
+    ["expi293f", "homo sapiens"], ["expi293", "homo sapiens"], ["expi 293", "homo sapiens"], ["293t", "homo sapiens"], ["293f", "homo sapiens"],
+    ["293s", "homo sapiens"], ["293", "homo sapiens"], ["hela", "homo sapiens"], ["sf9", "spodoptera frugiperda"], ["sf21", "spodoptera frugiperda"],
+    ["high five", "trichoplusia ni"], ["hi5", "trichoplusia ni"], ["cho", "cricetulus griseus"], ["tni", "trichoplusia ni"]];
+  const HOST_COMMON = { human: "homo sapiens", mouse: "mus musculus", rat: "rattus norvegicus", yeast: "saccharomyces cerevisiae",
+    "baker's yeast": "saccharomyces cerevisiae", bovine: "bos taurus", cattle: "bos taurus", pig: "sus scrofa", chicken: "gallus gallus",
+    zebrafish: "danio rerio", "fruit fly": "drosophila melanogaster" };
+  function orgWords(name) {
+    let p = strip(name).replace(/&nbsp;|\u00a0/g, " ").replace(/&#39;|&apos;/g, "'").toLowerCase()
+      .replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim().replace(/^[\s,;:.]+|[\s,;:]+$/g, "");
+    for (const [cl, org] of HOST_CELL_LINES) if (p.startsWith(cl) && !/[a-z]/.test(p.charAt(cl.length))) { p = org; break; }
+    p = p.replace(/\s+cells?$/, "").trim();
+    if (Object.hasOwn(HOST_COMMON, p)) p = HOST_COMMON[p];
+    return p.match(/[a-z0-9][a-z0-9'-]*\.?/g) || [];
+  }
+  function sameSpecies(a, b) {
+    const wa = orgWords(a), wb = orgWords(b);
+    if (!wa.length || !wb.length) return false;
+    const bare = (w) => w.replace(/\.$/, "");
+    if (wa.length < 2 || wb.length < 2) return wa.map(bare).join(" ") === wb.map(bare).join(" ");
+    const genusSame = (x, y) => {
+      const x0 = bare(x), y0 = bare(y);
+      if (x0 === y0) return true;
+      const [short, long, raw] = x0.length < y0.length ? [x0, y0, x] : [y0, x0, y];
+      return (short.length === 1 || raw.endsWith(".")) && long.startsWith(short);
+    };
+    if (!genusSame(wa[0], wb[0])) return false;
+    const ea = bare(wa[1]), eb = bare(wb[1]);
+    if (["sp", "spp"].includes(ea) || ["sp", "spp"].includes(eb)) return wa.slice(1).map(bare).join(" ") === wb.slice(1).map(bare).join(" ");
+    return ea === eb;
+  }
+  // A cell line as the host ('HEK293 cells', 'Expi293F cells', 'Homo sapiens (HEK293)'):
+  // mpstruc writes '(expressed in HEK293 cells)' even for human proteins, so it is kept.
+  // Same rules as mpstruc/template_rules.py is_cell_line().
+  function isCellLine(name) {
+    const p = strip(name).replace(/&nbsp;|\u00a0/g, " ").toLowerCase().replace(/\s+/g, " ").trim();
+    const parts = [p, ...[...p.matchAll(/\(([^)]*)\)/g)].map((m) => m[1].trim())];
+    return parts.some((x) => HOST_CELL_LINES.some(([cl]) => x.startsWith(cl) && !/[a-z]/.test(x.charAt(cl.length))));
+  }
+  // The host to show, copy or export: "" when it is the listing's own species (any strain
+  // or abbreviation of it); a cell line of that species is still shown.
+  const shownHost = (species, host) => (host && (!sameSpecies(host, species) || isCellLine(host)) ? host : "");
   const asText = (h) => esc(strip(h));
   const rcsb = (id) => `https://www.rcsb.org/structure/${encodeURIComponent(id)}`;
   // The PDB's own picture of a structure (as on rcsb.org). Falls back to the
@@ -194,23 +245,25 @@ links.addEventListener("click", (event) => {
   // ModelServer, drawn by window.mpMol below), with the PDB's own picture one
   // click away and as the fallback. "sm" previews (Automation cards) are still
   // and load when scrolled near; "lg" previews (entry and PDB pages) turn slowly.
-  // Colour key for the cartoon (swatches use the same --mol-* tokens as the canvas).
+  // Key for the cartoon: the shapes (neutral swatches), then one row per
+  // molecule with a coloured chip per chain, filled in once the model loads.
+  // Small previews get only a strip of chain-coloured dots ("6 chains").
   const molKey = (extra = "") => `<ul class="mol-key${extra}">
-      <li><i class="mol-sw mol-sw-helix" aria-hidden="true"></i>alpha-helix</li>
-      <li><i class="mol-sw mol-sw-strand" aria-hidden="true"></i>beta-strand</li>
+      <li><i class="mol-sw mol-sw-helix" aria-hidden="true"></i>helix</li>
+      <li><i class="mol-sw mol-sw-strand" aria-hidden="true"></i>strand</li>
       <li><i class="mol-sw mol-sw-loop" aria-hidden="true"></i>loop</li>
-    </ul>`;
+    </ul><ul class="mol-key mol-chains" aria-label="Chain colours" hidden></ul>`;
   const preview = (id, size = "sm", cls = "") => {
     const ID = esc(String(id).toUpperCase());
-    const keys = size === "lg" ? "Drag, or use the arrow keys, to turn it." : "Drag, or use the arrow keys, to rotate it.";
+    const keys = "Drag, or use the arrow keys, to turn it; plus and minus zoom, 0 resets.";
     return `<figure class="mp-preview mp-preview-${size}${cls ? ` ${cls}` : ""} loading" data-preview="${ID}" data-size="${size}">
       <div class="mp-preview-stage">
-        <canvas tabindex="0" role="img" aria-label="3D cartoon of PDB ${ID}${size === "lg" ? ", slowly turning" : ""}: alpha-helices are red ribbons, beta-strands gold arrows, loops a thin grey tube. ${keys}"></canvas>
+        <canvas tabindex="0" role="img" aria-label="3D cartoon of PDB ${ID}${size === "lg" ? ", slowly turning" : ""}, coloured by chain. ${keys}"></canvas>
         <p class="mp-preview-msg">Loading 3D model…</p>
       </div>
       <div class="mp-preview-pic" hidden>${thumb(id, size === "lg" ? "mp-figure" : "mp-thumb")}</div>
       <div class="mp-preview-foot">
-        ${size === "lg" ? molKey(" mp-preview-key") : ""}
+        ${size === "lg" ? molKey(" mp-preview-key") : '<ul class="mol-key mol-chains mol-chains-sm mp-preview-key" aria-hidden="true" hidden></ul>'}
         <button type="button" class="mp-preview-toggle" aria-label="Show the PDB picture of ${ID}">Picture</button>
       </div>
     </figure>`;
@@ -220,49 +273,120 @@ links.addEventListener("click", (event) => {
         if (e.isIntersecting) { previewIo.unobserve(e.target); startPreview(e.target); }
       }), { rootMargin: "300px 0px" })
     : null;
+  // A small preview still worth fetching when its turn in the (3-at-a-time) download
+  // queue comes: on the page and within about a screen of the viewport. One scrolled
+  // far past is skipped and waits for the observer to bring it back.
+  const nearView = (fig) => {
+    if (!fig.isConnected) return false;
+    const r = fig.getBoundingClientRect(), h = window.innerHeight || 800;
+    return r.bottom > -h && r.top < 2 * h;
+  };
   function startPreview(fig) {
     const id = fig.dataset.preview, lg = fig.dataset.size === "lg";
     const canvas = fig.querySelector("canvas"), msg = fig.querySelector(".mp-preview-msg");
     if (!window.mpMol) { failPreview(fig); return; }
-    window.mpMol.load(id).then((model) => {
+    window.mpMol.load(id, lg ? {} : { near: () => nearView(fig) }).then((model) => {
       if (!canvas.isConnected) return;
       fig.classList.remove("loading");
       msg.hidden = true;
+      const label = (m) => {
+        const keys = "Drag, or use the arrow keys, to turn it; plus and minus zoom, 0 resets.";
+        canvas.setAttribute("aria-label", `3D cartoon of PDB ${id}${lg ? ", slowly turning" : ""}: ${window.mpMol.describe(m)}. ${keys}`);
+        const chainKey = fig.querySelector(".mol-chains");
+        const showing = !fig.querySelector(".mp-preview-stage").hidden;
+        if (chainKey) { chainKey.innerHTML = window.mpMol.legend(m, { compact: !lg }); chainKey.hidden = !chainKey.innerHTML || !showing; }
+        // Big structures draw helices as cylinders: the shape key says so too.
+        const sw = fig.querySelector(".mol-sw-helix");
+        if (sw) { sw.classList.toggle("mol-sw-cyl", !!m.helixAxis); sw.parentNode.lastChild.textContent = m.helixAxis ? "helix (cylinder)" : "helix"; }
+      };
+      // Small previews in long lists: a viewer far off screen may be disposed (mpMol.sweep
+      // keeps at most a few dozen alive); it is drawn again when it comes near.
+      const onEvict = lg ? undefined : () => { delete fig.dataset.ready; if (previewIo && fig.isConnected) previewIo.observe(fig); };
       window.mpMol.mount(canvas, model, { autoRotate: lg, key: `${id}:${fig.dataset.size}`, tiltKeys: true,
-                                          tilt: lg ? model.tilt : undefined });
+                                          tilt: lg ? model.tilt : undefined, onModel: label, onEvict });
+      label(model);
       fig.dataset.ready = "1";
-    }).catch(() => { if (fig.isConnected) failPreview(fig); });
+    }).catch((err) => {
+      if (!fig.isConnected) return;
+      if (err && err.skipped && previewIo) previewIo.observe(fig);  // scrolled past before its turn
+      else failPreview(fig);
+    });
   }
   function failPreview(fig) {
     fig.classList.remove("loading");
     fig.classList.add("failed");
     fig.querySelector(".mp-preview-stage").hidden = true;
     fig.querySelector(".mp-preview-pic").hidden = false;
-    const legend = fig.querySelector(".mol-key");
-    if (legend) legend.hidden = true;
+    fig.querySelectorAll(".mol-key").forEach((k) => { k.hidden = true; });
     const btn = fig.querySelector(".mp-preview-toggle");
     btn.insertAdjacentHTML("afterend", '<p class="mp-preview-note">3D model unavailable</p>');
     btn.remove();
   }
-  function mountPreviews() {
-    if (window.mpMol) window.mpMol.sweep();
-    if (previewIo) previewIo.disconnect();
-    app.querySelectorAll("figure[data-preview]").forEach((fig) => {
-      const btn = fig.querySelector(".mp-preview-toggle"), stage = fig.querySelector(".mp-preview-stage"),
-            pic = fig.querySelector(".mp-preview-pic"), id = fig.dataset.preview;
-      btn.addEventListener("click", () => {
-        const showPic = pic.hidden;
-        pic.hidden = !showPic; stage.hidden = showPic;
-        const legend = fig.querySelector(".mol-key");
-        if (legend) legend.hidden = showPic;
-        btn.textContent = showPic ? "3D model" : "Picture";
-        btn.setAttribute("aria-label", showPic ? `Show the 3D model of ${id}` : `Show the PDB picture of ${id}`);
-      });
-      const cached = window.mpMol && window.mpMol.peek(id);
-      if (cached || fig.dataset.size === "lg" || !previewIo) startPreview(fig);
-      else previewIo.observe(fig);
+  function wirePreview(fig) {
+    if (fig.dataset.wired) return;
+    fig.dataset.wired = "1";
+    const btn = fig.querySelector(".mp-preview-toggle"), stage = fig.querySelector(".mp-preview-stage"),
+          pic = fig.querySelector(".mp-preview-pic"), id = fig.dataset.preview;
+    btn.addEventListener("click", () => {
+      const showPic = pic.hidden;
+      pic.hidden = !showPic; stage.hidden = showPic;
+      fig.querySelectorAll(".mol-key").forEach((k) => { k.hidden = showPic || (k.classList.contains("mol-chains") && !k.innerHTML); });
+      btn.textContent = showPic ? "3D model" : "Picture";
+      btn.setAttribute("aria-label", showPic ? `Show the 3D model of ${id}` : `Show the PDB picture of ${id}`);
     });
+    // A model already downloaded is drawn at once only when its box is near the viewport;
+    // the rest wait for the observer (a re-render of a long list would otherwise mount every
+    // cached preview in one go, far beyond mpMol's live-viewer cap).
+    const cached = window.mpMol && window.mpMol.peek(id);
+    if (fig.dataset.size === "lg" || !previewIo || (cached && nearView(fig))) startPreview(fig);
+    else previewIo.observe(fig);
   }
+  function mountPreviews(root = app) {
+    if (window.mpMol) window.mpMol.sweep();
+    if (previewIo && root === app) previewIo.disconnect();
+    root.querySelectorAll("figure[data-preview]").forEach(wirePreview);
+  }
+
+  // ---- 3D on demand: related lines and compact rows stay one line; a small "3D"
+  // button opens the model inline below them (and closes it again). Which ones are
+  // open is remembered (open3d, "<place>|<PDB ID>"), so a re-render keeps them open.
+  const open3d = new Set();
+  const model3dBtn = (id, place) => {
+    const ID = String(id ?? "").trim().toUpperCase();
+    if (!isPdbId(ID)) return "";
+    const on = open3d.has(`${place}|${ID}`);
+    return `<button type="button" class="mp-3d-btn" data-3d="${esc(ID)}" data-3d-place="${esc(place)}" aria-expanded="${on}"`
+      + ` aria-label="${on ? "Hide" : "Show"} the 3D model of ${esc(ID)}" title="${on ? "Hide" : "Show"} the 3D model of ${esc(ID)}">3D</button>`;
+  };
+  const model3dSlot = (id, place) => {
+    const ID = String(id ?? "").trim().toUpperCase();
+    return `<div class="mp-3d-slot" data-3d-for="${esc(`${place}|${ID}`)}">${preview(ID, "sm", "mp-preview-pop")}</div>`;
+  };
+  // The open models of one place, in the order of ids.
+  const model3dSlots = (ids, place) => ids.map((id) => String(id).toUpperCase())
+    .filter((ID) => open3d.has(`${place}|${ID}`)).map((ID) => model3dSlot(ID, place)).join("");
+  app.addEventListener("click", (ev) => {
+    const btn = ev.target instanceof Element ? ev.target.closest("[data-3d]") : null;
+    if (!btn) return;
+    ev.preventDefault();
+    const ID = btn.dataset["3d"], place = btn.dataset["3dPlace"], k = `${place}|${ID}`;
+    const host = btn.closest("[data-3d-host]");
+    if (!host) return;
+    const slots = host.querySelector(".mp-3d-slots") || host;
+    const open = slots.querySelector(`[data-3d-for="${CSS.escape(k)}"]`);
+    const on = !open;
+    if (open) { open.remove(); open3d.delete(k); }
+    else {
+      open3d.add(k);
+      slots.insertAdjacentHTML("beforeend", model3dSlot(ID, place));
+      mountPreviews(slots.lastElementChild);
+    }
+    host.querySelectorAll(`[data-3d="${CSS.escape(ID)}"][data-3d-place="${CSS.escape(place)}"]`).forEach((b) => {
+      b.setAttribute("aria-expanded", String(on));
+      b.setAttribute("aria-label", `${on ? "Hide" : "Show"} the 3D model of ${ID}`);
+      b.title = `${on ? "Hide" : "Show"} the 3D model of ${ID}`;
+    });
+  });
 
   // ---- data loading and indexes -------------------------------------------
   // The shared curation record (data/curation.json) and the weekly job's run
@@ -280,6 +404,7 @@ links.addEventListener("click", (event) => {
       window.addEventListener("hashchange", route);
       route();
       resumeSession();
+      loadFixed();
     })
     .catch((err) => { app.innerHTML = `<p class="mp-empty">Could not load the database (${esc(err.message)}).</p>`; });
 
@@ -393,8 +518,8 @@ links.addEventListener("click", (event) => {
   function officialHash(id) {
     const k = String(id || "").toUpperCase();
     if (inOfficial(k)) {
-      const to = listingHash(k);
-      return to && !/^#\/entry\/NEW-/.test(to) ? to : `#/pdb/${k}/about`;
+      const r = listingRef(k), owner = r && (r.type === "daughter" ? r.entry.parent : r.entry);
+      return r && !owner.isNew ? atHash(r.entry, k) : `#/pdb/${k}/about`;
     }
     return base.mentioned.has(k) ? `#/pdb/${k}/about` : null;
   }
@@ -474,7 +599,77 @@ links.addEventListener("click", (event) => {
            <span>${sg.name}</span><span class="mp-count">${sg.n}</span></a></li>`).join("");
       return `<details class="mp-group"${open ? " open" : ""}><summary>${esc(g.topology)} (${g.subgroups.length})</summary><ul>${items}</ul></details>`;
     }).join("");
-    return `<aside class="mp-side" aria-label="Families and subfamilies"><details open><summary>Browse families</summary>${groups}</details></aside>`;
+    return `<aside class="mp-side" id="mp-side" aria-label="Families and subfamilies"><details open><summary>Browse families</summary>${groups}</details></aside>`;
+  }
+
+  // 'Hide families' / 'Show families': the left panel of the Database tab, hidden or shown,
+  // remembered in this browser. Hidden, the entries take the full width. (On phones the
+  // panel is the 'Browse families' drop-down above the list, and the button is not shown.)
+  const SIDE_KEY = "mpstruc.sideHidden";
+  const sidePref = {
+    get() { try { return localStorage.getItem(SIDE_KEY) === "1"; } catch { return false; } },
+    set(v) { try { if (v) localStorage.setItem(SIDE_KEY, "1"); else localStorage.removeItem(SIDE_KEY); } catch { /* storage blocked: this page only */ } },
+  };
+  let sideHidden = sidePref.get();
+  function sideToggle() {
+    return `<button type="button" class="mp-btn secondary mp-side-toggle" id="mp-side-toggle" aria-controls="mp-side"
+      aria-expanded="${sideHidden ? "false" : "true"}">${sideHidden ? "Show families" : "Hide families"}</button>`;
+  }
+  function wireSideToggle() {
+    const btn = document.getElementById("mp-side-toggle"), layout = app.querySelector(".mp-layout");
+    if (!btn || !layout) return;
+    btn.addEventListener("click", () => {
+      sideHidden = !sideHidden;
+      sidePref.set(sideHidden);
+      layout.classList.toggle("mp-side-off", sideHidden);
+      btn.setAttribute("aria-expanded", sideHidden ? "false" : "true");
+      btn.textContent = sideHidden ? "Show families" : "Hide families";
+      const st = document.getElementById("mp-status");
+      if (st) st.textContent = sideHidden ? "Families panel hidden" : "Families panel shown";
+    });
+  }
+
+  // The box a link asked for (.mp-hit, or the box holding the related line .mp-hit-line),
+  // brought to the middle of the window below the sticky header and tab bar. A box taller
+  // than the room left centres the line itself. Smooth only over a short way (a long list
+  // jumps), and instant under reduced motion. Corrected
+  // once if the page moves while loading, unless the reader has scrolled meanwhile.
+  // While that runs (centring.active), a re-render (rerender(), e.g. when the curators'
+  // rules arrive) centres again instead of restoring a scroll position taken mid-animation.
+  const centring = { pending: false, timer: 0, active: false };
+  // The target looked up afresh each time: a re-render replaces the elements.
+  function hitTarget() {
+    // A related structure: its line in the description (else its chip) inside the owner's box.
+    const line = app.querySelector(".mp-entry.mp-hit") || app.querySelector(".mp-hit-desc, .mp-hit-line");
+    if (!line) return null;
+    return { line, box: line.classList.contains("mp-hit") ? line : line.closest(".mp-entry") || line };
+  }
+  function centreHit() {
+    if (!hitTarget()) return false;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const go = () => {
+      const t = hitTarget();
+      if (!t) return;
+      const { line, box } = t;
+      const stuck = (el) => (el && /sticky|fixed/.test(getComputedStyle(el).position) ? el.offsetHeight : 0);
+      const cover = stuck(document.querySelector(".site-header")) + stuck(document.querySelector(".mp-tabs"));
+      const room = window.innerHeight - cover;
+      let r = box.getBoundingClientRect();
+      if (r.height > room - 24 && box !== line) r = line.getBoundingClientRect();
+      const top = Math.max(0, Math.round(window.scrollY + r.top - cover - Math.max(12, (room - r.height) / 2)));
+      const far = Math.abs(top - window.scrollY) > 1.5 * window.innerHeight;
+      window.scrollTo({ top, behavior: reduce || far ? "instant" : "smooth" });
+    };
+    // The reader scrolling (or pressing a key) ends the centring: nothing moves them back.
+    if (!centring.active) {
+      const stop = () => { centring.active = false; clearTimeout(centring.timer); };
+      ["wheel", "touchstart", "keydown", "pointerdown"].forEach((t) => window.addEventListener(t, stop, { once: true, passive: true }));
+    }
+    centring.active = true;
+    requestAnimationFrame(() => { if (centring.active) go(); });
+    clearTimeout(centring.timer);
+    centring.timer = setTimeout(() => { if (centring.active) go(); centring.active = false; }, 700);
+    return true;
   }
 
   function searchBox(q) {
@@ -506,12 +701,18 @@ links.addEventListener("click", (event) => {
   // daughter on its parent's page (scrolled to and highlighted); a related entry
   // on the page of the entry it is listed under (its line highlighted). The ID
   // after the key marks what to highlight. null when it is not listed.
-  function listingHash(id) {
+  // It opens the whole subfamily list (#/sg/<key>/<ID>): the box it is in is highlighted and
+  // scrolled to the middle of the screen, with its neighbours above and below.
+  function listingRef(id) {
     const refs = (state.byPdb.get(id) || []).filter((r) => r.type !== "mentioned");
-    const r = refs.find((x) => x.type === "parent") || refs.find((x) => x.type === "daughter") || refs[0];
-    if (!r) return null;
-    return `#/entry/${r.type === "daughter" ? r.entry.parent.k : r.entry.k}/${id}`;
+    return refs.find((x) => x.type === "parent") || refs.find((x) => x.type === "daughter") || refs[0] || null;
   }
+  function listingHash(id) {
+    const r = listingRef(id);
+    return r ? atHash(r.entry, id) : null;
+  }
+  // The subfamily list of entry e, opened at PDB ID `id` (default: e's own).
+  const atHash = (e, id = e.pdb) => `#/sg/${e.sg.k}/${String(id).toUpperCase()}`;
 
   // Where the official mpstruc file lists a PDB ID (curators' additions left out):
   // [{ placement, subgroup, owner }].
@@ -544,24 +745,91 @@ links.addEventListener("click", (event) => {
       ${e.flags.length === 1 ? "issue" : "issues"} for curators</summary><ul>${items}</ul></details>`;
   }
 
+  // ---- data issues that went away (data/issues_resolved.json, written every day by
+  // python -m mpstruc.issues refresh when it rechecks every structure against mpstruc,
+  // the PDB and PubMed). An entry shows "Fixed in mpstruc on <date>" for a week; the
+  // data-issues page lists the last 30 days. Loaded after the database (not needed to
+  // draw it); everything in it is checked before use and escaped.
+  const fixedLog = { list: [], loaded: false };
+  const FIXED_NOTE_DAYS = 7, FIXED_LIST_DAYS = 30;
+  const DAY_RE = /^\d{4}-\d\d-\d\d$/;
+  const daysAgo = (day) => (Date.now() - Date.parse(`${day}T12:00:00Z`)) / 864e5;
+  function loadFixed() {
+    optionalJson("data/issues_resolved.json").then((d) => {
+      const list = isObj(d) && Array.isArray(d.resolved) ? d.resolved : [];
+      fixedLog.list = list.filter((r) => isObj(r) && isPdbId(r.pdb) && DAY_RE.test(String(r.fixed || ""))
+          && ["mpstruc", "pdb", "removed"].includes(r.by) && /^[a-z_]{1,60}$/.test(String(r.check || "")))
+        .map((r) => ({ pdb: String(r.pdb).toUpperCase(), k: typeof r.k === "string" ? r.k : "", check: r.check,
+                       sev: r.sev === "e" ? "e" : "w", msg: typeof r.msg === "string" ? r.msg.slice(0, 500) : "",
+                       first: DAY_RE.test(String(r.first || "")) ? r.first : "", fixed: r.fixed, by: r.by,
+                       // "<check>|<related PDB ID or empty>": one issue of an entry (mpstruc.issues.issue_id)
+                       issue: fixedIssue(r) }))
+        .sort((a, b) => (a.fixed < b.fixed ? 1 : a.fixed > b.fixed ? -1 : 0)).slice(0, 1000);
+      fixedLog.loaded = true;
+      const dbView = /^(|sg\/.*|entry\/.*|search\/.*|find\/.*|pdb\/.*)$/.test(lastRoute);
+      if (dbView && (fixedLog.list.some((r) => daysAgo(r.fixed) <= FIXED_NOTE_DAYS) || lastRoute === "" || /^search\/\*issues/.test(lastRoute))) rerender();
+    });
+  }
+  // The part of an issue id that tells an entry's issues apart: its check and, for a related
+  // line, that line's PDB ID ("Related 2XYZ: ..." in the message).
+  const relOf = (msg) => { const m = /^Related (\S+): /.exec(String(msg || "")); return m ? m[1].toUpperCase() : ""; };
+  function fixedIssue(r) {
+    const m = /^[^|]{1,20}\|([a-z_]{1,60})\|([^|]{0,20})$/.exec(typeof r.id === "string" ? r.id : "");
+    return m ? `${m[1]}|${m[2].toUpperCase()}` : `${r.check}|${relOf(r.msg)}`;
+  }
+  const fixedHow = (r) => (r.by === "mpstruc" ? `Fixed in mpstruc on ${dayText(r.fixed)}`
+    : r.by === "pdb" ? `Resolved on ${dayText(r.fixed)} (the PDB or PubMed record was updated)`
+    : `Gone on ${dayText(r.fixed)} (the entry is no longer in mpstruc)`);
+  // On an entry: the issues fixed in the last week that it no longer has.
+  function fixedNote(e) {
+    if (!fixedLog.list.length || !isPdbId(e.pdb)) return "";
+    const ID = String(e.pdb).toUpperCase(), still = new Set((e.flags || []).map((f) => `${f[1]}|${relOf(f[2])}`));
+    const recent = fixedLog.list.filter((r) => r.pdb === ID && r.by !== "removed" && daysAgo(r.fixed) <= FIXED_NOTE_DAYS && !still.has(r.issue));
+    if (!recent.length) return "";
+    return `<div class="mp-fixed" role="note"><ul>${recent.map((r) => `<li><span class="mp-fixed-mark" aria-hidden="true">✓</span>
+      <b>${esc(fixedHow(r))}:</b> <span class="mp-fixed-was">${esc(r.msg)}</span></li>`).join("")}</ul></div>`;
+  }
+  const fixedRecent = () => fixedLog.list.filter((r) => daysAgo(r.fixed) <= FIXED_LIST_DAYS);
+  // The data-issues page: what went away, and why.
+  function recentlyFixed() {
+    if (!fixedLog.loaded) return "";
+    const list = fixedRecent();
+    const item = (r) => {
+      const e = state.byKey.get(r.k);
+      const at = e && String(e.pdb).toUpperCase() === r.pdb ? atHash(e) : `#/pdb/${r.pdb}`;
+      return `<li><time datetime="${esc(r.fixed)}">${esc(dayText(r.fixed))}</time>
+        <a href="${esc(at)}">${esc(r.pdb)}</a> <span class="mp-fixed-by mp-fixed-by-${esc(r.by)}">${r.by === "mpstruc" ? "fixed in mpstruc" : r.by === "pdb" ? "PDB / PubMed updated" : "entry removed"}</span>
+        <span class="mp-fixed-was">${r.sev === "e" ? "Error" : "Warning"}: ${esc(r.msg)}</span>${r.first ? ` <span class="mp-of">(flagged since ${esc(dayText(r.first))})</span>` : ""}</li>`;
+    };
+    const how = "Every structure's data issues are rechecked each day against mpstruc, the PDB and PubMed; a fixed issue disappears from its entry and is listed here.";
+    return `<section class="mp-fixed-list" aria-labelledby="mp-fixed-h">
+      <details${list.length && list.length <= 8 ? " open" : ""}><summary><h3 id="mp-fixed-h">Recently fixed <span class="mp-of">(${list.length} in the last ${FIXED_LIST_DAYS} days)</span></h3></summary>
+        <p class="mp-summary">${how}</p>
+        ${list.length ? `<ul>${list.slice(0, 200).map(item).join("")}</ul>` : '<p class="mp-empty">Nothing was fixed in the last 30 days.</p>'}
+      </details></section>`;
+  }
+
   function relatedChips(e) {
     if (!e.rel || !e.rel.length) return "";
     const chip = (id) => {
       const x = state.data.relPdb[id.toUpperCase()];
       const tip = x ? `From PDB: ${x.method || ""}${x.res ? `, ${fmtRes(x.res)}` : ""}. ${x.title || ""}` : "Not found in the PDB";
       const fresh = state.newRel.get(id.toUpperCase());
-      const hit = state.focusPdb === id.toUpperCase() ? " mp-hit-chip" : "";
-      const emdb = emdbLinks(id);
-      const link = pdbOut(id, { cls: `mp-chip${fresh ? " new" : ""}${hit}`, extra: fresh ? " (new)" : "",
-                                title: fresh ? `New · added ${fmtDate(fresh.at)} by ${fresh.byName || fresh.by}. ${tip}` : tip });
-      return emdb ? `<span class="mp-chipset">${link}${emdb}</span>` : link;
+      const hit = isFocusLine(id) ? " mp-hit-chip" : "";
+      const emdb = emdbLinks(id), btn = model3dBtn(id, e.k);
+      let link = pdbOut(id, { cls: `mp-chip${fresh ? " new" : ""}${hit}`, extra: fresh ? " (new)" : "",
+                              title: fresh ? `New · added ${fmtDate(fresh.at)} by ${fresh.byName || fresh.by}. ${tip}` : tip });
+      // The related line a search or PDB link asked for: named so to screen readers.
+      if (hit) link = `<span class="mp-hit-line" aria-current="true"><span class="mp-visually-hidden">The structure you asked for: </span>${link}</span>`;
+      return `<span class="mp-chipset">${link}${emdb}${btn}</span>`;
     };
     // Grouped by whether the line is in the official mpstruc, each group with its marker.
     const groups = { in: [], out: [], sent: [] };
     e.rel.forEach((id) => groups[relMark(e, id)].push(id));
     const html = ["in", "out", "sent"].filter((k) => groups[k].length)
       .map((k) => `<span class="mp-chipgroup">${mpMark(k)}${groups[k].map(chip).join("")}</span>`).join("");
-    return `<div class="mp-chips"><span class="mp-badge related">Related</span>${html}</div>`;
+    // Related lines stay one compact row; each one's 3D model opens below on demand.
+    return `<div class="mp-chips" data-3d-host><span class="mp-badge related">Related</span>${html}<div class="mp-3d-slots">${model3dSlots(e.rel, e.k)}</div></div>`;
   }
   // A related line: in mpstruc, or (added by curators) not yet / submitted. A
   // related ID with its own pushed record has its own submitted mark; one only
@@ -579,27 +847,56 @@ links.addEventListener("click", (event) => {
     return curated + fromPdb;
   }
 
+  // The PDB ID a link asked for (state.focusPdb) is this entry, or one of its daughters
+  // or related lines (its own or its daughters').
+  const isFocus = (id) => Boolean(state.focusPdb) && String(id).toUpperCase() === state.focusPdb;
+  // A related line is marked only when the PDB ID has no box of its own in the list (an ID
+  // listed both as a daughter and as a related line is marked once, on its box).
+  const isFocusLine = (id) => isFocus(id) && !state.focusIsBox;
+  const holdsFocus = (e) => isFocus(e.pdb) || (e.rel || []).some(isFocus) || (e.d || []).some(holdsFocus);
+  // The description line of the related structure a link asked for ('with bound CNO, 2.79 Å: 8E9Y'), highlighted.
+  function markFocusLine(desc) {
+    const href = `href="#/pdb/${state.focusPdb}"`;
+    let done = false;
+    return String(desc).split(/(<br\s*\/?>)/i).map((part) => {
+      if (done || /^<br/i.test(part) || !part.includes(href)) return part;
+      done = true;
+      return `<span class="mp-hit-desc">${part}</span>`;
+    }).join("");
+  }
   function entryCard(e, opts = {}) {
     const isD = e.kind === "d";
+    // Heading level: h3 by default; under the family and subfamily headings of a subfamily
+    // list, h4 (and h5 for the daughters inside a parent's box).
+    const H = opts.h || "h3";
+    // The box a search or PDB link asked for: outlined, and named so to screen readers.
+    const hitMe = !opts.noThumb && isFocus(e.pdb);
     const body = `
       <div class="mp-entry-head">
+        ${hitMe ? `<span class="mp-hit-tag">The structure you asked for</span>` : ""}
         <span class="mp-badge${isD ? " daughter" : ""}">${isD ? "Daughter" : "Parent"}</span>
         ${newBadge(e)}
         ${mpMark(markOf(e), e.pdb)}
         ${pdbOut(e.pdb)}${emdbLinks(e.pdb)}
-        ${isD && opts.showParent ? `<span class="mp-of">daughter of <a href="#/entry/${esc(e.parent.k)}">${esc(e.parent.pdb)}</a>${pdbSide(e.parent.pdb)}</span>` : ""}
-        <h3>${opts.self ? e.name || esc(e.pdb)
-          : `<a class="mp-entry-link" href="#/entry/${esc(e.k)}" title="Open the listing of ${esc(e.pdb)}">${e.name || esc(e.pdb)}</a>`}</h3>
+        ${isD && opts.showParent ? `<span class="mp-of">daughter of <a href="${esc(atHash(e.parent))}">${esc(e.parent.pdb)}</a>${pdbSide(e.parent.pdb)}</span>` : ""}
+        <${H}>${opts.self ? e.name || esc(e.pdb)
+          : `<a class="mp-entry-link" href="#/entry/${esc(e.k)}" title="Open the full record of ${esc(e.pdb)}">${e.name || esc(e.pdb)}</a>`}</${H}>
       </div>
       <dl class="mp-meta">
         <dt>Species</dt><dd>${e.species || "—"}${e.domain ? ` <span class="mp-frompdb">(${esc(e.domain)})</span>` : ""}</dd>
-        <dt>Expressed in</dt><dd>${e.host ? esc(e.host) : "Not stated"}</dd>
+        ${e.isNew
+          // A curator-added (composed) entry leaves out a host that is its own species; an
+          // official mpstruc entry shows its host as mpstruc publishes it (matching the
+          // Expression host filter and the CSV).
+          ? e.host ? `<dt>Expressed in</dt><dd>${esc(e.host)}</dd>` : ""
+          : `<dt>Expressed in</dt><dd>${e.host ? esc(e.host) : "Not stated"}</dd>`}
         <dt>Resolution</dt><dd>${resolutionCell(e)}</dd>
       </dl>
-      ${e.desc ? `<div class="mp-desc">${descOut(e.desc)}</div>` : ""}
+      ${e.desc ? `<div class="mp-desc">${descOut(!opts.noThumb && (e.rel || []).some(isFocusLine) ? markFocusLine(e.desc) : e.desc)}</div>` : ""}
       ${citation((e.bib || [])[0], false)}
       ${relatedChips(e)}
-      ${flagsBlock(e)}`;
+      ${flagsBlock(e)}
+      ${fixedNote(e)}`;
     let daughters = "";
     if (!isD && e.d && e.d.length && !opts.noDaughters) {
       const ds = opts.filter ? e.d.filter(opts.filter) : e.d;
@@ -610,14 +907,17 @@ links.addEventListener("click", (event) => {
         const label = ds.length === e.d.length
           ? `${total} daughter ${total === 1 ? "structure" : "structures"} of ${esc(e.pdb)}${nRel ? ` (${e.d.length} described in full, ${nRel} related)` : ""}`
           : `${ds.length} of the ${e.d.length} fully described daughter structures of ${esc(e.pdb)} match the filters`;
-        daughters = `<details class="mp-daughters"${ds.length <= 4 || opts.openDaughters ? " open" : ""}>
-          <summary>${label}</summary>${ds.map((d) => entryCard(d)).join("")}</details>`;
+        const dh = H === "h4" ? "h5" : H === "h3" ? "h4" : H;
+        daughters = `<details class="mp-daughters"${ds.length <= 4 || opts.openDaughters || ds.some(holdsFocus) ? " open" : ""}>
+          <summary>${label}</summary>${ds.map((d) => entryCard(d, { h: dh })).join("")}</details>`;
       }
     }
-    const pic = opts.noThumb ? "" : thumb(e.pdb);
-    // The daughter a search or PDB link asked for, on its parent's page.
-    const hit = isD && !opts.noThumb && state.focusPdb && state.focusPdb === e.pdb.toUpperCase() ? " mp-hit" : "";
-    return `<article class="mp-entry${isD ? " daughter" : ""}${pic ? " has-thumb" : ""}${hit}" id="e-${e.k}">${pic}${body}${daughters}</article>`;
+    // Every listing box shows the structure's 3D model (drawn when scrolled near; the PDB
+    // picture one click away, and the fallback when the model cannot be loaded).
+    const pic = opts.noThumb || !isPdbId(e.pdb) ? "" : preview(e.pdb, "sm");
+    // The box a search or PDB link asked for; the box holding a related line it asked for.
+    const hit = hitMe ? " mp-hit" : !opts.noThumb && (e.rel || []).some(isFocusLine) ? " mp-hit-owner" : "";
+    return `<article class="mp-entry${isD ? " daughter" : ""}${pic ? " has-thumb" : ""}${hit}" id="e-${e.k}"${hitMe ? ' aria-current="true"' : ""}>${pic}${body}${daughters}</article>`;
   }
 
   // Entries curators approved on the Automation tab (built by applyCuration).
@@ -711,8 +1011,9 @@ links.addEventListener("click", (event) => {
       <p class="mp-summary">Snapshot of ${esc(m.timestamp)} · last new protein ${esc((m.lastNewProtein || "").slice(0, 10))}${state.nNew
         ? ` · <a href="#/search/${encodeURIComponent("*new")}">${state.nNew} ${state.nNew === 1 ? "structure" : "structures"} added by curators since</a>` : ""}</p>
       <p class="mp-summary mp-legend">Every entry is marked ${mpMark("in")} (listed in the official mpstruc), ${mpMark("out")} (added by curators here)
-        or ${mpMark("sent")} (sent to the mpstruc maintainers, waiting for the weekly check).
+        or ${mpMark("sent")} (sent to the mpstruc maintainers, waiting for the daily check).
         ${nReady ? `<a class="mp-upload-link" href="#/notinmpstruc">Ready to upload to mpstruc (${nReady})</a>` : "Everything curators added is in mpstruc."}</p>
+      ${addLink("database")}
       <div class="mp-stats">
         <div class="mp-stat"><b>${c.parents.toLocaleString()}</b><span>parent proteins</span></div>
         <div class="mp-stat"><b>${c.daughters.toLocaleString()}</b><span>daughter structures
@@ -728,27 +1029,42 @@ links.addEventListener("click", (event) => {
       <h3>Data quality</h3>
       <p>Automatic checks against the PDB and PubMed found <b>${fc.error}</b> errors and <b>${fc.warning}</b> warnings.
         Entries with issues carry a highlighted note; use the
-        <i>Data issues</i> filter in any list to see them. Nothing in the data has been changed.</p>
+        <i>Data issues</i> filter in any list to see them. Nothing in the data has been changed. The checks run again
+        every day against mpstruc, the PDB and PubMed, so a fixed issue disappears${fixedLog.loaded && fixedRecent().length
+          ? `: <a href="#/search/${encodeURIComponent("*issues")}">${fixedRecent().length} fixed in the last ${FIXED_LIST_DAYS} days</a>` : ""}.</p>
       <p><a class="mp-btn" href="#/search/${encodeURIComponent("*issues")}">Show all entries with issues</a></p>
     </div>`;
   }
 
-  function listView(title, crumbs, summary, pool, filename, groupParents, note = "") {
+  // band: { group, sg } for a subfamily list, drawn under mpstruc-style family and
+  // subfamily headings with the entries nested beneath.
+  function listView(title, crumbs, summary, pool, filename, groupParents, note = "", band = null) {
+    state.focusIsBox = Boolean(state.focusPdb) && pool.some((e) => isFocus(e.pdb));
     const shown = pool.filter(matches);
+    // The box a link asked for (state.focusPdb) is always on the page, filters or not,
+    // with a few neighbours after it.
     const toRender = groupParents
-      ? pool.filter((e) => e.kind === "p" && (matches(e) || (e.d || []).some(matches)))
+      ? pool.filter((e) => e.kind === "p" && (matches(e) || (e.d || []).some(matches) || holdsFocus(e)))
       : shown;
+    const at = state.focusPdb ? toRender.findIndex(holdsFocus) : -1;
+    if (at >= 0 && at + 4 > state.limit) state.limit = Math.ceil((at + 4) / PAGE) * PAGE;
     const limit = state.limit;
+    const keep = (d) => matches(d) || holdsFocus(d);
+    const h = band ? "h4" : "h3";
     const cards = toRender.slice(0, limit).map((e) => groupParents
-      ? entryCard(e, { filter: filtersActive() ? matches : null, openDaughters: filtersActive() })
-      : entryCard(e, { showParent: true, noDaughters: true })).join("");
+      ? entryCard(e, { filter: filtersActive() ? keep : null, openDaughters: filtersActive(), h })
+      : entryCard(e, { showParent: true, noDaughters: true, h })).join("");
+    const heads = band ? `<div class="mp-bands">
+        <h2 class="mp-band-group"><span class="mp-visually-hidden">Family: </span>${esc(band.group)}</h2>
+        <h3 class="mp-band-sub"><span class="mp-visually-hidden">Subfamily: </span>${title}</h3>
+      </div>` : `<h2>${title}</h2>`;
     return `<div class="mp-view">
       ${crumbs ? `<p class="mp-crumbs">${crumbs}</p>` : ""}
-      <h2>${title}</h2>
+      ${heads}
       ${note}
       ${filterBar(pool)}
       <div class="mp-toolbar"><p class="mp-summary">${summary}${filtersActive() ? ` · ${shown.length} of ${pool.length} structures match the filters` : ""}</p>${csvButton()}</div>
-      ${cards || '<p class="mp-empty">No entries match.</p>'}
+      ${band ? `<div class="mp-nest">${cards || '<p class="mp-empty">No entries match.</p>'}</div>` : cards || '<p class="mp-empty">No entries match.</p>'}
       ${more(Math.min(limit, toRender.length), toRender.length)}
     </div>`;
   }
@@ -782,7 +1098,7 @@ links.addEventListener("click", (event) => {
     const items = odd.map((c) => {
       const e = state.byKey.get(String(c.key || ""));
       const fits = c.fits && state.sgOf.has(c.fits) ? `; that fits <a href="#/sg/${esc(c.fits)}">${safeMarkup(state.sgOf.get(c.fits).name)}</a>` : "";
-      return `<li>${e ? `<a href="#/entry/${esc(e.k)}">${esc(c.pdb)}</a>` : esc(c.pdb)} <span class="mp-rule-name">${e ? safeMarkup(e.name || "") : esc(plain(c.name))}</span>:
+      return `<li>${e ? `<a href="${esc(atHash(e))}">${esc(c.pdb)}</a>` : esc(c.pdb)} <span class="mp-rule-name">${e ? safeMarkup(e.name || "") : esc(plain(c.name))}</span>:
         ${c.closed === false ? "at least " : ""}${c.count} strands counted${c.closed === false ? " (seam open)" : ""}${fits}</li>`;
     }).join("");
     return `<aside class="mp-rule" aria-label="Curators’ rule for this subfamily">
@@ -793,7 +1109,9 @@ links.addEventListener("click", (event) => {
     </aside>`;
   }
 
-  function viewSubgroup(sg) {
+  // extra: notes above the list (for a PDB-targeted list, where that PDB ID is placed and,
+  // for curators, whether it was rejected or is approved but not yet pushed).
+  function viewSubgroup(sg, extra = "") {
     const pool = sg.parents.flatMap((p) => [p, ...(p.d || [])]);
     const related = pool.reduce((s, e) => s + (e.rel || []).length, 0);
     return {
@@ -801,7 +1119,7 @@ links.addEventListener("click", (event) => {
       html: listView(sg.name, `<a href="#/">Database</a> › ${esc(sg.group.topology)}`,
         `${sg.parents.length} parents · ${pool.length - sg.parents.length + related} daughter structures `
           + `(${pool.length - sg.parents.length} described in full, ${related} listed as related)`,
-        pool, null, true, sgRuleNote(sg)),
+        pool, null, true, `${extra}${sgRuleNote(sg)}`, { group: sg.group.topology }),
     };
   }
 
@@ -815,7 +1133,8 @@ links.addEventListener("click", (event) => {
     }
     const title = q === "*issues" ? "Entries with data issues" : q === "*new" ? "Added by curators" : `Search: “${esc(q)}”`;
     return { pool, filename: "mpstruc_search",
-             html: listView(title, '<a href="#/">Database</a>', `${pool.length} matching structures`, pool, null, false) };
+             html: listView(title, '<a href="#/">Database</a>', `${pool.length} matching structures`, pool, null, false,
+                            q === "*issues" ? recentlyFixed() : "") };
   }
 
   function viewPdb(id) {
@@ -826,8 +1145,8 @@ links.addEventListener("click", (event) => {
     const rows = refs.map((r) => {
       const e = r.entry;
       const where = `${esc(e.sg.group.topology)} › <a href="#/sg/${e.sg.k}">${e.sg.name}</a>`;
-      const role = r.type === "related" ? `Related entry of <a href="#/entry/${e.k}">${esc(e.pdb)}</a>${pdbSide(e.pdb)} (${e.kind === "p" ? "parent" : "daughter"})`
-        : `<a href="#/entry/${e.k}">${r.type === "parent" ? "Parent" : "Daughter"}</a>${e.parent ? ` of <a href="#/entry/${e.parent.k}">${esc(e.parent.pdb)}</a>${pdbSide(e.parent.pdb)}` : ""}`;
+      const role = r.type === "related" ? `<a href="${esc(atHash(e, id))}">Related entry</a> of <a href="${esc(atHash(e))}">${esc(e.pdb)}</a>${pdbSide(e.pdb)} (${e.kind === "p" ? "parent" : "daughter"})`
+        : `<a href="${esc(atHash(e, id))}">${r.type === "parent" ? "Parent" : "Daughter"}</a>${e.parent ? ` of <a href="${esc(atHash(e.parent))}">${esc(e.parent.pdb)}</a>${pdbSide(e.parent.pdb)}` : ""}`;
       return `<tr><td>${role} ${mpMark(r.type === "related" ? relMark(e, id) : markOf(e), id)}</td><td>${where}</td><td><code>${esc(r.type === "related" ? `${e.k}-R${String(r.n).padStart(3, "0")}` : e.k)}</code></td></tr>`;
     }).join("");
     // One of this week's suggestions: how likely it is a membrane protein, and which of its proteins to check.
@@ -857,7 +1176,7 @@ links.addEventListener("click", (event) => {
         <div class="mp-table-wrap"><table class="mp-table"><thead><tr><th>Listed as</th><th>Where</th><th>Record key</th></tr></thead><tbody>${rows}</tbody></table></div>`
         : '<p class="mp-empty">This PDB ID is not listed in mpstruc.</p>'}
       ${mentions.length ? `<p>Cited in the description of ${mentions.map((r) =>
-          `<a href="#/entry/${r.entry.k}">${esc(r.entry.pdb)}</a>${pdbSide(r.entry.pdb)}`).join(", ")}${refs.length ? "" : ", but not listed as an entry or related entry there (possibly a typo in the description)"}.</p>` : ""}
+          `<a href="${esc(atHash(r.entry))}">${esc(r.entry.pdb)}</a>${pdbSide(r.entry.pdb)}`).join(", ")}${refs.length ? "" : ", but not listed as an entry or related entry there (possibly a typo in the description)"}.</p>` : ""}
       ${!refs.length && !mentions.length && !x ? `<p><a href="#/search/${encodeURIComponent(id)}">Search the text of the database for “${esc(id)}”</a></p>` : ""}
     </div>`;
   }
@@ -896,7 +1215,7 @@ links.addEventListener("click", (event) => {
         <a href="#/automation/vercel">Compared with the Vercel demo</a></p>`
       : v === null ? '<p class="mp-find-vc">The Vercel demo does not list it either.</p>'
       : vc.loading || vc.snapLoading ? '<p class="mp-find-vc mp-of">Checking the Vercel demo…</p>' : "";
-    const decided = d && !signedIn() ? `<p class="mp-newnote">A curator ${d.status === "approved" ? "approved it" : isEditing(d) ? "confirmed it as a membrane protein (its listing is being edited)" : d.status === "deleted" ? "deleted it from the suggestions" : `rejected it (${esc(reasonLabel(d))})`}${d.at ? ` on ${esc(fmtDate(plain(d.at)))}` : ""}.
+    const decided = d && !signedIn() ? `<p class="mp-newnote">A curator ${d.status === "approved" ? "approved it" : isEditing(d) ? `${isManual(d) ? "added it by hand" : "confirmed it as a membrane protein"} (its listing is being edited)` : d.status === "deleted" ? "deleted it from the suggestions" : `rejected it (${esc(reasonLabel(d))})`}${d.at ? ` on ${esc(fmtDate(plain(d.at)))}` : ""}.
         <a href="#/curators">Sign in</a> to see it in Decisions.</p>` : "";
     return `<div class="mp-view mp-find">
       <p class="mp-crumbs"><a href="#/">Database</a> › PDB</p>
@@ -904,6 +1223,7 @@ links.addEventListener("click", (event) => {
       ${loading ? `<p class="mp-loading">Checking this week's suggestions for ${esc(id)}…</p>`
         : `<p class="mp-empty">${esc(id)} is not in the database or in this week's suggestions${auto.error ? " (they could not be loaded)" : ""}.</p>`}
       ${decided}
+      ${!loading && !d && PDB_RE.test(id) && !inMpNow(id) ? addLink("find", id) : ""}
       ${vcLine}
       <p class="mp-links"><a href="${rcsb(id)}" rel="noopener">RCSB PDB ↗</a>
         <a href="https://www.ebi.ac.uk/pdbe/entry/pdb/${esc(id.toLowerCase())}" rel="noopener">PDBe ↗</a></p>
@@ -941,15 +1261,15 @@ links.addEventListener("click", (event) => {
   }
 
   // Where a PDB ID asked for by a search or a PDB link is placed, at the top of
-  // the listing it was taken to (focus: that PDB ID).
-  function placedLine(e, focus) {
+  // the subfamily list it was taken to (focus: that PDB ID).
+  function placedLine(focus) {
     const refs = (state.byPdb.get(focus) || []).filter((r) => r.type !== "mentioned");
     if (!refs.length) return "";
     const one = (r) => {
       const x = r.entry, sg = `${esc(x.sg.group.topology)} › <a href="#/sg/${x.sg.k}">${x.sg.name}</a>`;
       const what = r.type === "parent" ? "a parent"
-        : r.type === "daughter" ? `a daughter of <a href="#/entry/${x.parent.k}">${esc(x.parent.pdb)}</a>${pdbSide(x.parent.pdb)}`
-        : `a related entry of <a href="#/entry/${x.k}">${esc(x.pdb)}</a>${pdbSide(x.pdb)}${x.parent ? ` (a daughter of ${esc(x.parent.pdb)})` : ""}`;
+        : r.type === "daughter" ? `a daughter of <a href="${esc(atHash(x.parent))}">${esc(x.parent.pdb)}</a>${pdbSide(x.parent.pdb)}`
+        : `a related entry of <a href="${esc(atHash(x))}">${esc(x.pdb)}</a>${pdbSide(x.pdb)}${x.parent ? ` (a daughter of ${esc(x.parent.pdb)})` : ""}`;
       return `${what} in ${sg} ${mpMark(r.type === "related" ? relMark(x, focus) : markOf(x), r.type === "related" ? focus : x.pdb)}`;
     };
     return `<nav class="mp-placed" aria-label="Where ${esc(focus)} is placed"><span class="mp-of">Where it is placed:</span>
@@ -957,14 +1277,13 @@ links.addEventListener("click", (event) => {
       <a class="mp-of" href="#/pdb/${esc(focus)}/about">PDB details</a></nav>`;
   }
 
-  function viewEntry(e, focus = "") {
+  function viewEntry(e) {
     const others = (state.byPdb.get(e.pdb.toUpperCase()) || [])
       .filter((r) => r.type !== "mentioned" && !(r.entry === e && r.type !== "related"));
     const relRows = (e.rel || []).map((id) => {
       const x = state.data.relPdb[id.toUpperCase()];
-      const hit = focus === id.toUpperCase() ? ' class="mp-hit"' : "";
-      return `<tr id="rel-${esc(id.toUpperCase())}"${hit}><td class="mp-td-thumb">${thumb(id, "mp-thumb-sm")}</td><td class="mp-td-ids">${pdbOut(id, { cls: "mp-chip" })}${emdbLinks(id)}</td>
-        <td><a href="#/pdb/${esc(id.toUpperCase())}/about" title="This site's page about ${esc(id.toUpperCase())}">${x && x.title ? esc(x.title) : "PDB details"}</a>${x ? "" : ' <span class="mp-frompdb">Not found in the PDB</span>'}</td>
+      return `<tr id="rel-${esc(id.toUpperCase())}" data-3d-host><td class="mp-td-thumb">${thumb(id, "mp-thumb-sm")}</td><td class="mp-td-ids">${pdbOut(id, { cls: "mp-chip" })}${emdbLinks(id)}${model3dBtn(id, `t-${e.k}`)}</td>
+        <td><a href="#/pdb/${esc(id.toUpperCase())}/about" title="This site's page about ${esc(id.toUpperCase())}">${x && x.title ? esc(x.title) : "PDB details"}</a>${x ? "" : ' <span class="mp-frompdb">Not found in the PDB</span>'}<div class="mp-3d-slots">${model3dSlots([id], `t-${e.k}`)}</div></td>
         <td>${x ? esc(x.method || "") : ""}</td><td>${x && x.res ? fmtRes(x.res) : ""}</td><td>${mpMark(relMark(e, id), id)}</td></tr>`;
     }).join("");
     const daughters = e.kind === "p" && e.d && e.d.length
@@ -972,9 +1291,7 @@ links.addEventListener("click", (event) => {
     const lower = e.pdb.toLowerCase();
     return `<div class="mp-view">
       <p class="mp-crumbs"><a href="#/">Database</a> › ${esc(e.sg.group.topology)} › <a href="#/sg/${e.sg.k}">${e.sg.name}</a>
-        ${e.parent ? ` › <a href="#/entry/${e.parent.k}">${esc(e.parent.pdb)}</a>` : ""}</p>
-      ${focus ? placedLine(e, focus) : ""}
-      ${focus && focus !== e.pdb.toUpperCase() ? `${rejectedNote(focus)}${stagedNote(focus)}` : ""}
+        ${e.parent ? ` › <a href="${esc(atHash(e.parent))}">${esc(e.parent.pdb)}</a>` : ""}</p>
       <h2 class="mp-visually-hidden">${esc(e.pdb)}: ${asText(e.name)}</h2>
       <div class="mp-entry-top">
         ${entryCard(e, { showParent: true, noDaughters: true, noThumb: true, self: true })}
@@ -990,13 +1307,13 @@ links.addEventListener("click", (event) => {
       ${e.isNew ? `<p class="mp-newnote">Pushed to the database by ${esc(e.newBy)} on ${esc(fmtDate(e.newAt))}${e.approvedBy && e.approvedBy !== e.newBy ? ` (approved by ${esc(e.approvedBy)})` : ""}
         from the Automation tab${e.edited ? ", with the entry edited by a curator" : ""}. It is in this site's shared
         curation record (<code>data/curation.json</code>) and in <a href="#/notinmpstruc">Ready to upload to mpstruc</a>, but not yet in the official mpstruc file${isSubmitted(e.pdb)
-          ? " (submitted to the mpstruc maintainers; it is marked In mpstruc once the weekly check finds it there)" : ""}.
+          ? " (submitted to the mpstruc maintainers; it is marked In mpstruc once the daily check finds it there)" : ""}.
         ${signedIn() ? `<a href="#/approved/pushed">See it in Decisions › Pushed</a>` : ""}</p>` : ""}
       ${stagedNote(e.pdb)}
       ${(e.bib || []).length ? `<h3>Bibliography</h3>${e.bib.map((b, i) => `<div>${i ? "<b>Secondary</b>" : "<b>Primary</b>"}${citation(b, true)}</div>`).join("")}` : ""}
       ${relRows ? `<h3>Related entries (${e.rel.length})</h3><p class="mp-frompdb">Details below come from the PDB; mpstruc records only the IDs.</p>
         <div class="mp-table-wrap"><table class="mp-table"><thead><tr><th><span class="mp-visually-hidden">Picture</span></th><th>PDB</th><th>Title</th><th>Method</th><th>Resolution</th><th>In mpstruc?</th></tr></thead><tbody>${relRows}</tbody></table></div>` : ""}
-      ${others.length ? `<h3>Also listed</h3><ul>${others.map((r) => `<li>${r.type === "related" ? `As a related entry of <a href="#/entry/${r.entry.k}">${esc(r.entry.pdb)}</a>` : `As a ${r.type} in <a href="#/entry/${r.entry.k}">${esc(r.entry.k)}</a>`} · <a href="#/sg/${r.entry.sg.k}">${r.entry.sg.name}</a></li>`).join("")}</ul>` : ""}
+      ${others.length ? `<h3>Also listed</h3><ul>${others.map((r) => `<li>${r.type === "related" ? `As a related entry of <a href="${esc(atHash(r.entry, e.pdb))}">${esc(r.entry.pdb)}</a>` : `As a ${r.type} in <a href="${esc(atHash(r.entry))}">${esc(r.entry.k)}</a>`} · <a href="#/sg/${r.entry.sg.k}">${r.entry.sg.name}</a></li>`).join("")}</ul>` : ""}
       ${daughters}
     </div>`;
   }
@@ -1079,7 +1396,7 @@ links.addEventListener("click", (event) => {
         rgApplyDrafts();
       })
       .catch((err) => { auto.error = err.message; })
-      .finally(() => { auto.loading = false; if (/^(automation|feedback|rejected|approved|notinmpstruc|find|pdb\/)/.test(lastRoute)) rerender(); });
+      .finally(() => { auto.loading = false; if (/^(automation|feedback|rejected|approved|notinmpstruc|find|pdb\/|editing\/add)/.test(lastRoute)) rerender(); });
   }
 
   const PLACEMENT_LABEL = { parent: "New parent", daughter: "Daughter", related: "Related entry", review: "Needs a decision" };
@@ -1090,17 +1407,58 @@ links.addEventListener("click", (event) => {
   function suggestion(c) {
     const where = c.subgroup ? `${esc(sgName(c.subgroup))} <span class="mp-of">(${esc(groupOf(c.subgroup))})</span>` : "no subfamily found";
     if (c.placement === "parent") return `New parent in ${where}`;
-    if (c.placement === "daughter") return `Daughter of <a href="#/pdb/${esc(c.ownerPdb)}">${esc(c.ownerPdb)}</a> in ${where}`;
-    if (c.placement === "related") return `Related entry of <a href="#/pdb/${esc(c.ownerPdb)}">${esc(c.ownerPdb)}</a>${c.ownerKey ? ` in ${where}` : " (also a new structure, not yet in mpstruc)"}`;
+    if (c.placement === "daughter") return `Daughter of <a href="${esc(listingHash(String(c.ownerPdb).toUpperCase()) || `#/pdb/${c.ownerPdb}`)}">${esc(c.ownerPdb)}</a> in ${where}`;
+    if (c.placement === "related") return `Related entry of <a href="${esc(listingHash(String(c.ownerPdb).toUpperCase()) || `#/pdb/${c.ownerPdb}`)}">${esc(c.ownerPdb)}</a>${c.ownerKey ? ` in ${where}` : " (also a new structure, not yet in mpstruc)"}`;
     // Sent to review by a curators' rule (mpstruc/automation.py apply_rules): moved to the
     // subfamily its barrel fits, next to the closest entry of the same family there, or
     // held back because no barrel is resolved in it.
     const chk = isObj(c.ruleCheck) ? c.ruleCheck : null;
-    if (chk && chk.closest === "family" && c.ownerPdb) return `Closest entry: <a href="#/pdb/${esc(c.ownerPdb)}">${esc(c.ownerPdb)}</a> in ${where} (same protein family): choose new parent, daughter or related.`;
+    if (chk && chk.closest === "family" && c.ownerPdb) return `Closest entry: <a href="${esc(listingHash(String(c.ownerPdb).toUpperCase()) || `#/pdb/${c.ownerPdb}`)}">${esc(c.ownerPdb)}</a> in ${where} (same protein family): choose new parent, daughter or related.`;
     if (chk && chk.status === "no-barrel" && !c.ownerPdb) return c.subgroup ? `Possibly ${where}, but no membrane barrel is resolved in it: choose whether and where it belongs.`
       : "No membrane barrel is resolved in it and no subfamily fits: choose where it belongs.";
-    return c.ownerPdb ? `Shares a protein with <a href="#/pdb/${esc(c.ownerPdb)}">${esc(c.ownerPdb)}</a> in ${where}, but not exactly: choose parent, daughter or related.`
+    return c.ownerPdb ? `Shares a protein with <a href="${esc(listingHash(String(c.ownerPdb).toUpperCase()) || `#/pdb/${c.ownerPdb}`)}">${esc(c.ownerPdb)}</a> in ${where}, but not exactly: choose parent, daughter or related.`
                       : "No strong link to any subfamily: choose where it belongs.";
+  }
+
+  // ---- Where it goes, as a band under the card's title -------------------------
+  // The placement (new parent, daughter or related entry), the family › subfamily in
+  // mpstruc's heading colours, and the parent (master) protein for a daughter or the entry
+  // a related one goes under, linked to its place in the database list (centred there).
+  // A curator's placement (in Editing or approved) is shown instead of the suggestion.
+  function ownerLink(id) {
+    const ID = String(id || "").toUpperCase();
+    if (!ID) return '<span class="mp-of">(not chosen)</span>';
+    const to = listingHash(ID) || (auto.cands && candIndex().has(ID) ? `#/automation/card/${ID}` : `#/pdb/${ID}`);
+    return `<a class="mp-place-master" href="${esc(to)}" title="${esc(listingHash(ID) ? `Open ${ID} in the database list` : `Open ${ID}`)}">${esc(ID)}</a>`;
+  }
+  function placePath(k) {
+    const sg = k && state.sgOf.get(k);
+    if (!sg) return k ? `<span class="mp-place-sub">${esc(k)}</span>` : '<span class="mp-of">No subfamily found yet</span>';
+    return `<span class="mp-visually-hidden">Family: </span><span class="mp-place-fam">${esc(sg.group.topology)}</span><span class="mp-place-sep" aria-hidden="true">›</span>`
+      + `<span class="mp-visually-hidden">subfamily: </span><span class="mp-place-sub"><a href="#/sg/${esc(sg.k)}">${sg.name}</a></span>`;
+  }
+  function placeWhat(placement, owner, newOwner) {
+    if (placement === "parent") return "New parent";
+    if (placement === "daughter") return `Daughter of ${ownerLink(owner)} <span class="mp-of">(its master protein)</span>`;
+    if (placement === "related") return `Related entry of ${ownerLink(owner)}${newOwner ? ' <span class="mp-of">(also a new structure, not yet in mpstruc)</span>' : ""}`;
+    return "";
+  }
+  function placeBand(c, ap) {
+    const byCurator = Boolean(ap && ["parent", "daughter", "related"].includes(ap.placement));
+    const lowConf = c.confidence < 0.7;
+    const alts = (c.alternatives || []).filter(isObj).map((a) => `<li>${esc(a.name)} <span class="mp-count">${pct(a.score)}</span></li>`).join("");
+    const conf = !byCurator && c.placement !== "review" && !c.regenPlaced && Number.isFinite(c.confidence)
+      ? ` <span class="mp-conf${lowConf ? " low" : ""}">right ${pct(c.confidence)} of the time in testing</span>` : "";
+    const what = byCurator ? placeWhat(ap.placement, ap.owner, false)
+      : c.placement === "review" ? suggestion(c) : placeWhat(c.placement, c.ownerPdb, c.placement === "related" && !c.ownerKey);
+    const sgk = byCurator ? ap.subgroup : c.subgroup;
+    const differs = byCurator && (ap.placement !== c.placement || ap.subgroup !== c.subgroup || String(ap.owner || "").toUpperCase() !== String(c.ownerPdb || "").toUpperCase());
+    return `<section class="mp-place-band" aria-label="Where ${esc(c.pdb)} goes in mpstruc">
+      <p class="mp-place-what"><span class="mp-place-label">${byCurator ? "Placement" : "Suggestion"}</span> <b>${what}</b>${conf}</p>
+      ${c.placement === "review" && !byCurator ? "" : `<p class="mp-place-path">${placePath(sgk)}</p>`}
+      ${differs ? `<p class="mp-place-path mp-of">The weekly job suggested: ${suggestion(c)}</p>` : ""}
+      ${alts && !byCurator ? `<details class="mp-place-alts"><summary>Other subfamilies considered (${(c.alternatives || []).length})</summary><ol>${alts}</ol></details>` : ""}
+    </section>`;
   }
 
   // 'Barrel: 16 strands counted (chain A)' on a suggestion (c.barrelStrands, from
@@ -1271,7 +1629,7 @@ links.addEventListener("click", (event) => {
     return `<div class="mp-draft">
       <dl class="mp-meta">
         <dt>Species</dt><dd>${m.species || "—"}${m.taxonomicDomain ? ` <span class="mp-frompdb">(${m.taxonomicDomain})</span>` : ""}</dd>
-        <dt>Expressed in</dt><dd>${m.expressedInSpecies || "Not stated"}</dd>
+        ${shownHost(m.species, m.expressedInSpecies) ? `<dt>Expressed in</dt><dd>${m.expressedInSpecies}</dd>` : ""}
         <dt>Resolution</dt><dd>${m.resolution ? `${m.resolution} Å` : "—"}</dd>
       </dl>
       ${desc ? `<div class="mp-desc">${desc}</div>` : ""}
@@ -1547,7 +1905,7 @@ links.addEventListener("click", (event) => {
         aria-label="Remove ${r} from the related PDB entries">×</button></li>`).join("");
     return `<form class="mp-ed" id="${id("form")}" data-pdb="${P}" novalidate aria-labelledby="${id("title")}">
       <h4 class="mp-ed-title" id="${id("title")}">${isEditing(d) ? "Check and edit" : "Edit"} the mpstruc entry for ${P}</h4>
-      <p class="mp-ed-intro">${isEditing(d) ? "Every field below starts from the weekly suggestion. <b>Approve</b> saves them with the approval in one step and moves it to Decisions › Approved, where it waits to be pushed to the database."
+      <p class="mp-ed-intro">${isEditing(d) ? (isManual(d) ? "This structure was added by hand: every field below starts from what was entered then." : "Every field below starts from the weekly suggestion.") + " <b>Approve</b> saves them with the approval in one step and moves it to Decisions › Approved, where it waits to be pushed to the database."
         : `Every field below is saved with the approval${isPushed(d) ? ", and the database shows the change straight away" : ""}.`} The text fields use mpstruc's own markup:
         select text and use the buttons to make it subscript or superscript, or type tags such as <code>&lt;sub&gt;2&lt;/sub&gt;</code>
         and entities such as <code>&amp;Aring;</code>. A new line in the description becomes a line break.</p>
@@ -1632,7 +1990,7 @@ links.addEventListener("click", (event) => {
         <button class="mp-btn secondary" type="button" data-ed="cancel" title="Throw away the changes typed here since the last save">Discard changes</button>`
         : `<button class="mp-btn" type="submit">Save changes</button>
         <button class="mp-btn secondary" type="button" data-ed="cancel">Cancel</button>`}
-        <button class="mp-btn secondary" type="button" data-ed="reset">Reset to suggestion</button>
+        <button class="mp-btn secondary" type="button" data-ed="reset">${isManual(d) ? "Reset to the version added" : "Reset to suggestion"}</button>
       </div>
       ${isEditing(d) ? `<p class="mp-ed-hint mp-ed-drafthint">What you type is kept in this browser until you approve or discard it, also after a reload.</p>` : ""}
     </form>`;
@@ -1753,7 +2111,8 @@ links.addEventListener("click", (event) => {
         afterAction(pdb, `#${edId(pdb, "name")}`);
         const msg = document.getElementById(edId(pdb, "note-msg"));
         if (msg) {
-          msg.textContent = (keep ? "The listing fields are back to the weekly suggestion. Where it goes is unchanged: the suggestion left that for a curator to choose. Your note is kept."
+          msg.textContent = isManual(decisionOf(c)) ? "Every field is back to what was entered when it was added by hand (your note is kept). Nothing is saved until you press Save."
+            : (keep ? "The listing fields are back to the weekly suggestion. Where it goes is unchanged: the suggestion left that for a curator to choose. Your note is kept."
             : "Every field is back to the weekly suggestion (your note is kept).") + " Nothing is saved until you press Save.";
           msg.classList.add("ok");
         }
@@ -1857,7 +2216,7 @@ links.addEventListener("click", (event) => {
     const who = d && (d.byName || d.by) ? ` <span class="mp-of">by ${esc(d.byName || d.by)}${d.at ? `, ${esc(fmtDate(d.at))}` : ""}</span>` : "";
     const finalText = d && d.status === "approved"
       ? `<p class="mp-final"><b>Decision:</b> ${esc(PLACEMENT_LABEL[d.placement] || d.placement)}${d.owner ? ` of ${esc(d.owner)}` : ""} in ${esc(sgName(d.subgroup))}${d.edited ? ` (${isObj(d.mpEdited) ? "entry edited" : "changed"} by curator)` : ""}${who}
-          ${saving ? "" : isPushed(d) ? (d.placement !== "related" && state.byKey.has(`NEW-${c.pdb}`) ? ` · <a href="#/entry/NEW-${esc(c.pdb)}">View in the database</a>`
+          ${saving ? "" : isPushed(d) ? (d.placement !== "related" && state.byKey.has(`NEW-${c.pdb}`) ? ` · <a href="#/pdb/${esc(c.pdb)}">View in the database</a>`
             : d.placement === "related" && !state.unplaced.includes(c.pdb) ? ` · <a href="#/pdb/${esc(c.pdb)}">In the database</a>` : "")
             : ` · <span class="mp-badge staged">Not yet pushed</span> <a href="#/approved">Push it from Decisions › Approved</a>`}</p>
         ${saving ? "" : `<p class="mp-final mp-edit-where">Approved entries can still be corrected in Decisions › Approved${signedIn() ? `: <a href="#/approved/edit/${esc(c.pdb)}">edit ${esc(c.pdb)} there</a>` : ""}.</p>`}
@@ -1882,8 +2241,6 @@ links.addEventListener("click", (event) => {
         <div class="mp-actions"><button class="mp-btn" type="submit">Reject</button>
           <button class="mp-btn secondary" type="button" data-act="cancel">Cancel</button></div>
       </form>` : "";
-    const lowConf = c.confidence < 0.7;
-    const alts = (c.alternatives || []).map((a) => `<li>${esc(a.name)} <span class="mp-count">${pct(a.score)}</span></li>`).join("");
     return `<article class="mp-entry mp-cand has-thumb${d ? ` decided ${d.status}` : ""}" id="c-${esc(c.pdb)}">${preview(c.pdb, "sm")}
       <div class="mp-entry-head">
         <span class="mp-badge${c.placement === "daughter" ? " daughter" : c.placement === "related" ? " related" : ""}">${esc(PLACEMENT_LABEL[c.placement])}</span>
@@ -1897,6 +2254,7 @@ links.addEventListener("click", (event) => {
         <span class="mp-of">released ${esc(c.released || "")}</span>
         <h3>${shownMp && shownMp.name ? safeMarkup(shownMp.name) : esc(c.title || c.pdb)}</h3>
       </div>
+      ${placeBand(c, ap)}
       ${c.awaiting ? awaitingNote(c) : ""}
       ${c.sibling ? siblingNote(c) : ""}
       ${mpListing(c, shownMp, shownRel)}
@@ -1907,13 +2265,10 @@ links.addEventListener("click", (event) => {
       ${c.membraneWhy && c.membraneWhy.length ? `<p class="mp-memwhy">${esc(whySentence(c.membraneWhy))}</p>` : ""}
       ${tmEvidence(c)}
       ${barrelLine(c)}
-      <p class="mp-suggest"><b>Suggestion:</b> ${suggestion(c)}
-        ${c.placement !== "review" && !c.regenPlaced ? `<span class="mp-conf${lowConf ? " low" : ""}">right ${pct(c.confidence)} of the time in testing</span>` : ""}</p>
       <details class="mp-why"><summary>All chains in the structure</summary><p>${esc((c.entities || []).filter(Boolean).join("; ") || "—")}</p></details>
       <details class="mp-why"><summary>Why</summary>
         <ul>${(c.evidence || []).map((e) => `<li>${esc(e)}</li>`).join("")}
 </ul>
-        ${alts ? `<p class="mp-summary">Subfamily candidates:</p><ol>${alts}</ol>` : ""}
       </details>
       ${fbBlock(c.pdb)}
       ${finalText}
@@ -2160,9 +2515,9 @@ links.addEventListener("click", (event) => {
     if ((c.placement === "daughter" || c.placement === "review") && c.ownerPdb) {
       const e = (c.ownerKey && state.byKey.get(c.ownerKey)) || ((state.byPdb.get(c.ownerPdb) || []).find((r) => r.type === "parent") || {}).entry;
       const tail = c.placement === "review" ? ' <span class="mp-of">(closest match)</span>' : "";
-      parts.push(e ? `<a href="#/entry/${esc(e.k)}">${esc(e.pdb)}</a> <span class="mp-crumb-name">${safeMarkup(e.name || "")}</span>${tail}`
+      parts.push(e ? `<a href="${esc(atHash(e))}">${esc(e.pdb)}</a> <span class="mp-crumb-name">${safeMarkup(e.name || "")}</span>${tail}`
         : candIndex().has(c.ownerPdb) ? `${esc(c.ownerPdb)} <span class="mp-of">(new this week)</span>${tail}`
-        : `<a href="#/pdb/${esc(c.ownerPdb)}">${esc(c.ownerPdb)}</a>${tail}`);
+        : `<a href="${esc(listingHash(String(c.ownerPdb).toUpperCase()) || `#/pdb/${c.ownerPdb}`)}">${esc(c.ownerPdb)}</a>${tail}`);
     } else if (c.placement === "parent") {
       parts.push('<span class="mp-of">new parent</span>');
     }
@@ -2253,9 +2608,9 @@ links.addEventListener("click", (event) => {
     const who = d && (d.byName || d.by) ? ` <span class="mp-of">by ${esc(d.byName || d.by)}</span>` : "";
     const kids = node.kids.map((n) => relRow(n, hit, depth + 1)).join("");
     return `<li class="mp-relnode">
-      <div class="mp-relitem${miss ? " dim" : ""}${d ? ` decided ${d.status}` : ""}" id="${open ? "rr" : "c"}-${id}">
+      <div class="mp-relitem${miss ? " dim" : ""}${d ? ` decided ${d.status}` : ""}" id="${open ? "rr" : "c"}-${id}" data-3d-host>
         <div class="mp-relitem-head">
-          <h5 class="mp-relitem-id">${pdbOut(c.pdb)}</h5>${emdbLinks(c.pdb, c.emdb)}
+          <h5 class="mp-relitem-id">${pdbOut(c.pdb)}</h5>${emdbLinks(c.pdb, c.emdb)}${model3dBtn(c.pdb, "rr")}
           ${copyBtn(c.pdb, true)}
           ${status}${who}${saving ? '<span class="mp-saving">Saving…</span>' : ""}
           ${c.awaiting ? '<span class="mp-badge related">Awaiting paper</span>' : ""}
@@ -2267,6 +2622,7 @@ links.addEventListener("click", (event) => {
           <span>released ${esc(c.released || "")}</span>${why ? `<span class="mp-relitem-why">${esc(why)}</span>` : ""}
           ${ap && !saving ? (isEditing(ap) ? `<span>Being edited in Decisions › Editing${signedIn() ? `: <a href="#/editing/${id}">edit and approve ${id} there</a>` : ""}</span>`
             : `<span>Approved; it can be corrected in Decisions › Approved${signedIn() ? `: <a href="#/approved/edit/${id}">edit ${id} there</a>` : ""}</span>`) : ""}</p>
+        <div class="mp-3d-slots">${model3dSlots([c.pdb], "rr")}</div>
         ${c.sibling && !open ? siblingNote(c) : ""}
         ${open ? "" : fbBlock(c.pdb)}
         <div class="mp-relitem-acts">
@@ -2290,8 +2646,8 @@ links.addEventListener("click", (event) => {
       const e = (s.ext.key && state.byKey.get(s.ext.key)) || ((state.byPdb.get(s.ext.pdb) || []).find((r) => r.type !== "related") || {}).entry;
       const sg = e && e.sg;
       return `<div class="mp-study-head" id="sh-${esc(s.key)}">
-        ${sg ? `<nav class="mp-study-crumbs" aria-label="Where these go in mpstruc"><ol><li>${esc(sg.group.topology)}</li><li><a href="#/sg/${esc(sg.k)}">${safeMarkup(sg.name)}</a></li>${e.parent ? `<li><a href="#/entry/${esc(e.parent.k)}">${esc(e.parent.pdb)}</a></li>` : ""}<li><b aria-current="location">${esc(s.ext.pdb)}</b></li></ol></nav>` : ""}
-        <h3 class="mp-study-title" id="gt-${esc(s.key)}">Related to ${e ? `<a href="#/entry/${esc(e.k)}">${esc(s.ext.pdb)}</a> – ${safeMarkup(e.name || "")}` : `<a href="#/pdb/${esc(s.ext.pdb)}">${esc(s.ext.pdb)}</a>`}
+        ${sg ? `<nav class="mp-study-crumbs" aria-label="Where these go in mpstruc"><ol><li>${esc(sg.group.topology)}</li><li><a href="#/sg/${esc(sg.k)}">${safeMarkup(sg.name)}</a></li>${e.parent ? `<li><a href="${esc(atHash(e.parent))}">${esc(e.parent.pdb)}</a></li>` : ""}<li><b aria-current="location">${esc(s.ext.pdb)}</b></li></ol></nav>` : ""}
+        <h3 class="mp-study-title" id="gt-${esc(s.key)}">Related to ${e ? `<a href="${esc(atHash(e, s.ext.pdb))}">${esc(s.ext.pdb)}</a> – ${safeMarkup(e.name || "")}` : `<a href="#/pdb/${esc(s.ext.pdb)}">${esc(s.ext.pdb)}</a>`}
           <span class="mp-badge in-db">Already in mpstruc</span></h3>
         <p class="mp-study-note">These would be added as related lines to ${esc(s.ext.pdb)}'s entry in mpstruc.</p>
         <div class="mp-actions">${studyActions(s)}</div>${studyRejectForm(s)}
@@ -2376,7 +2732,7 @@ links.addEventListener("click", (event) => {
     const e = r.key ? state.byKey.get(r.key) : null;
     const sg = (r.subgroup && state.sgOf.get(r.subgroup)) || (e && e.sg);
     const inSg = sg ? ` in <a href="#/sg/${esc(sg.k)}">${safeMarkup(sg.name)}</a>` : r.subgroupName ? ` in ${esc(r.subgroupName)}` : "";
-    const ent = (pdb, k) => (k && state.byKey.has(k) ? `<a href="#/entry/${esc(k)}">${esc(pdb)}</a>` : pdb ? `<a href="#/pdb/${esc(pdb)}">${esc(pdb)}</a>` : "");
+    const ent = (pdb, k) => (k && state.byKey.has(k) ? `<a href="${esc(atHash(state.byKey.get(k), pdb))}">${esc(pdb)}</a>` : pdb ? `<a href="#/pdb/${esc(pdb)}">${esc(pdb)}</a>` : "");
     if (r.as === "parent") return `parent entry${inSg}`;
     if (r.as === "daughter") {
       const p = e && e.parent;
@@ -2406,10 +2762,11 @@ links.addEventListener("click", (event) => {
   }
   function alreadyRow(r) {
     const id = esc(r.pdb), title = pdbTitle(r.pdb);
-    return `<li class="mp-inmp-row" id="im-${id}">
-      <span class="mp-inmp-id"><a class="mp-pdb" href="#/pdb/${id}">${id}</a>${mpMark("in", r.pdb)}</span>
+    return `<li class="mp-inmp-row" id="im-${id}" data-3d-host>
+      <span class="mp-inmp-id"><a class="mp-pdb" href="#/pdb/${id}">${id}</a>${mpMark("in", r.pdb)}${model3dBtn(r.pdb, "im")}</span>
       <span class="mp-inmp-where">${alreadyWhere(r)}${r.late ? ' <span class="mp-of">(listed since this week\'s suggestions were made)</span>' : ""}</span>
       ${title ? `<span class="mp-inmp-title">${esc(title)}</span>` : ""}
+      <div class="mp-3d-slots">${model3dSlots([r.pdb], "im")}</div>
     </li>`;
   }
 
@@ -2575,6 +2932,7 @@ links.addEventListener("click", (event) => {
       <p class="mp-summary mp-auto-links"><a href="#/automation/vercel">Compared with the Vercel demo</a>: membrane proteins another group's demo site
         missed, and structures it lists that are not membrane proteins.</p>
       ${fbHeaderLink()}
+      ${addLink("automation")}
       <p class="mp-summary">PDB releases from ${esc(c.window[0])} to ${esc(c.window[1])} not yet in mpstruc · checked ${esc(c.generated.slice(0, 10))} ·
         ${c.stats.released.toLocaleString()} released, ${c.candidates.length.toLocaleString()} at least 10% likely to be membrane proteins${
           c.candidates.some((x) => x.sibling) ? ` (${c.candidates.filter((x) => x.sibling).length.toLocaleString()} of them released outside the window, in the same paper as one of the others)` : ""}</p>
@@ -2666,6 +3024,7 @@ links.addEventListener("click", (event) => {
 
     const names = { "same-paper": "Same paper as an mpstruc entry → related", "same-paper-batch": "Same paper as another new structure → related",
                     "same-protein": "Same protein as an mpstruc entry → daughter", "partial-protein": "Shares only some proteins → curator decides",
+                    "subcomplex": "Subcomplex of an mpstruc entry → daughter", "supercomplex": "An mpstruc entry's proteins plus more → daughter",
                     "new-protein": "Protein not in mpstruc → new parent", "no-evidence": "No link to any subfamily → curator decides" };
     const rules = Object.entries(b.by_rule).map(([r, x]) => {
       const decides = !(r.includes("partial") || r === "no-evidence");
@@ -2756,7 +3115,7 @@ links.addEventListener("click", (event) => {
     // and names, owners and subfamilies come from curation.json and GitHub profiles.
     const cm = (v) => xmlEsc(v).replace(/-{2,}/g, "-").replace(/-$/, "- ");
     const by = (d) => (d.byName || d.by ? `, approved by ${cm(d.byName || d.by)}` : "");
-    const edited = (d) => (isObj(d.mpEdited) ? ", entry edited by the curator" : "");
+    const edited = (d) => (isObj(d.mpEdited) ? ", entry edited by the curator" : "") + (isManual(d) ? ", added by hand (not suggested by the automation)" : "");
     const chosen = Object.entries(decisions).filter(([p, d]) => d.status === "approved" && (!only || only.has(p)));
     // Structures the official mpstruc file already lists are not sent again as new entries.
     const official = chosen.filter(([p]) => inOfficial(p)).map(([p]) => p).sort();
@@ -2787,7 +3146,7 @@ links.addEventListener("click", (event) => {
       const fields = [`<pdbCode>${xmlEsc(pdb)}</pdbCode>`];
       if (d.placement === "daughter") fields.push(`<masterProteinPdbCode>${xmlEsc(d.owner)}</masterProteinPdbCode>`);
       fields.push(leaf("name", m.name || esc(live ? live.title : d.title)), leaf("species", m.species),
-                  leaf("taxonomicDomain", m.taxonomicDomain), leaf("expressedInSpecies", m.expressedInSpecies),
+                  leaf("taxonomicDomain", m.taxonomicDomain), leaf("expressedInSpecies", shownHost(m.species, m.expressedInSpecies)),
                   leaf("resolution", m.resolution), leaf("description", m.description),
                   "<bibliography>", leaf("pubMedId", b.pubMedId), leaf("authors", b.authors), leaf("year", b.year),
                   leaf("title", b.title), leaf("journal", b.journal), leaf("volume", b.volume),
@@ -2815,16 +3174,16 @@ links.addEventListener("click", (event) => {
                   // The mpstruc entry (mpstruc markup), as the curator edited it when they did.
                   "Entry edited by curator", "Name", "Species", "Taxonomic domain", "Expressed in", "Resolution (Å)", "Description",
                   "Line for the owner's entry", "Authors", "Year", "Paper title", "Journal", "Volume", "Issue", "Pages", "PubMed ID", "DOI",
-                  "Related PDB IDs", "Curator note"];
+                  "Related PDB IDs", "Curator note", "Added by hand"];
     const rows = Object.entries(decisions).map(([pdb, d]) => {
       const c = auto.cands.candidates.find((x) => x.pdb === pdb) || {};
       const m = safeMp(effectiveMp(d, c)), b = m.bibliography || {};
       return [pdb, c.title ?? d.title, c.released ?? d.released, d.status, d.placement || "", sgName(d.subgroup), groupOf(d.subgroup), d.owner || "",
               d.edited ? "yes" : "", d.reason || "", c.placement ?? d.suggested, sgName(c.subgroup ?? d.suggestedSubgroup), c.ownerPdb ?? d.suggestedOwner ?? "",
-              Math.round(100 * (c.membrane ?? d.membrane ?? 0)), d.at, d.byName ? `${d.byName} (${d.by})` : d.by || "",
-              d.status === "approved" && isObj(d.mpEdited) ? "yes" : "", m.name, m.species, m.taxonomicDomain, m.expressedInSpecies, m.resolution, m.description,
+              isManual(d) ? "" : Math.round(100 * (c.membrane ?? d.membrane ?? 0)), d.at, d.byName ? `${d.byName} (${d.by})` : d.by || "",
+              d.status === "approved" && isObj(d.mpEdited) ? "yes" : "", m.name, m.species, m.taxonomicDomain, shownHost(m.species, m.expressedInSpecies), m.resolution, m.description,
               m.relatedLine, b.authors, b.year, b.title, b.journal, b.volume, b.issue, b.pages, b.pubMedId, b.doi,
-              (m.related || []).join(" "), d.note].map(q).join(",");
+              (m.related || []).join(" "), d.note, isManual(d) ? "yes" : ""].map(q).join(",");
     });
     return "﻿" + [cols.map(q).join(","), ...rows].join("\r\n");
   }
@@ -3122,7 +3481,9 @@ links.addEventListener("click", (event) => {
       let e = d;
       if (e.mpEdited !== undefined) {
         const { mpEdited, ...rest } = e, m = cleanMpEdited(mpEdited);
-        e = m ? { ...rest, mpEdited: m } : rest;
+        // (In place: a changed key order would make the copy differ from the file, and
+        // mutate() would then take the entry for one another curator changed meanwhile.)
+        e = m ? { ...e, mpEdited: m } : rest;
       }
       // A push record must say who and when; anything else counts as not pushed.
       if (e.pushed !== undefined && !(isObj(e.pushed) && typeof e.pushed.at === "string" && (typeof e.pushed.by === "string" || typeof e.pushed.byName === "string"))) {
@@ -3208,6 +3569,9 @@ links.addEventListener("click", (event) => {
   //   <name> : <species> <E|B|A|V> (expressed in <host>), 3.10 Å
   //   cryo-EM structure
   //   <what differs>, 3.10 Å: 9ABC        (one line per related structure)
+  //   Family: <family> › Subfamily: <subfamily>
+  //   Master protein: <parent PDB ID>      (daughters and related entries)
+  //   PubMed ID: <PMID>                    (when known)
   // in two flavours: plain text, and HTML in a document font (Arial 10pt, highlighted
   // light green, not underlined; name bold, species italic, real sub/superscripts) for Word, Google Docs and email.
   // The fields are untrusted mpstruc markup: everything goes through safeMarkup().
@@ -3303,13 +3667,15 @@ links.addEventListener("click", (event) => {
     const name = plain(raw.name).trim() ? raw.name : esc(c.title || pdb);
     // f: a field as text for this flavour; t: plain text (the resolution) made safe for it.
     const first = (f, t, b, i) => {
-      const sp = f(raw.species), host = f(raw.expressedInSpecies);
+      const sp = f(raw.species), host = f(shownHost(raw.species, raw.expressedInSpecies));
       const src = [sp && i(sp), dom].filter(Boolean).join(" ") + (host ? `${sp || dom ? " " : ""}(expressed in ${i(host)})` : "");
       return `${b(f(name))}${src ? ` : ${src}` : ""}${res ? `, ${t(res)} Å` : ""}`;
     };
     const same = (x) => x;
     const seen = new Set();
     const rest = [method, ...lines].filter((l) => l && !seen.has(copyPlain(l)) && seen.add(copyPlain(l)));
+    // Then where it goes and the paper's PubMed ID, as labelled lines (not part of the mpstruc entry itself).
+    rest.push(...copyPlaceLines(c, d, raw));
     // After the method and related lines: the paper's other structures, when the curators list them.
     const others = samePaperIds(c);
     if (others.length && !relatedOnly) rest.push(`${SAME_PAPER}: ${samePaperList(others, esc)}`);
@@ -3317,6 +3683,52 @@ links.addEventListener("click", (event) => {
       plain: [first(copyPlain, same, same, same), ...rest.map(copyPlain)].join("\n"),
       html: wrap([first(copyHtml, esc, (x) => `<b>${x}</b>`, copyItalic), ...rest.map(copyHtml)]),
     };
+  }
+  // The labelled lines a copy ends with (markup, sanitised by copyPlain/copyHtml):
+  //   Family: TRANSMEMBRANE PROTEINS: ALPHA-HELICAL › Subfamily: Histidine Kinase Receptors
+  //   Master protein: 6GRJ          (a daughter or related entry: the entry it goes under)
+  //   PubMed ID: 12345678           (when known)
+  // Placement: the curators' approved one when there is one (as the XML export uses), else the suggestion.
+  function copyPlaceLines(c, d, raw) {
+    const conf = isConfirmed(d) && ["parent", "daughter", "related"].includes(d.placement);
+    const placement = conf ? d.placement : c.placement;
+    const sg = state.sgOf.get(conf && d.subgroup ? d.subgroup : c.subgroup);
+    const owner = String((conf ? d.owner : c.ownerPdb) || "").toUpperCase();
+    const b = isObj(raw.bibliography) ? raw.bibliography : {};
+    // The PubMed ID of the text being copied, as the XML export writes it: a curator who
+    // removed it from their edit gets none; only an unedited draft falls back to the candidate's.
+    const edited = isConfirmed(d) && isObj(d.mpEdited);
+    const pmid = [b.pubMedId, ...(edited ? [] : [c.pmid])].map((v) => strip(String(v ?? "")).trim()).find((v) => /^\d{1,9}$/.test(v)) || "";
+    const out = [];
+    if (sg) out.push(`Family: ${sg.group.name} &rsaquo; Subfamily: ${sg.name}`);
+    if (isPdbId(owner) && owner !== c.pdb) {
+      if (placement === "daughter") out.push(`Master protein: ${owner}`);
+      else if (placement === "related") {
+        // Only a parent is a master protein (as in the XML export's masterProteinPdbCode):
+        // a related entry listed under a daughter names both the daughter and its parent.
+        const m = ownerMaster(owner);
+        if (m === "") out.push(`Master protein: ${owner}`);
+        else out.push(`Listed under: ${owner}`, ...(isPdbId(m) && m !== owner ? [`Master protein: ${m}`] : []));
+      }
+    }
+    if (pmid) out.push(`PubMed ID: ${pmid}`);
+    return out;
+  }
+  // Whether an owner PDB is itself a master: "" when it is a parent, its parent's PDB when it
+  // is a daughter (in mpstruc, or as approved/suggested here), null when it is not known.
+  function ownerMaster(owner) {
+    const refs = state.byPdb.get(owner) || [];
+    const dau = refs.find((r) => r.type === "daughter" && r.entry.parent && String(r.entry.pdb).toUpperCase() === owner);
+    if (dau) return String(dau.entry.parent.pdb).toUpperCase();
+    if (refs.some((r) => r.type === "parent" && String(r.entry.pdb).toUpperCase() === owner)) return "";
+    const oc = candOf(owner);
+    if (!oc) return null;
+    const od = decisionOf(oc);
+    const conf = isConfirmed(od) && ["parent", "daughter", "related"].includes(od.placement);
+    const pl = conf ? od.placement : oc.placement;
+    if (pl === "parent") return "";
+    if (pl === "daughter") return String((conf ? od.owner : oc.ownerPdb) || "").toUpperCase() || null;
+    return null;
   }
   // Resolution with two decimals, as mpstruc lists it ("3.1" is 3.10).
   function copyRes(v) {
@@ -3709,7 +4121,9 @@ links.addEventListener("click", (event) => {
   function newEntry(pdb, d, kind) {
     // The curator's edited copy of the entry (mpEdited) when there is one.
     const m = safeMp(isObj(d.mpEdited) ? d.mpEdited : d.mp), b = m.bibliography || {};
-    const host = strip(m.expressedInSpecies || "");
+    // A host that is the entry's own species is left out (as the PDB does), on the
+    // box, in the CSV and in the Expression host filter alike.
+    const rawHost = strip(m.expressedInSpecies || ""), host = strip(shownHost(m.species, rawHost));
     const resText = plain(m.resolution) || (d.res != null ? String(d.res) : "");
     const method = METHOD[String(d.method || "").toUpperCase()] || plain(d.method);
     return {
@@ -3717,7 +4131,7 @@ links.addEventListener("click", (event) => {
       // "New · added <date> by <curator>": the push, which is when it entered the database.
       newBy: plain(isObj(d.pushed) ? d.pushed.byName || d.pushed.by : d.byName || d.by), newAt: isObj(d.pushed) ? d.pushed.at : d.at,
       name: m.name || esc(d.title || pdb), species: m.species || "", domain: strip(m.taxonomicDomain || ""),
-      host, hostN: host || "Not stated", res: strip(resText), resV: Number.parseFloat(strip(resText)) || null,
+      host, hostN: host || (rawHost ? "Same as source organism" : "Not stated"), res: strip(resText), resV: Number.parseFloat(strip(resText)) || null,
       year: Number(strip(b.year || "")) || Number(String(d.released || "").slice(0, 4)) || null,
       desc: m.description || "",
       bib: b.title || b.authors ? [{ authors: strip(b.authors || ""), year: strip(b.year || ""), title: b.title || "", journal: strip(b.journal || ""),
@@ -3837,7 +4251,7 @@ links.addEventListener("click", (event) => {
     const who = mine ? "you (in another tab or window)" : now && (now.byName || now.by || "another curator");
     return new GhError(-1, now && before && before.status === "approved" && now.status === "approved"
       ? `${pdb} was just edited by ${who}; the list now shows their version.`
-      : now ? `${pdb} was just ${isEditing(now) ? "moved to Editing" : now.status} by ${who}; the list now shows their decision.`
+      : now ? `${pdb} was just ${isEditing(now) ? (isManual(now) ? "added by hand" : "moved to Editing") : now.status} by ${who}; the list now shows their decision.`
       : `${pdb} was just undone by another curator; the list now shows that.`, { code: "stale" });
   }
 
@@ -3905,7 +4319,10 @@ links.addEventListener("click", (event) => {
   function rerender() {
     const y = window.scrollY;
     render();
-    if (!pendingScroll.apply()) window.scrollTo({ top: y, behavior: "instant" });
+    if (pendingScroll.apply()) return;
+    // Still bringing a linked box to the middle: centre it again in the new page.
+    if (centring.active && centreHit()) return;
+    window.scrollTo({ top: y, behavior: "instant" });
   }
 
   function stamp() { return { by: cur.user.login, byName: cur.user.name, at: new Date().toISOString() }; }
@@ -3934,15 +4351,16 @@ links.addEventListener("click", (event) => {
     const note = edit ? edit.note : plain(prevConf && prevConf.note);
     const sugg = prevConf ? { placement: prevConf.suggested ?? c.placement, subgroup: prevConf.suggestedSubgroup ?? c.subgroup, owner: prevConf.suggestedOwner ?? c.ownerPdb ?? "" }
       : { placement: c.placement, subgroup: c.subgroup, owner: c.ownerPdb || "" };
-    const moved = choice.placement !== sugg.placement || choice.subgroup !== sugg.subgroup
-      || (choice.placement !== "parent" && choice.owner !== (sugg.owner || ""));
-    const entry = { status, placement: choice.placement, subgroup: choice.subgroup || "", owner: choice.owner || "",
+    const moved = !isManual(prevConf) && (choice.placement !== sugg.placement || choice.subgroup !== sugg.subgroup
+      || (choice.placement !== "parent" && choice.owner !== (sugg.owner || "")));
+    // A structure added by hand keeps manual and added, and gets no suggested placement (manualKeep).
+    const entry = manualKeep({ status, placement: choice.placement, subgroup: choice.subgroup || "", owner: choice.owner || "",
                     ...((moved && status === "approved") || fromBase.length ? { edited: true } : {}), ...stamp(), ...snapshot(c),
                     ...(prevConf ? { mp: prevConf.mp ?? c.mp, suggested: sugg.placement, suggestedSubgroup: sugg.subgroup, suggestedOwner: sugg.owner || "" } : {}),
                     ...(prevConf && prevConf.confirmed ? { confirmed: prevConf.confirmed } : prevEd ? { confirmed: { by: prevEd.by, byName: prevEd.byName, at: prevEd.at } } : {}),
                     ...(fromBase.length ? { mpEdited: mpNew } : {}), ...(note ? { note } : {}),
                     // Editing a structure already pushed keeps it in the database.
-                    ...(prevAp && isObj(prevAp.pushed) ? { pushed: prevAp.pushed, ...(isObj(prevAp.submitted) ? { submitted: prevAp.submitted } : {}) } : {}) };
+                    ...(prevAp && isObj(prevAp.pushed) ? { pushed: prevAp.pushed, ...(isObj(prevAp.submitted) ? { submitted: prevAp.submitted } : {}) } : {}) }, prevConf);
     // What changed, for the log: against the saved entry when editing one, else against the suggestion.
     const before = prevConf || { placement: c.placement, subgroup: c.subgroup, owner: c.ownerPdb || "" };
     const changed = [
@@ -3962,7 +4380,7 @@ links.addEventListener("click", (event) => {
       : moved && !prevEd ? ` (suggested: ${c.placement === "review" ? "curator to decide" : where({ placement: c.placement, subgroup: c.subgroup, owner: c.ownerPdb }).replace(/^as /, "")})` : "";
     if (edit) { drafts.hide(c.pdb); auto.editing = null; }
     const detail = prevAp ? `Edited ${c.pdb} ${where(entry)}${was}: changed ${fields}`
-      : prevEd && status === "approved" ? `Approved ${c.pdb} ${where(entry)} after editing${fields ? `; changed ${fields}` : ""}`
+      : prevEd && status === "approved" ? `Approved ${c.pdb} ${where(entry)} after editing${isManual(prevEd) ? " (added by hand)" : ""}${fields ? `; changed ${fields}` : ""}`
       : prevEd ? `Edited ${c.pdb} in Editing${fields ? `: changed ${fields}` : ""}`
       : `Confirmed ${c.pdb} as a membrane protein for mpstruc${placed ? ` (suggested ${where(entry).replace(/^as /, "")})` : " (where it goes is still to be chosen)"}${was}; it moves to Editing`;
     decide({
@@ -3977,7 +4395,7 @@ links.addEventListener("click", (event) => {
         const saved = curation.entries[c.pdb] || entry;
         if (prevAp) {
           const inDb = isPushed(saved) && !state.unplaced.includes(c.pdb) && !state.merged.includes(c.pdb);
-          const view = inDb ? [{ label: "View", run: () => { location.hash = entry.placement === "related" ? `#/pdb/${c.pdb}` : `#/entry/NEW-${c.pdb}`; } }] : [];
+          const view = inDb ? [{ label: "View", run: () => { location.hash = `#/pdb/${c.pdb}`; } }] : [];
           const t = toast(`Saved your changes to ${c.pdb} (${fields}).${isPushed(saved) ? " The database shows them now." : " It is still waiting to be pushed to the database."} Alt+Z undoes them.`, {
             kind: "success", actions: [...view, { label: "Undo", keys: "Alt+Z", run: () => undoEdit(c.pdb, prevAp) }] });
           noteDecision(c.pdb, entry, t, () => undoEdit(c.pdb, prevAp));
@@ -4175,6 +4593,7 @@ links.addEventListener("click", (event) => {
   function undoDecision(pdb, deps = []) {
     const prev = curation.entries[pdb];
     if (!prev) return;
+    if (isManual(prev)) { removeManual(pdb, deps); return; } // added by hand: nothing to go back to
     if (!signedIn()) { toast("Sign in on the Curators tab to decide.", { kind: "error" }); return; }
     if (lastDecision && lastDecision.pdb === pdb) lastDecision = null;
     // Approved entries hung off this one (a new parent or daughter) lose their
@@ -5364,7 +5783,8 @@ links.addEventListener("click", (event) => {
   const LOG_ACT = { approve: "APPROVE", reject: "REJECT", undo: "UNDO", change: "CHANGE", edit: "EDIT", reason: "REASON",
                     unarchive: "UNARCHIVE", delete: "DELETE", restore: "RESTORE", "auto-reject": "AUTO-REJECT", "auto-unreject": "AUTO-UNREJECT",
                     push: "PUSH", unpush: "UNPUSH", submit: "SUBMIT", unsubmit: "UNSUBMIT", "in-mpstruc": "IN-MPSTRUC",
-                    regenerate: "REGENERATE", "revert-draft": "REVERT-DRAFT", confirm: "CONFIRM", unapprove: "TO-EDITING", color: "COLOUR" };
+                    regenerate: "REGENERATE", "revert-draft": "REVERT-DRAFT", confirm: "CONFIRM", unapprove: "TO-EDITING", color: "COLOUR",
+                    add: "ADD", remove: "REMOVE" };
   const LOG_SAY = { approve: "Approved", reject: "Rejected", undo: "Undid the last decision on", change: "Changed the decision on",
                     edit: "Edited the mpstruc entry for", reason: "Changed the reject reason of", unarchive: "Moved back to To decide:",
                     delete: "Deleted permanently (never suggested again):", restore: "Restored from Deleted to To decide:",
@@ -5372,7 +5792,8 @@ links.addEventListener("click", (event) => {
                     push: "Pushed to the database:", unpush: "Removed from the database (still approved):",
                     submit: "Marked as submitted to mpstruc:", unsubmit: "Marked as not submitted to mpstruc:", "in-mpstruc": "Now in the official mpstruc:",
                     regenerate: "Re-generated the draft with the AI for", "revert-draft": "Went back to the original draft of",
-                    confirm: "Confirmed as a membrane protein (to Editing):", unapprove: "Moved back to Editing:", color: "Chose their curator colour" };
+                    confirm: "Confirmed as a membrane protein (to Editing):", unapprove: "Moved back to Editing:", color: "Chose their curator colour",
+                    add: "Added manually (to Editing):", remove: "Removed (had been added manually):" };
   const isAuto = (x) => x && x.by === AUTO_BY;
   function logLines() {
     const lines = curation.log.map((x) => {
@@ -6040,9 +6461,9 @@ links.addEventListener("click", (event) => {
   }
   function apprWhere(d) {
     const sg = state.sgOf.get(d.subgroup), o = esc(String(d.owner || "").toUpperCase());
-    const head = sg ? `${esc(sg.group.topology)} › <a href="#/sg/${esc(sg.k)}">${sg.name}</a>` : esc(d.subgroup);
-    const what = d.placement === "parent" ? "new parent"
-      : `${d.placement === "daughter" ? "daughter" : "related entry"} of <a href="#/pdb/${o}">${o}</a>`;
+    const head = sg ? placePath(sg.k) : esc(d.subgroup);
+    const what = d.placement === "parent" ? "<b>new parent</b>"
+      : `<b>${d.placement === "daughter" ? "daughter" : "related entry"} of ${ownerLink(o)}</b>`;
     const os = ownerState(d);
     const note = os === "staged" ? ` <span class="mp-appr-warn">(${o} is approved but not yet in the database: pushing this one pushes ${o} too)</span>`
       : os === "missing" ? ` <span class="mp-appr-warn">(${o} is not in the database${d.placement === "daughter" ? " as a parent" : ""})</span>` : "";
@@ -6097,7 +6518,7 @@ links.addEventListener("click", (event) => {
           <dd><del>${x.before || '<span class="mp-of">(empty)</span>'}</del><span class="mp-diff-arrow" aria-hidden="true">→</span><span class="mp-visually-hidden">changed to</span>
           <ins>${x.after || '<span class="mp-of">(empty)</span>'}</ins></dd></div>`).join("")}</dl></details>` : "";
     const dbLink = r.pushed && !r.unplaced && !r.official
-      ? `<a class="mp-btn secondary" href="${d.placement === "related" ? `#/pdb/${id}` : `#/entry/NEW-${id}`}">View in the database</a>`
+      ? `<a class="mp-btn secondary" href="#/pdb/${id}">View in the database</a>`
       : r.pushed && r.official ? `<a class="mp-btn secondary" href="#/pdb/${id}">View the official entry</a>` : "";
     // Edit comes first: this list is where approved entries are edited, before or after the push.
     const actions = `<div class="mp-actions">
@@ -6109,12 +6530,14 @@ links.addEventListener("click", (event) => {
         ${dbLink}
         ${r.pushed ? "" : `<button class="mp-btn secondary" type="button" id="ap-toedit-${id}" data-act="toedit" data-pdb="${id}"${off}
           title="Move it back to Decisions › Editing, keeping its edits">Back to Editing</button>`}
-        <button class="mp-btn secondary danger" type="button" id="ap-undo-${id}" data-act="undo" data-pdb="${id}"${off}>Undo approval</button>
+        <button class="mp-btn secondary danger" type="button" id="ap-undo-${id}" data-act="undo" data-pdb="${id}"${off}${isManual(d)
+          ? ' title="Added by hand: there is no suggestion to go back to, so it is removed">Remove' : ">Undo approval"}</button>
       </div>`;
     const conf = confirmerOf(d);
     return `<article class="mp-rej-row mp-appr-row${conf ? " mp-cur" : ""}${checked ? " selected" : ""}${saving ? " saving" : ""}${r.pushed ? " pushed" : ""}" id="c-${id}" aria-labelledby="ap-h-${id}"${conf ? ` style="${curatorVars(conf.login)}" data-curator="${esc(conf.login)}"` : ""}>
       <input type="checkbox" class="mp-rej-check mp-appr-check" id="ap-sel-${id}" data-pdb="${id}"${checked ? " checked" : ""}${off} aria-label="Select ${id}">
       <div class="mp-rej-main">
+        ${isPdbId(r.pdb) ? preview(r.pdb, "sm", "mp-row-preview") : ""}
         <div class="mp-rej-head">
           ${pdbOut(r.pdb, { labelId: `ap-h-${r.pdb}` })}${emdbLinks(r.pdb)}
           <a class="mp-of" href="#/pdb/${id}">PDB details</a>
@@ -6123,11 +6546,12 @@ links.addEventListener("click", (event) => {
           ${r.pushed ? '<span class="mp-badge in-db">In the database</span>' : '<span class="mp-badge staged">Not yet pushed</span>'}
           ${r.official ? mpMark("in", r.pdb) : r.pushed ? mpMark(isObj(d.submitted) ? "sent" : "out") : ""}
           ${r.edited ? '<span class="mp-badge edited">Edited</span>' : ""}
+          ${isManual(d) ? '<span class="mp-badge manual">Added by hand</span>' : ""}
           ${saving ? '<span class="mp-saving">Saving…</span>' : ""}
         </div>
         <p class="mp-rej-name">${r.name || esc(r.title || r.pdb)}</p>
         ${stageLine(r.pdb, d)}
-        <p class="mp-appr-where"><span class="mp-of">Goes to:</span> ${apprWhere(d)}</p>
+        <p class="mp-appr-where mp-place-band"><span class="mp-place-label">Goes to:</span> ${apprWhere(d)}</p>
         ${r.official ? `<p class="mp-rej-wait mp-appr-info">${r.pushed ? `Now in mpstruc: the official mpstruc snapshot of ${esc(snapDate())} lists ${id}, so the database shows the official entry and not this pushed copy.`
           : `The official mpstruc file already lists ${id}: pushing it would not change the database.`}</p>` : ""}
         ${r.official ? differentNote(r.pdb, d) : ""}
@@ -6135,13 +6559,13 @@ links.addEventListener("click", (event) => {
         ${d.note ? `<p class="mp-rej-note"><span class="mp-of">Curator note:</span> ${esc(plain(d.note))}</p>` : ""}
         ${diff}
         <dl class="mp-rej-facts">
-          ${conf ? `<div><dt>Confirmed by</dt><dd>${curatorChip(conf.login, conf.name, { label: "Confirmed as a membrane protein by" })}</dd></div>` : ""}
+          ${conf ? `<div><dt>${isManual(d) ? "Added by hand by" : "Confirmed by"}</dt><dd>${curatorChip(conf.login, conf.name, { label: isManual(d) ? "Added by hand by" : "Confirmed as a membrane protein by" })}</dd></div>` : ""}
           <div><dt>Approved by</dt><dd>${esc(r.who || "unknown")}</dd></div>
           <div><dt>Approved on</dt><dd><time datetime="${esc(r.at)}">${esc(fmtDate(r.at) || "—")}</time></dd></div>
           <div><dt>In the database</dt><dd>${r.pushed ? `Pushed by ${esc(r.pushedBy || "a curator")}, <time datetime="${esc(r.pushedAt)}">${esc(fmtDate(r.pushedAt))}</time>` : "Not yet"}</dd></div>
           <div><dt>Released</dt><dd>${esc(dayText(r.released) || "—")}</dd></div>
         </dl>
-        <details class="mp-appr-listing"><summary>Full listing as drafted</summary>
+        <details class="mp-appr-listing"><summary>${isManual(d) ? "Full listing as entered" : "Full listing as drafted"}</summary>
           <div class="mp-appr-preview"><h3 class="mp-ed-prevname">${r.name || esc(r.title || r.pdb)}</h3>
           ${c ? mpListing(c, effectiveMp(d, r.c) || {}, { placement: d.placement, owner: d.owner }) : ""}</div></details>
         ${fbBlock(r.pdb)}
@@ -6223,10 +6647,10 @@ links.addEventListener("click", (event) => {
         <div class="mp-actions"><button class="mp-btn secondary" type="button" id="mp-push-notice-ok">Got it</button></div></div>` : "";
     const intro = filter === "pushed"
       ? `Approved structures a curator has pushed: they are listed in the <a href="#/">Database</a> tab. <b>Remove from database</b> takes one out again
-         (it stays approved). The next step is to <a href="#/notinmpstruc">upload them to mpstruc</a>. Each week the site reads the newest official
+         (it stays approved). The next step is to <a href="#/notinmpstruc">upload them to mpstruc</a>. Each day the site checks the newest official
          mpstruc file; a structure it lists moves to <i>Now in mpstruc</i> at the bottom, and the database shows the official entry.`
       : filter === "inmpstruc"
-        ? `Approved structures the official mpstruc file now lists (snapshot of ${esc(snapDate())}), found automatically by the weekly check: nothing more
+        ? `Approved structures the official mpstruc file now lists (last change in mpstruc: ${esc(snapDate())}), found automatically by the daily check: nothing more
            to do for them, pushed or not. If mpstruc placed one differently from what the team pushed, it says so.`
       : filter === "edited"
         ? `Approved structures whose listing a curator changed from the weekly suggestion, pushed or not. Open <i>Changed</i> on a structure to see
@@ -6355,7 +6779,7 @@ links.addEventListener("click", (event) => {
              message: `Curator ${cur.user.login}: push ${listIds(plan)} to the database`,
              done: (ok, miss, before, held) => {
                const view = ok.length === 1 && !state.unplaced.includes(ok[0]) && !inOfficial(ok[0])
-                 ? [{ label: "View", run: () => { location.hash = curation.entries[ok[0]].placement === "related" ? `#/pdb/${ok[0]}` : `#/entry/NEW-${ok[0]}`; } }] : [];
+                 ? [{ label: "View", run: () => { location.hash = `#/pdb/${ok[0]}`; } }] : [];
                const official = ok.filter(inOfficial), unplaced = ok.filter((p) => state.unplaced.includes(p));
                const withOwners = ok.filter((p) => added.has(p));
                const placed = ok.filter((p) => !unplaced.includes(p));
@@ -6421,6 +6845,7 @@ links.addEventListener("click", (event) => {
   async function undoApproval(pdb, opener) {
     const d = curation.entries[pdb];
     if (!d || d.status !== "approved" || optimistic.has(pdb)) return;
+    if (isManual(d)) { confirmRemoveManual(pdb, opener); return; }
     const deps = isPushed(d) ? withPushedDependents([pdb]).slice(1) : [];
     const ok = await confirmDialog({
       title: `Undo the approval of ${pdb}?`,
@@ -6579,6 +7004,7 @@ links.addEventListener("click", (event) => {
     const conf = r.conf;
     return `<article class="mp-rej-row mp-edit-row${conf ? " mp-cur" : ""}${saving ? " saving" : ""}" id="c-${id}" aria-labelledby="ed-h-${id}"${conf ? ` style="${curatorVars(conf.login)}" data-curator="${esc(conf.login)}"` : ""}>
       <div class="mp-rej-main">
+        ${isPdbId(r.pdb) ? preview(r.pdb, "sm", "mp-row-preview") : ""}
         <div class="mp-rej-head">
           ${pdbOut(r.pdb, { labelId: `ed-h-${r.pdb}` })}${emdbLinks(r.pdb)}
           ${conf ? curatorChip(conf.login, conf.name, { label: "Confirmed as a membrane protein by", cls: "mp-cur-head" }) : ""}
@@ -6586,25 +7012,28 @@ links.addEventListener("click", (event) => {
           ${copyBtn(r.pdb, d.placement === "related")}
           <span class="mp-badge${badge}">${esc(placed ? PLACEMENT_LABEL[d.placement] || d.placement : "Where it goes: to choose")}</span>
           <span class="mp-badge editing">In editing</span>
+          ${isManual(d) ? '<span class="mp-badge manual">Added by hand</span>' : ""}
           ${candMark(r.pdb)}
           ${r.unsaved ? '<span class="mp-badge edited">Unsaved changes</span>' : ""}
           ${saving ? '<span class="mp-saving">Saving…</span>' : ""}
         </div>
         <p class="mp-rej-name">${r.name || esc(r.title || r.pdb)}</p>
         ${stageLine(r.pdb, d)}
-        <p class="mp-appr-where"><span class="mp-of">Suggested:</span> ${placed ? apprWhere(d) : "the weekly job left where it goes to a curator: choose it below."}</p>
+        <p class="mp-appr-where mp-place-band"><span class="mp-place-label">${isManual(d) ? "Goes to:" : "Suggested:"}</span> ${placed ? apprWhere(d) : "the weekly job left where it goes to a curator: choose it below."}</p>
         <dl class="mp-rej-facts">
-          <div><dt>Confirmed by</dt><dd>${esc(conf ? conf.name : r.who || "unknown")}</dd></div>
-          <div><dt>Confirmed on</dt><dd><time datetime="${esc(isObj(d.confirmed) && d.confirmed.at ? plain(d.confirmed.at) : r.at)}">${esc(fmtDate(isObj(d.confirmed) && d.confirmed.at ? plain(d.confirmed.at) : r.at) || "—")}</time></dd></div>
+          <div><dt>${isManual(d) ? "Added by hand by" : "Confirmed by"}</dt><dd>${esc(conf ? conf.name : r.who || "unknown")}</dd></div>
+          <div><dt>${isManual(d) ? "Added on" : "Confirmed on"}</dt><dd><time datetime="${esc(isObj(d.confirmed) && d.confirmed.at ? plain(d.confirmed.at) : r.at)}">${esc(fmtDate(isObj(d.confirmed) && d.confirmed.at ? plain(d.confirmed.at) : r.at) || "—")}</time></dd></div>
           ${conf && r.who && r.who !== conf.name ? `<div><dt>Last saved by</dt><dd>${esc(r.who)}</dd></div>` : ""}
           <div><dt>PDB title</dt><dd>${esc(r.title || "—")}</dd></div>
         </dl>
         ${fbBlock(r.pdb)}
         ${c && signedIn() && !saving ? editorForm(c, d) : ""}
         <div class="mp-actions mp-edit-acts">
-          <button class="mp-btn secondary" type="button" id="edv-back-${id}" data-act="back" data-pdb="${id}"${off}
+          ${isManual(d) ? `<button class="mp-btn secondary danger" type="button" id="edv-back-${id}" data-act="back" data-pdb="${id}"${off}
+            title="Added by hand: there is no suggestion to go back to, so it is removed">Remove</button>`
+          : `<button class="mp-btn secondary" type="button" id="edv-back-${id}" data-act="back" data-pdb="${id}"${off}
             title="Undo the confirmation: back to To decide on the Automation tab">Back to Automation</button>
-          <a class="mp-btn secondary" href="#/automation/card/${id}">Automation card</a>
+          <a class="mp-btn secondary" href="#/automation/card/${id}">Automation card</a>`}
         </div>
       </div>
     </article>`;
@@ -6632,7 +7061,8 @@ links.addEventListener("click", (event) => {
       <p class="mp-summary">Structures a curator confirmed as membrane proteins on the <a href="#/automation">Automation</a> tab. Check and edit each
         listing here (where it goes, name, species, method line, related lines, paper and a note), then press <b>Approve</b>: the edits are saved
         with the approval in one step and the structure moves to <a href="#/approved">Decisions › Approved</a>, where it waits to be pushed to the
-        database. <b>Back to Automation</b> undoes the confirmation.</p>
+        database. <b>Back to Automation</b> undoes the confirmation. Structures added by hand are marked <i>Added by hand</i>; <b>Remove</b> takes them off.</p>
+      ${addLink("editing")}
       ${curatorLegend(rows)}
       <form class="mp-filters mp-rej-filters" id="mp-edv-filters" role="search" aria-label="Filter structures in editing">
         <label>Sort<select name="sort" id="mp-edv-sort">${EDV_SORTS.map(([v, l]) => opt(v, l, edv.sort)).join("")}</select></label>
@@ -6658,7 +7088,7 @@ links.addEventListener("click", (event) => {
     app.querySelectorAll(".mp-edit-row [data-act=back]").forEach((btn) => btn.addEventListener("click", () => {
       const pdb = btn.dataset.pdb;
       if (!signedIn() || !isEditing(curation.entries[pdb]) || optimistic.has(pdb)) return;
-      undoDecision(pdb);
+      if (isManual(curation.entries[pdb])) confirmRemoveManual(pdb, btn); else undoDecision(pdb);
     }));
     app.querySelectorAll("form.mp-ed").forEach(wireEditor);
     const want = PDB_RE.test(String(arg || "").toUpperCase()) ? String(arg).toUpperCase() : "";
@@ -6672,6 +7102,607 @@ links.addEventListener("click", (event) => {
       }
     }
     if (pendingScroll.id) requestAnimationFrame(() => pendingScroll.apply());
+  }
+
+  // ---- Decisions › Editing › Add a structure (entered by hand) -------------------
+  // The weekly job suggests most new structures, but it can miss one (or reject one
+  // a curator knows belongs in mpstruc). A signed-in curator adds such a structure
+  // here (#/editing/add, or #/editing/add/<ID> to start with that ID): step 1 checks
+  // the PDB ID (not in mpstruc, not decided, not a suggestion) and fills the listing
+  // from the PDB entry at RCSB when it can; step 2 says where it goes, as Choose
+  // placement does. Saving writes a curation entry with status "editing" in one
+  // commit, marked manual: true with who added it (added) and the whole listing (mp)
+  // plus the snapshot fields a decision keeps, since there is no suggestion behind
+  // it (candOf() rebuilds the structure from them). From there it follows the usual
+  // steps: Editing › Approve › Push to database › Upload to mpstruc. Without a
+  // suggestion to go back to, "Back to Automation" and "Undo approval" become
+  // Remove for these entries (removeManual). It has no suggested placement, no
+  // suggestedSubgroup/suggestedOwner and no membrane score: approve() keeps it that
+  // way (manualKeep), so nothing reads as changed from a suggestion.
+  // The weekly jobs (mpstruc/autoreject.py, automation.py) leave every curation entry
+  // alone except "Not published yet" rejections, so a manual entry is never suggested
+  // or rejected automatically. Once removed, the PDB ID is undecided again, so a
+  // later weekly run may suggest it like any other structure.
+  function isManual(d) { return isObj(d) && d.manual === true; }
+  // approve() rebuilds an entry from the structure (snapshot() writes suggested* and
+  // membrane): for a structure added by hand drop those and keep manual and added.
+  function manualKeep(entry, prev) {
+    if (!isManual(prev)) return entry;
+    const { suggested: _s, suggestedSubgroup: _g, suggestedOwner: _o, membrane: _m, ...rest } = entry;
+    return { ...rest, manual: true, ...(isObj(prev.added) ? { added: prev.added } : {}) };
+  }
+  // The link to the form, for curators (Automation, Editing, Database).
+  function addLink(where, id = "") {
+    if (!signedIn()) return "";
+    const href = `#/editing/add${id ? `/${esc(id)}` : ""}`;
+    if (where === "find") return `<p class="mp-add-link"><a class="mp-btn secondary" href="${href}">Add ${esc(id)} by hand</a>
+      <span class="mp-of">If it belongs in mpstruc, curators can enter it themselves.</span></p>`;
+    const why = where === "automation" ? "A structure the weekly job did not suggest (or rejected) that belongs in mpstruc?"
+      : where === "editing" ? "A structure that is not among the suggestions?" : "A new structure the database should list?";
+    return `<p class="mp-summary mp-add-link">${why} <a href="${href}">Add a structure by hand</a>: it goes to Decisions › Editing like a confirmed suggestion.</p>`;
+  }
+
+  // What the form holds, so a re-render (a save elsewhere, a toast) keeps it.
+  // phase: "id" (step 1), "loading" (asking RCSB), "fields" (step 2).
+  // fetched: what RCSB said: "ok" (filled in), "missing" (no released entry), "down".
+  const ADD_FIELDS = ["name", "species", "taxonomicDomain", "expressedInSpecies", "resolution", "description", "relatedLine",
+                      ...MP_BIB.map((k) => `bibliography.${k}`)];
+  const addBlank = () => ({ ...Object.fromEntries(ADD_FIELDS.map((k) => [k, ""])), method: "", released: "", title: "", related: "", note: "",
+                            placement: "parent", subgroup: "", owner: "" });
+  const addv = { id: "", typed: "", phase: "id", fetched: "", why: "", f: addBlank(), err: {}, msg: "", msgOk: false, idErr: "", seq: 0,
+                 waiting: false, saving: false, focus: "", nSame: 0, taken: [] };
+  function addReset(id = "") {
+    Object.assign(addv, { id: "", typed: id, phase: "id", fetched: "", why: "", f: addBlank(), err: {}, msg: "", msgOk: false, idErr: "",
+                          waiting: false, saving: false, focus: "", nSame: 0, taken: [] });
+    addv.seq++;
+  }
+  const addId = (path) => `add-${path.replace(".", "-")}`;
+  // Re-render, then move focus where the form asks (renderNow puts it back where it was first).
+  function addPaint() {
+    rerender();
+    addFocus();
+  }
+  function addFocus() {
+    if (!addv.focus) return;
+    const el = document.getElementById(addv.focus);
+    addv.focus = "";
+    // Centred, so neither the sticky header nor the sticky Add to Editing bar covers the field and its message.
+    if (el) { focusEl(el); el.scrollIntoView({ block: "center" }); }
+  }
+
+  // Why a PDB ID cannot be added here: { text (HTML), href, label } or null.
+  // Waits (returns { wait: true }) while this week's suggestions are loading.
+  function addBlocked(id) {
+    if (inMpNow(id)) {
+      return { text: `${esc(id)} is already in mpstruc.`, href: officialHash(id) || `#/pdb/${esc(id)}/about`, label: `Open where mpstruc lists ${esc(id)}` };
+    }
+    const d = Object.hasOwn(curation.entries, id) && isObj(curation.entries[id]) ? curation.entries[id] : null;
+    if (d || optimistic.has(id)) {
+      const e = d || optimistic.get(id) || {};
+      const who = plain(e.byName || e.by);
+      const what = e.status === "approved" ? (isPushed(e) ? "approved and pushed to the database" : "approved")
+        : isEditing(e) ? (isManual(e) ? "already added by hand and in Editing" : "confirmed and in Editing")
+        : e.status === "deleted" ? "deleted from the suggestions" : e.status === "rejected" ? "rejected" : "being saved";
+      const back = e.status === "rejected" || e.status === "deleted"
+        ? ` To add it by hand anyway, first ${e.status === "deleted" ? "restore" : "unarchive"} it there (it then has no decision).` : "";
+      return { text: `${esc(id)} already has a decision: ${what}${who ? ` by ${esc(who)}` : ""}.${back}`, href: `#/find/${esc(id)}`, label: `Open ${esc(id)} in Decisions` };
+    }
+    if ((state.byPdb.get(id) || []).some((r) => r.type !== "mentioned")) {
+      return { text: `${esc(id)} is already listed in the database, as a related entry of a structure curators pushed.`, href: `#/pdb/${esc(id)}/about`,
+               label: `Open where the database lists ${esc(id)}` };
+    }
+    const under = addRelatedOf(id);
+    if (under) {
+      return { text: `${esc(id)} is already a related PDB entry of ${esc(under)}, which is in Decisions (Editing or Approved).`, href: `#/find/${esc(under)}`, label: `Open ${esc(under)} in Decisions` };
+    }
+    if (!auto.cands && !auto.error) return { wait: true };
+    if (auto.cands && candIndex().has(id)) {
+      return { text: `${esc(id)} is one of this week's suggestions: approve it on its Automation card instead.`, href: `#/automation/card/${esc(id)}`,
+               label: `Open the Automation card of ${esc(id)}` };
+    }
+    return null;
+  }
+
+  // The curator decision (in Editing or approved) whose related PDB IDs include id, or "".
+  function addRelatedOf(id) {
+    for (const [pdb, d] of Object.entries(curation.entries)) {
+      if (pdb === id || !isConfirmed(d)) continue;
+      const rel = (effectiveMp(d, null) || {}).related;
+      if (Array.isArray(rel) && rel.some((r) => String(r).toUpperCase() === id)) return pdb;
+    }
+    return "";
+  }
+  // Why a related PDB ID cannot be listed with a new entry ("" when it can): it is
+  // already its own entry or listed somewhere, a curator decision, or a suggestion.
+  function addTaken(x, self = "") {
+    if (inMpNow(x)) return "in mpstruc";
+    if ((state.byPdb.get(x) || []).some((r) => r.type !== "mentioned")) return "in the database";
+    if (Object.hasOwn(curation.entries, x) || optimistic.has(x)) return "a curator decision";
+    if (auto.cands && candIndex().has(x)) return "a suggestion";
+    const under = addRelatedOf(x);
+    if (under && under !== self) return `related to ${under}`;
+    return "";
+  }
+
+  // ---- RCSB: the PDB entry, written the way the weekly job drafts a listing ----
+  // (mpstruc/mpstruc/listing.py: method phrase, two-decimal resolution, 'Last AB, ..., &amp; Last C',
+  // species without strain, host blank when it is the source species.) Self-contained on purpose:
+  // the 3D viewer has its own RCSB code in its own module.
+  const RCSB_GQL = "https://data.rcsb.org/graphql", RCSB_SEARCH = "https://search.rcsb.org/rcsbsearch/v2/query";
+  const ADD_QUERY = `query($id: String!) { entry(entry_id: $id) { rcsb_id struct { title } exptl { method }
+    rcsb_entry_info { resolution_combined } rcsb_accession_info { initial_release_date }
+    rcsb_primary_citation { rcsb_authors title journal_abbrev journal_volume journal_issue page_first page_last year
+      pdbx_database_id_DOI pdbx_database_id_PubMed }
+    polymer_entities { rcsb_polymer_entity { pdbx_description } entity_poly { rcsb_entity_polymer_type rcsb_sample_sequence_length }
+      rcsb_entity_source_organism { ncbi_scientific_name taxonomy_lineage { name } } rcsb_entity_host_organism { ncbi_scientific_name } } } }`;
+  async function rcsbPost(url, body, ms = 10000) {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms);
+    try {
+      const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctl.signal });
+      if (r.status === 204) return {}; // the search's "no hits"
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return await r.json();
+    } finally { clearTimeout(timer); }
+  }
+  // { status: "ok", entry } | { status: "missing" } | { status: "down", error }
+  async function rcsbEntry(id) {
+    try {
+      const j = await rcsbPost(RCSB_GQL, { query: ADD_QUERY, variables: { id } });
+      const e = j && j.data && j.data.entry;
+      return isObj(e) ? { status: "ok", entry: e } : { status: "missing" };
+    } catch (err) {
+      return { status: "down", error: err && err.name === "AbortError" ? "no answer within 10 seconds" : String((err && err.message) || err) };
+    }
+  }
+  // Other entries citing the same paper (by DOI, else PubMed ID): [] when none or unreachable.
+  async function rcsbSamePaper(id, doi, pmid) {
+    const term = doi ? { attribute: "rcsb_primary_citation.pdbx_database_id_DOI", operator: "exact_match", value: doi }
+      : pmid ? { attribute: "rcsb_pubmed_container_identifiers.pubmed_id", operator: "equals", value: Number(pmid) } : null;
+    if (!term) return [];
+    try {
+      const j = await rcsbPost(RCSB_SEARCH, { query: { type: "terminal", service: "text", parameters: term }, return_type: "entry",
+                                               request_options: { return_all_hits: true } });
+      const ids = (Array.isArray(j && j.result_set) ? j.result_set : []).map((x) => String((x && x.identifier) || "").toUpperCase());
+      return [...new Set(ids.filter((x) => PDB_RE.test(x) && x !== id))].sort();
+    } catch { return []; }
+  }
+  const markupOf = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  // 'Escherichia coli K-12' -> 'Escherichia coli' (template_rules.binomial).
+  function binomialOf(name) {
+    const n = String(name || "").trim(), w = n.split(/\s+/);
+    if (w.length <= 2 || /virus|phage/i.test(n)) return n;
+    if (!/^[A-Z][a-z]+$/.test(w[0]) || !/^[a-z][a-z-]+$/.test(w[1]) || w[1] === "sp" || w[1] === "sp.") return n;
+    return `${w[0]} ${w[1]}`;
+  }
+  // The host as curators write it (template_rules.host_written, most common forms).
+  const HOST_WRITTEN = { "Escherichia coli": "E. coli", "Homo sapiens": "HEK293 cells", "Spodoptera frugiperda": "S. frugiperda",
+                         "Saccharomyces cerevisiae": "S. cerevisiae", Spodoptera: "S. frugiperda" };
+  const hostWritten = (h) => HOST_WRITTEN[binomialOf(h)] || binomialOf(h);
+  function authorsWritten(names) {
+    const out = (Array.isArray(names) ? names : []).map((n) => {
+      const [last, ...rest] = String(n).split(",");
+      return `${last.trim()} ${rest.join(",").replace(/[^A-Za-z]/g, "")}`.trim();
+    }).filter(Boolean);
+    if (!out.length) return "";
+    return out.length === 1 ? out[0] : `${out.slice(0, -1).join(", ")}, & ${out[out.length - 1]}`;
+  }
+  function methodPhrase(m) {
+    const u = String(m || "").toUpperCase();
+    if (u.includes("ELECTRON MICROSCOPY")) return "cryo-EM structure";
+    if (u.includes("NMR")) return u.includes("SOLID") ? "solid-state NMR structure" : "NMR structure";
+    if (u.includes("ELECTRON CRYSTALLOGRAPHY")) return "electron crystallography structure";
+    if (u.includes("X-RAY")) return "x-ray structure";
+    return "";
+  }
+  const ANTIBODY_RE = /\b(m?fabs?\d*[hl]?|nanobod(y|ies)\d*|nb\d*|scfv\d*|antibody|heavy chain|light chain|sybody\d*|darpin|megabod(y|ies)\d*|igg\d*|vhh|monobody|legobody)\b/i;
+  // The add form's fields from an RCSB entry (text as mpstruc markup).
+  function rcsbFields(e) {
+    const ents = (Array.isArray(e.polymer_entities) ? e.polymer_entities : []).filter(isObj);
+    const desc = (x) => plain(x.rcsb_polymer_entity && x.rcsb_polymer_entity.pdbx_description);
+    const prot = ents.filter((x) => !x.entity_poly || /protein/i.test(plain(x.entity_poly.rcsb_entity_polymer_type)));
+    // The longest protein that is not an antibody (the order RCSB lists entities in varies).
+    const len = (x) => Number((x.entity_poly || {}).rcsb_sample_sequence_length) || 0;
+    const main = prot.filter((x) => !ANTIBODY_RE.test(desc(x))).sort((a, b) => len(b) - len(a))[0] || prot[0] || ents[0] || {};
+    const src = (Array.isArray(main.rcsb_entity_source_organism) ? main.rcsb_entity_source_organism : []).filter(isObj);
+    const hosts = (Array.isArray(main.rcsb_entity_host_organism) ? main.rcsb_entity_host_organism : []).filter(isObj).map((o) => plain(o.ncbi_scientific_name)).filter(Boolean);
+    const species = src.length ? binomialOf(src[0].ncbi_scientific_name) : "";
+    const lineage = new Set(src.flatMap((o) => (Array.isArray(o.taxonomy_lineage) ? o.taxonomy_lineage : []).map((l) => isObj(l) && l.name)));
+    const sameHost = hosts.length && species && binomialOf(hosts[0]) === species && species !== "Homo sapiens";
+    let name = desc(main).trim() || plain(e.struct && e.struct.title);
+    if (name && name === name.toUpperCase() && /[A-Z]{3}/.test(name)) name = name.toLowerCase(); // old all-capitals names
+    name = name.charAt(0).toUpperCase() + name.slice(1);
+    const method = plain((Array.isArray(e.exptl) && e.exptl[0] && e.exptl[0].method) || "").toUpperCase();
+    const res = ((e.rcsb_entry_info || {}).resolution_combined || [])[0];
+    const cit = isObj(e.rcsb_primary_citation) ? e.rcsb_primary_citation : {};
+    const pages = [...new Set([cit.page_first, cit.page_last].filter(Boolean).map(String))].join("-");
+    const pm = Number(cit.pdbx_database_id_PubMed) > 0 ? String(cit.pdbx_database_id_PubMed) : "";
+    return {
+      name: markupOf(name), species: markupOf(species), taxonomicDomain: DOMAINS.find((x) => lineage.has(x)) || "",
+      expressedInSpecies: hosts.length && !sameHost ? markupOf(hostWritten(hosts[0])) : "",
+      resolution: Number.isFinite(Number(res)) && res != null ? Number(res).toFixed(2) : "", description: methodPhrase(method), relatedLine: "",
+      "bibliography.pubMedId": pm, "bibliography.authors": markupOf(authorsWritten(cit.rcsb_authors)),
+      "bibliography.year": cit.year ? String(cit.year) : "", "bibliography.title": markupOf(cit.title || ""),
+      "bibliography.journal": cit.journal_abbrev && cit.journal_abbrev !== "To Be Published" ? markupOf(cit.journal_abbrev) : "",
+      "bibliography.volume": markupOf(cit.journal_volume || ""), "bibliography.issue": markupOf(cit.journal_issue || ""), "bibliography.pages": markupOf(pages),
+      "bibliography.doi": plain(cit.pdbx_database_id_DOI), method, released: plain((e.rcsb_accession_info || {}).initial_release_date).slice(0, 10),
+      title: plain(e.struct && e.struct.title),
+    };
+  }
+
+  // Step 1: check the typed ID, then fill the form from RCSB (or leave it for typing).
+  // keep: the form as typed (Try RCSB again): RCSB only fills the fields still empty.
+  async function addLookup(keep = null) {
+    const raw = addv.typed.trim(), id = relatedId(raw);
+    addv.idErr = ""; addv.msg = ""; addv.waiting = false;
+    if (!id) {
+      addv.idErr = raw ? `“${esc(raw)}” is not a PDB ID. A PDB ID is a digit and three letters or digits, for example 9ABC (or pdb_00009abc).`
+        : "Enter the PDB ID of the structure to add, for example 9ABC.";
+      addv.focus = addId("pdb");
+      addPaint();
+      return;
+    }
+    const block = addBlocked(id);
+    if (block && block.wait) { addv.waiting = true; addv.typed = id; loadAutomation(); addPaint(); return; }
+    if (block) {
+      addv.idErr = `${block.text} <a href="${block.href}">${block.label}</a>`;
+      addv.focus = addId("pdb");
+      addPaint();
+      return;
+    }
+    const seq = ++addv.seq;
+    Object.assign(addv, { id, typed: id, phase: "loading", fetched: "", why: "", f: keep ? { ...keep } : addBlank(), err: keep ? addv.err : {}, nSame: 0, taken: [] });
+    addPaint();
+    const got = await rcsbEntry(id);
+    if (seq !== addv.seq) return; // the curator started again meanwhile
+    addv.fetched = got.status;
+    if (got.status === "ok") {
+      const filled = rcsbFields(got.entry);
+      for (const [k, v] of Object.entries(filled)) if (!keep || !String(addv.f[k] ?? "").trim()) addv.f[k] = v;
+      const same = await rcsbSamePaper(id, addv.f["bibliography.doi"], addv.f["bibliography.pubMedId"]);
+      if (seq !== addv.seq) return;
+      // Structures of the same paper that are already entries, decisions or suggestions are not
+      // prefilled (they would be listed twice): the status names them instead.
+      const free = [];
+      for (const x of same) { const why = addTaken(x); if (why) addv.taken.push({ id: x, why }); else free.push(x); }
+      addv.nSame = free.length;
+      if (!keep || !String(addv.f.related || "").trim()) addv.f.related = free.slice(0, 40).join(" ");
+    } else if (got.status === "down") addv.why = got.error;
+    addv.phase = "fields";
+    addv.focus = "mp-add-step2";
+    addPaint();
+  }
+
+  function addStatus() {
+    const id = esc(addv.id);
+    if (addv.fetched === "ok") {
+      const t = addv.taken;
+      const takenText = t.length ? ` Also from this paper, already listed or suggested, so not filled in as related: ${t.slice(0, 12).map((x) =>
+        `${esc(x.id)} (${esc(x.why)})`).join(", ")}${t.length > 12 ? ` and ${t.length - 12} more` : ""}. Consider placing ${id} as a daughter or related entry of one of them.` : "";
+      return `<p class="mp-add-status ok" id="mp-add-status" role="status">Filled in from the PDB entry of ${id} at RCSB, the way the weekly job drafts a listing.
+        Check every field${addv.nSame ? `; the related PDB entries are the ${addv.nSame > 40 ? "first 40 of the " : ""}${addv.nSame} other ${addv.nSame === 1 ? "entry" : "entries"} citing the same paper` : ""}.${takenText}</p>`;
+    }
+    if (addv.fetched === "missing") {
+      return `<p class="mp-add-status warn" id="mp-add-status" role="status">RCSB has no released entry ${id} (it may not be released yet, or the ID may be mistyped).
+        You can still type its details by hand.</p>`;
+    }
+    return `<p class="mp-add-status warn" id="mp-add-status" role="status">Could not reach RCSB to fill in ${id}${addv.why ? ` (${esc(addv.why)})` : ""}.
+      Type its details by hand, or <button type="button" class="mp-linkbtn" id="mp-add-retry">try RCSB again</button>.</p>`;
+  }
+
+  function viewAdd() {
+    const title = "Add a structure";
+    if (cur.verifying) return `<div class="mp-view"><h2>${title}</h2><p class="mp-loading">Checking your sign-in with GitHub…</p></div>`;
+    if (!signedIn()) {
+      return `<div class="mp-view"><h2>${title}</h2>
+        <p class="mp-empty">Adding structures is for curators. <a href="#/curators">Sign in on the Curators tab</a> first.</p></div>`;
+    }
+    loadAutomation();
+    const f = addv.f, step2 = addv.phase === "fields";
+    const field = (path, { type = "input", hint = "", wide = false, extra = "", label } = {}) => {
+      let v = f[path] ?? "";
+      if (path === "description" || path === "relatedLine") v = String(v).replace(/\s*<br\s*\/?>\s*/gi, "\n");
+      const err = addv.err[path] || "", id = addId(path);
+      const describe = `${hint ? `${id}-hint ` : ""}${id}-err`;
+      const control = type === "textarea"
+        ? `<textarea id="${id}" data-add="${path}" rows="${path === "description" ? 3 : 2}" aria-describedby="${describe}"${err ? ' aria-invalid="true"' : ""}${extra}>${esc(unquote(v))}</textarea>`
+        : `<input id="${id}" data-add="${path}" value="${esc(unquote(v))}" autocomplete="off" aria-describedby="${describe}"${err ? ' aria-invalid="true"' : ""}${extra}>`;
+      return `<div class="mp-ed-field${wide ? " wide" : ""}${ED_MARKUP.has(path) ? " markup" : ""}">
+          <label for="${id}">${esc(label || ED_LABEL[path] || path)}</label>${control}
+          ${hint ? `<p class="mp-ed-hint" id="${id}-hint">${hint}</p>` : ""}
+          <p class="mp-field-err" id="${id}-err">${esc(err)}</p></div>`;
+    };
+    const sgOptions = state.data.groups.map((g) => `<optgroup label="${esc(g.topology)}">${g.subgroups.map((sg) =>
+      `<option value="${sg.k}"${sg.k === f.subgroup ? " selected" : ""}>${asText(sg.name)}</option>`).join("")}</optgroup>`).join("");
+    const methods = [...new Set([...Object.keys(METHOD), ...(f.method && !METHOD[f.method] ? [f.method] : [])])];
+    const step1 = addv.phase === "id"
+      ? `<form class="mp-ed mp-add-id" id="mp-add-id" novalidate aria-labelledby="mp-add-step1">
+          <h3 class="mp-ed-title" id="mp-add-step1">Step 1: the PDB ID</h3>
+          <div class="mp-add-idrow">
+            <div class="mp-ed-field"><label for="${addId("pdb")}">PDB ID</label>
+              <input id="${addId("pdb")}" name="pdb" value="${esc(addv.typed)}" maxlength="12" autocomplete="off" spellcheck="false" placeholder="e.g. 9ABC"
+                aria-describedby="${addId("pdb")}-hint ${addId("pdb")}-err"${addv.idErr ? ' aria-invalid="true"' : ""} required></div>
+            <button class="mp-btn" type="submit" id="mp-add-lookup"${addv.waiting ? " disabled" : ""}>Look up</button>
+          </div>
+          <p class="mp-ed-hint" id="${addId("pdb")}-hint">It is checked against mpstruc, the curators' decisions and this week's suggestions, then filled in from its PDB entry at RCSB when it can be.</p>
+          <p class="mp-field-err" id="${addId("pdb")}-err" role="alert">${addv.idErr}</p>
+          ${addv.waiting ? `<p class="mp-loading" role="status">Checking this week's suggestions for ${esc(addv.typed)}…</p>` : ""}
+        </form>`
+      : `<div class="mp-ed mp-add-id"><h3 class="mp-ed-title">Step 1: the PDB ID</h3>
+          <p class="mp-add-chosen">${pdbOut(addv.id)} <a class="mp-of" href="${rcsb(addv.id)}" rel="noopener">RCSB PDB ↗</a>
+            <button type="button" class="mp-btn secondary" id="mp-add-other"${addv.saving ? " disabled" : ""}>Use another PDB ID</button></p>
+          ${addv.phase === "loading" ? `<p class="mp-loading" role="status">Looking up ${esc(addv.id)} at RCSB…</p>` : ""}</div>`;
+    const form = step2 ? `<form class="mp-ed mp-add-form" id="mp-add-form" novalidate aria-labelledby="mp-add-step2">
+        <h3 class="mp-ed-title" id="mp-add-step2" tabindex="-1">Step 2: where ${esc(addv.id)} goes and its listing</h3>
+        ${addStatus()}
+        <div class="mp-ed-fields">
+          <fieldset><legend>Where it goes</legend>
+            <div class="mp-ed-row">
+              <div class="mp-ed-field"><label for="${addId("placement")}">Placement</label>
+                <select id="${addId("placement")}" data-add="placement">${["parent", "daughter", "related"].map((p) =>
+                  `<option value="${p}"${p === f.placement ? " selected" : ""}>${PLACEMENT_LABEL[p]}</option>`).join("")}</select></div>
+              <div class="mp-ed-field wide"><label for="${addId("subgroup")}">Group and subfamily</label>
+                <select id="${addId("subgroup")}" data-add="subgroup" aria-describedby="${addId("subgroup")}-err"${addv.err.subgroup ? ' aria-invalid="true"' : ""}>${
+                  state.sgOf.has(f.subgroup) ? "" : '<option value="" selected>Choose a subfamily</option>'}${sgOptions}</select>
+                <p class="mp-field-err" id="${addId("subgroup")}-err">${esc(addv.err.subgroup || "")}</p></div>
+              <div class="mp-ed-field"><label for="${addId("owner")}">Parent or owner PDB ID</label>
+                <input id="${addId("owner")}" data-add="owner" value="${esc(f.owner)}" autocomplete="off" spellcheck="false" placeholder="e.g. 9ABC"
+                  aria-describedby="${addId("owner")}-hint ${addId("owner")}-err"${addv.err.owner ? ' aria-invalid="true"' : ""}${f.placement === "parent" ? " disabled" : ""}>
+                <p class="mp-ed-hint" id="${addId("owner")}-hint">For a daughter: its parent. For a related entry: the entry it is listed under.</p>
+                <p class="mp-field-err" id="${addId("owner")}-err">${esc(addv.err.owner || "")}</p></div>
+            </div>
+          </fieldset>
+          <fieldset><legend>mpstruc listing</legend>
+            <p class="mp-ed-hint">Text uses mpstruc's markup, as in the editor: tags such as <code>&lt;sub&gt;2&lt;/sub&gt;</code> and entities such as <code>&amp;Aring;</code>.
+              Everything can still be changed in Decisions › Editing.</p>
+            <div class="mp-ed-row">
+              ${field("name", { wide: true, extra: " required" })}
+              ${field("species")}
+              <div class="mp-ed-field"><label for="${addId("taxonomicDomain")}">Taxonomic domain</label>
+                <select id="${addId("taxonomicDomain")}" data-add="taxonomicDomain"><option value="">Not stated</option>${DOMAINS
+                  .map((x) => `<option${x === f.taxonomicDomain ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></div>
+              ${field("expressedInSpecies", { hint: "Leave empty when it was made in its own species." })}
+              ${field("resolution", { extra: ' inputmode="decimal"' })}
+              ${field("description", { type: "textarea", wide: true, hint: "First line: the method (for example 'cryo-EM structure'). Each further line: what differs, resolution and PDB ID." })}
+              <div class="mp-ed-related-line${f.placement === "related" ? "" : " is-hidden"}">
+                ${field("relatedLine", { type: "textarea", wide: true, hint: "The line for the owner's description, for example 'with bound ATP, 3.10 &amp;Aring;: 9ABC'." })}
+              </div>
+            </div>
+          </fieldset>
+          <fieldset><legend>PDB entry</legend>
+            <div class="mp-ed-row">
+              <div class="mp-ed-field"><label for="${addId("method")}">Method</label>
+                <select id="${addId("method")}" data-add="method"><option value="">Not stated</option>${methods.map((x) =>
+                  `<option value="${esc(x)}"${x === f.method ? " selected" : ""}>${esc(METHOD[x] || x)}</option>`).join("")}</select></div>
+              ${field("released", { label: "Released (YYYY-MM-DD)", extra: ' inputmode="numeric" placeholder="2026-12-02"' })}
+              ${field("title", { label: "PDB title", wide: true })}
+            </div>
+          </fieldset>
+          <fieldset><legend>Paper</legend>
+            <div class="mp-ed-row">
+              ${field("bibliography.pubMedId", { extra: ' inputmode="numeric" spellcheck="false"' })}
+              ${field("bibliography.year", { extra: ' inputmode="numeric"' })}
+              ${field("bibliography.doi", { wide: true, extra: ' spellcheck="false"' })}
+              ${field("bibliography.authors", { wide: true, hint: "As mpstruc writes them: 'Smith AB, Jones C, &amp;amp; Lee D'." })}
+              ${field("bibliography.title", { wide: true, type: "textarea" })}
+              ${field("bibliography.journal")}
+              ${field("bibliography.volume")}
+              ${field("bibliography.issue")}
+              ${field("bibliography.pages")}
+            </div>
+          </fieldset>
+          <fieldset><legend>Related PDB entries and note</legend>
+            <div class="mp-ed-row">
+              ${field("related", { label: "Related PDB IDs", wide: true, extra: ' spellcheck="false"', hint: "Other structures of the same study listed with this entry, separated by spaces or commas." })}
+              ${field("note", { label: ED_LABEL.note, type: "textarea", wide: true, hint: "Seen by curators on this site only; not sent to mpstruc." })}
+            </div>
+          </fieldset>
+        </div>
+        <div class="mp-ed-bar">
+          <p class="mp-form-note${addv.msgOk ? " ok" : ""}" id="mp-add-msg" aria-live="polite">${esc(addv.msg)}</p>
+          <button class="mp-btn" type="submit" id="mp-add-save"${addv.saving ? " disabled" : ""}>${addv.saving ? "Saving…" : "Add to Editing"}</button>
+          <a class="mp-btn secondary" href="#/editing" id="mp-add-cancel">Cancel</a>
+        </div>
+      </form>` : "";
+    return `<div class="mp-view mp-add">
+      <p class="mp-crumbs">Decisions › <a href="#/editing">Editing</a> › Add a structure</p>
+      <h2>${title}</h2>
+      <p class="mp-summary">Enter a structure the weekly job did not suggest (or rejected, or missed) that mpstruc should list. It goes to
+        <a href="#/editing">Decisions › Editing</a>, marked <i>Added by hand</i>, and from there takes the usual steps: approve, push to the database,
+        upload to mpstruc. Nothing is saved until you press <b>Add to Editing</b>.</p>
+      ${step1}
+      ${form}
+    </div>`;
+  }
+
+  // The form as typed -> addv.f.
+  function addRead() {
+    const form = document.getElementById("mp-add-form");
+    if (!form) return;
+    for (const el of form.querySelectorAll("[data-add]")) addv.f[el.dataset.add] = el.value;
+  }
+  // addv.f in the editor's draft shape, so checkDraft() checks it the same way.
+  function addDraft() {
+    const f = addv.f, mp = { bibliography: {}, related: [] };
+    for (const k of MP_TEXT) mp[k] = f[k] ?? "";
+    for (const k of MP_BIB) mp.bibliography[k] = f[`bibliography.${k}`] ?? "";
+    return { placement: f.placement, subgroup: f.subgroup, owner: f.owner, note: f.note, mp };
+  }
+  function addSubmit() {
+    addRead();
+    const f = addv.f, pdb = addv.id, dr = addDraft();
+    addv.err = checkDraft(dr, pdb);
+    addv.msg = ""; addv.msgOk = false;
+    const relTyped = String(f.related || "").split(/[\s,;]+/).filter(Boolean);
+    const relIds = relTyped.map(relatedId);
+    const badRel = relTyped.filter((x, i) => !relIds[i]);
+    if (badRel.length) addv.err.related = `Not a PDB ID: ${badRel.slice(0, 5).join(", ")}. Use 4-character IDs such as 9ABC, separated by spaces.`;
+    else {
+      const taken = [...new Set(relIds.filter((x) => x !== pdb))].map((x) => [x, addTaken(x)]).filter(([, why]) => why);
+      if (taken.length) addv.err.related = `Already listed or suggested on their own: ${taken.slice(0, 5).map(([x, why]) => `${x} (${why})`).join(", ")}. Take them out, or place ${pdb} under one of them.`;
+    }
+    if (f.released.trim() && !/^\d{4}-\d\d-\d\d$/.test(f.released.trim())) addv.err.released = "Write the release date as YYYY-MM-DD, for example 2026-12-02, or leave it empty.";
+    const owner = f.owner.trim().toUpperCase();
+    let sg = f.subgroup;
+    if (f.placement !== "parent" && !addv.err.owner) {
+      const check = checkOwner(owner, f.placement, sg);
+      if (check.error) addv.err.owner = check.error;
+      else if (check.subgroup && check.moved && !Object.keys(addv.err).some((k) => k !== "subgroup")) {
+        // The entry must share its owner's subfamily: show where it goes; a second press confirms (as Choose placement does).
+        f.subgroup = check.subgroup;
+        delete addv.err.subgroup;
+        addv.msgOk = true;
+        addv.msg = `${owner} is in ${sgName(check.subgroup)} (${groupOf(check.subgroup)}), so ${pdb} will go there. The subfamily has been set to match: press Add to Editing again to confirm.`;
+        addv.focus = "mp-add-save";
+        addPaint();
+        return;
+      } else sg = check.subgroup || sg;
+      if (!addv.err.owner && sg) delete addv.err.subgroup;
+    }
+    // In page order, so focus goes to the first field to fix on the page.
+    const bad = [...document.querySelectorAll("#mp-add-form [data-add]")].map((el) => el.dataset.add).filter((k) => addv.err[k]);
+    for (const k of Object.keys(addv.err)) if (addv.err[k] && !bad.includes(k)) bad.push(k);
+    if (bad.length) {
+      addv.msg = `Not added yet: ${bad.length === 1 ? "one field needs" : `${bad.length} fields need`} fixing (${bad.map((k) => (k === "related" ? "Related PDB IDs" : k === "released" ? "Released" : CHANGE_LABEL[k] || ED_LABEL[k] || k)).join(", ")}).`;
+      addv.focus = addId(bad[0]);
+      addPaint();
+      return;
+    }
+    if (!signedIn()) { toast("Sign in on the Curators tab to add structures.", { kind: "error" }); return; }
+    const block = addBlocked(pdb);
+    if (block && !block.wait) {
+      // Someone decided it (or it was suggested, or mpstruc listed it) while the form was open.
+      addv.msg = "";
+      addReset(pdb);
+      addv.idErr = `${block.text} <a href="${block.href}">${block.label}</a>`;
+      addv.focus = addId("pdb");
+      addPaint();
+      return;
+    }
+    // The listing as typed, saved like the weekly job writes one (empty fields as null).
+    const t = cleanMp(dr.mp), nul = (v) => (v === "" ? null : v);
+    const mp = { ...Object.fromEntries(MP_TEXT.map((k) => [k, nul(t[k])])),
+                 bibliography: Object.fromEntries(MP_BIB.map((k) => [k, nul(t.bibliography[k])])),
+                 related: [...new Set(relIds.filter((x) => x && x !== pdb))] };
+    if (f.placement !== "related") mp.relatedLine = null;
+    const st = stamp(), res = Number.parseFloat(String(f.resolution).replace(/[^0-9.]/g, ""));
+    const note = f.note.trim();
+    const entry = { status: "editing", placement: f.placement, subgroup: sg, owner: f.placement === "parent" ? "" : owner, ...st,
+                    title: f.title.trim() || strip(t.name) || pdb, released: f.released.trim() || null,
+                    organism: strip(t.species), res: Number.isFinite(res) ? res : null, method: f.method || null,
+                    pmid: t.bibliography.pubMedId || null, doi: strip(t.bibliography.doi) || null, mp,
+                    manual: true, added: { by: st.by, byName: st.byName, at: st.at, source: addv.fetched === "ok" ? "rcsb" : "typed" },
+                    // Who said it belongs in mpstruc (the Editing and Approved rows show this curator).
+                    confirmed: { by: st.by, byName: st.byName, at: st.at },
+                    ...(note ? { note } : {}) };
+    const src = addv.fetched === "ok" ? "details from its PDB entry at RCSB" : "details typed by hand";
+    addv.saving = true;
+    decide({
+      pdb, entry, action: "add",
+      detail: `Added ${pdb} by hand ${where(entry)} (not suggested by the automation; ${src}); it moves to Editing`,
+      message: `Curator ${cur.user.login}: add ${pdb} manually (to Editing) ${shortWhere(entry)}`,
+      failed: () => { addv.saving = false; },
+      done: () => {
+        addReset();
+        location.hash = `#/editing/${pdb}`;
+        const undo = () => removeManual(pdb);
+        noteDecision(pdb, entry, toast(`Added ${pdb} by hand. It is now in Decisions › Editing, where you check its listing, then approve it. Alt+Z undoes this.`, {
+          kind: "success", timeout: 10000, actions: [{ label: "Undo", keys: "Alt+Z", run: undo }] }), undo);
+      },
+    });
+  }
+
+  function wireAdd(arg) {
+    // #/editing/add/<ID>: start with that ID (a link from a PDB page).
+    const want = relatedId(String(arg || "").replace(/^add\/?/, ""));
+    if (wireAdd.from !== lastRoute) {
+      wireAdd.from = lastRoute;
+      if (want && want !== addv.id && !addv.saving && !addv.waiting) {
+        // Opened from 'Add <ID> by hand': look it up straight away (a form open for another ID starts again).
+        addReset(want);
+        setTimeout(addLookup, 0);
+      } else if (!addv.focus && addv.phase === "id") addv.focus = addId("pdb");
+    }
+    const idForm = document.getElementById("mp-add-id");
+    if (idForm && idForm.tagName === "FORM") {
+      idForm.addEventListener("input", () => { addv.typed = idForm.elements.pdb.value; });
+      idForm.addEventListener("submit", (ev) => { ev.preventDefault(); addv.typed = idForm.elements.pdb.value; addLookup(); });
+    }
+    // The suggestions finished loading while a lookup waited for them.
+    if (addv.waiting && (auto.cands || auto.error)) { addv.waiting = false; setTimeout(addLookup, 0); }
+    const other = document.getElementById("mp-add-other");
+    if (other) other.addEventListener("click", () => { addReset(addv.id); addv.focus = addId("pdb"); addPaint(); });
+    const retry = document.getElementById("mp-add-retry");
+    // Keep what was typed: RCSB only fills the fields still empty (and nothing changes if it is still down).
+    if (retry) retry.addEventListener("click", () => { addRead(); const kept = { ...addv.f }; addv.typed = addv.id; addLookup(kept); });
+    const form = document.getElementById("mp-add-form");
+    if (form) {
+      form.addEventListener("input", (ev) => {
+        addRead();
+        const path = ev.target.dataset && ev.target.dataset.add;
+        if (path && addv.err[path]) {
+          // Re-check the field being fixed, so its message clears as soon as it is right.
+          const errs = checkDraft(addDraft(), addv.id);
+          if (!errs[path] && path !== "related" && path !== "released") {
+            delete addv.err[path];
+            ev.target.removeAttribute("aria-invalid");
+            const box = document.getElementById(`${addId(path)}-err`);
+            if (box) box.textContent = "";
+          }
+        }
+      });
+      form.addEventListener("change", (ev) => {
+        addRead();
+        if (ev.target.dataset.add === "placement") {
+          document.getElementById(addId("owner")).disabled = addv.f.placement === "parent";
+          form.querySelector(".mp-ed-related-line").classList.toggle("is-hidden", addv.f.placement !== "related");
+          addv.msg = ""; document.getElementById("mp-add-msg").textContent = "";
+        }
+      });
+      form.addEventListener("submit", (ev) => { ev.preventDefault(); if (!addv.saving) addSubmit(); });
+    }
+    // After renderNow has put focus back where it was.
+    if (addv.focus) { state.focusHeading = false; setTimeout(addFocus, 0); }
+  }
+
+  // Remove a structure that was added by hand (there is no suggestion for it to
+  // go back to). deps: pushed structures listed under it in the database, taken
+  // out of the database in the same save (as undoDecision does).
+  function removeManual(pdb, deps = []) {
+    const prev = curation.entries[pdb];
+    if (!isManual(prev) || optimistic.has(pdb)) return;
+    if (!signedIn()) { toast("Sign in on the Curators tab to decide.", { kind: "error" }); return; }
+    if (lastDecision && lastDecision.pdb === pdb) lastDecision = null;
+    const also = deps.filter((p) => isPushed(curation.entries[p]) && !optimistic.has(p)).map((p) => {
+      const { pushed: _p, ...entry } = curation.entries[p];
+      return { pdb: p, entry, expect: JSON.stringify(curation.entries[p]), action: "unpush",
+               detail: `Removed ${p} from the database (it goes under ${String(entry.owner).toUpperCase()}, which was removed); it stays approved, waiting to be pushed` };
+    });
+    const was = prev.status === "approved" ? `approved ${where(prev).replace(/^as /, "")}${isPushed(prev) ? ", in the database" : ""}` : "in Editing";
+    decide({
+      pdb, entry: null, action: "remove", also,
+      detail: `Removed ${pdb}, which had been added by hand (was ${was})`,
+      message: `Curator ${cur.user.login}: remove ${pdb} (added manually)`,
+      done: (removed) => {
+        drafts.delete(pdb);
+        toast(`Removed ${pdb}. It had been added by hand, so it is gone from the curators' lists${isPushed(prev) ? " and from the database" : ""}.`
+          + (removed.length ? ` ${listIds(removed)} ${removed.length === 1 ? "was" : "were"} removed from the database with it and ${removed.length === 1 ? "stays" : "stay"} approved.` : ""),
+              { timeout: removed.length ? 12000 : undefined });
+      },
+    });
+  }
+  async function confirmRemoveManual(pdb, opener) {
+    const d = curation.entries[pdb];
+    if (!isManual(d) || optimistic.has(pdb)) return;
+    const deps = isPushed(d) ? withPushedDependents([pdb]).slice(1) : [];
+    const ok = await confirmDialog({
+      title: `Remove ${pdb}?`,
+      text: `${pdb} was added by hand, not suggested by the automation, so there is no suggestion for it to go back to: removing it takes it off the site`
+        + `${isPushed(d) ? ", out of the database" : ""}, with its listing and note.`
+        + (deps.length ? ` ${listIds(deps)} ${deps.length === 1 ? "is" : "are"} listed under ${pdb} in the database, so ${deps.length === 1 ? "it is" : "they are"} removed from the database too and ${deps.length === 1 ? "stays" : "stay"} approved.` : "")
+        + " The weekly job may suggest it later like any other structure.",
+      confirm: `Remove ${pdb}`, opener,
+    });
+    if (ok) removeManual(pdb, deps);
   }
 
   // ---- Automation › Compared with the Vercel demo ------------------------------
@@ -7023,7 +8054,7 @@ links.addEventListener("click", (event) => {
   // The step an approved structure is at: [index into PIPE, plain sentence].
   function stageOf(pdb, d) {
     const at = (k) => PIPE.findIndex((x) => x[0] === k);
-    if (isEditing(d)) return [at("edit"), "Confirmed as a membrane protein: check and edit its listing, then approve it."];
+    if (isEditing(d)) return [at("edit"), `${isManual(d) ? "Added by hand" : "Confirmed as a membrane protein"}: check and edit its listing, then approve it.`];
     if (!isObj(d) || d.status !== "approved") return null;
     if (inOfficial(pdb)) return [PIPE.length - 1, isPushed(d) ? `done, the official snapshot of ${snapDate()} lists it.` : "already listed there, so there is no need to push it."];
     if (!isPushed(d)) return [at("push"), "Approved, waiting to be pushed to the database."];
@@ -7106,7 +8137,7 @@ links.addEventListener("click", (event) => {
                     placed ? "" : `${owner} is not in the database yet`,
                     d.note ? `curator note: ${plain(d.note)}` : ""].filter(Boolean).join("; ");
       return [pdb, txt(m.name) || plain(d.title), METHOD[String(d.method || "").toUpperCase()] || plain(d.method), txt(m.species), txt(m.taxonomicDomain),
-              txt(m.expressedInSpecies), txt(m.resolution) || (d.res != null ? String(d.res) : ""), txt(m.description),
+              txt(shownHost(m.species, m.expressedInSpecies)), txt(m.resolution) || (d.res != null ? String(d.res) : ""), txt(m.description),
               sg ? sg.group.name : "", sg ? strip(sg.name) : plain(d.subgroup), bib, `https://www.rcsb.org/structure/${pdb}`,
               `https://blanco.biomol.uci.edu/mpstruc/#/${pdb}`, pmid ? `https://www.ncbi.nlm.nih.gov/pubmed/?term=${pmid}` : "",
               doi ? `https://doi.org/${doi}` : "", placed ? "Ready for yes" : "", memo].map(q).join(",");
@@ -7135,6 +8166,7 @@ links.addEventListener("click", (event) => {
     return `<article class="mp-rej-row mp-appr-row mp-ready-row${conf ? " mp-cur" : ""}${checked ? " selected" : ""}${saving ? " saving" : ""}" id="c-${id}" aria-labelledby="up-h-${id}"${conf ? ` style="${curatorVars(conf.login)}" data-curator="${esc(conf.login)}"` : ""}>
       <input type="checkbox" class="mp-rej-check mp-up-check" id="up-sel-${id}" data-pdb="${id}"${checked ? " checked" : ""}${off} aria-label="Select ${id}">
       <div class="mp-rej-main">
+        ${isPdbId(r.pdb) ? preview(r.pdb, "sm", "mp-row-preview") : ""}
         <div class="mp-rej-head">
           ${pdbOut(r.pdb, { labelId: `up-h-${r.pdb}` })}${emdbLinks(r.pdb)}
           <a class="mp-of" href="${listing ? esc(listing) : `#/pdb/${id}/about`}">${listing ? "View listing" : "PDB details"}</a>
@@ -7142,15 +8174,16 @@ links.addEventListener("click", (event) => {
           <span class="mp-badge${badge}">${esc(PLACEMENT_LABEL[d.placement] || d.placement)}</span>
           ${mpMark(sent ? "sent" : "out")}
           ${r.edited ? '<span class="mp-badge edited">Edited</span>' : ""}
+          ${isManual(d) ? '<span class="mp-badge manual">Added by hand</span>' : ""}
           ${saving ? '<span class="mp-saving">Saving…</span>' : ""}
         </div>
         <p class="mp-rej-name">${r.name || esc(r.title || r.pdb)}</p>
         ${stageLine(r.pdb, d)}
-        <p class="mp-appr-where"><span class="mp-of">Goes to:</span> ${apprWhere(d)}</p>
+        <p class="mp-appr-where mp-place-band"><span class="mp-place-label">Goes to:</span> ${apprWhere(d)}</p>
         ${r.unplaced ? `<p class="mp-rej-wait">Not shown in the database: ${esc(String(d.owner).toUpperCase())}, the entry it goes under, is not listed there. Check where it goes before uploading it (its Status in the form download is left blank).</p>` : ""}
         ${d.note ? `<p class="mp-rej-note"><span class="mp-of">Curator note:</span> ${esc(plain(d.note))}</p>` : ""}
         <dl class="mp-rej-facts">
-          ${conf ? `<div><dt>Confirmed by</dt><dd>${curatorChip(conf.login, conf.name, { label: "Confirmed as a membrane protein by" })}</dd></div>` : ""}
+          ${conf ? `<div><dt>${isManual(d) ? "Added by hand by" : "Confirmed by"}</dt><dd>${curatorChip(conf.login, conf.name, { label: isManual(d) ? "Added by hand by" : "Confirmed as a membrane protein by" })}</dd></div>` : ""}
           <div><dt>Approved by</dt><dd>${esc(r.who || "unknown")}</dd></div>
           <div><dt>Pushed</dt><dd>${esc(r.pushedBy || "a curator")}, <time datetime="${esc(r.pushedAt)}">${esc(fmtDate(r.pushedAt))}</time></dd></div>
           <div><dt>Submitted to mpstruc</dt><dd>${sent ? `${esc(plain(d.submitted.byName || d.submitted.by))}, <time datetime="${esc(plain(d.submitted.at))}">${esc(fmtDate(d.submitted.at))}</time>` : "Not yet"}</dd></div>
@@ -7185,8 +8218,8 @@ links.addEventListener("click", (event) => {
       ${pipeline("upload")}
       <p class="mp-summary">Structures in this site's database that the official mpstruc does not list yet. This is the list to upload from:
         download them for the mpstruc entry form (one row per structure, in the form's columns) or as mpstruc XML, enter them in mpstruc, then
-        ${signedIn() ? "press <b>Mark as submitted to mpstruc</b>" : "a signed-in curator marks them as submitted"}. Each week the site reads the newest
-        official mpstruc file (now the snapshot of ${esc(snapDate())}); a structure it lists is marked ${mpMark("in")} by itself and leaves this list.</p>
+        ${signedIn() ? "press <b>Mark as submitted to mpstruc</b>" : "a signed-in curator marks them as submitted"}. Each day the site checks the newest
+        official mpstruc file (last change in mpstruc: ${esc(snapDate())}; days without a change leave this date as it is); a structure it lists is marked ${mpMark("in")} by itself and leaves this list.</p>
       <form class="mp-filters mp-rej-filters" id="mp-up-filters" role="search" aria-label="Filter structures to upload">
         <label>Show<select name="show" id="mp-up-show">${opt("", `All not in mpstruc (${counts.all})`)}${opt("waiting", `Not submitted yet (${counts.all - counts.sent})`)}${opt("sent", `Submitted, waiting for mpstruc (${counts.sent})`)}</select></label>
         <label class="mp-rej-q">Search<input type="search" name="q" id="mp-up-q" value="${esc(up.q)}" placeholder="PDB ID, name, subfamily, curator" autocomplete="off"></label>
@@ -7226,7 +8259,7 @@ links.addEventListener("click", (event) => {
     });
     mutate({ changes, action: on ? "submit" : "unsubmit", what: on ? `mark ${subject(ids)} as submitted` : `mark ${subject(ids)} as not submitted`,
              message: `Curator ${cur.user.login}: mark ${listIds(ids)} as ${on ? "" : "not "}submitted to mpstruc`,
-             done: (ok, miss, before) => afterRej(on ? `Marked ${subject(ok)} as submitted to mpstruc. ${ok.length === 1 ? "It is" : "They are"} marked In mpstruc by itself once the weekly check finds ${ok.length === 1 ? "it" : "them"} in the official file.`
+             done: (ok, miss, before) => afterRej(on ? `Marked ${subject(ok)} as submitted to mpstruc. ${ok.length === 1 ? "It is" : "They are"} marked In mpstruc by itself once the daily check finds ${ok.length === 1 ? "it" : "them"} in the official file.`
                  : `Marked ${subject(ok)} as not submitted to mpstruc.`, ok, miss, before, written, on ? "marking as submitted" : "marking as not submitted",
                { undo: { action: on ? "unsubmit" : "submit", detail: (p) => `Undid marking ${p} as ${on ? "" : "not "}submitted to mpstruc` } }) });
   }
@@ -7741,6 +8774,8 @@ links.addEventListener("click", (event) => {
   // On a card or row: the button, the count of what was already said, and (opened) the form and the list.
   function fbBlock(pdb) {
     if (!PDB_RE.test(String(pdb || ""))) return "";
+    // Added by hand: there is no AI draft to fix or redraft (feedback left before it was added still shows).
+    if (isManual(curation.entries[pdb]) && !fbFor(pdb).length) return "";
     const id = esc(pdb), items = fbFor(pdb), can = signedIn(), open = fb.open.has(pdb) && items.length > 0;
     const f = fb.form && fb.form.pdb === pdb ? fb.form : null;
     const nOpen = items.filter((i) => !fbIsDone(i)).length, saving = fb.ops.some((op) => op.pdbs.includes(pdb));
@@ -9167,6 +10202,9 @@ links.addEventListener("click", (event) => {
     const h = location.hash.replace(/^#\/?/, "");
     if (h !== lastRoute) { state.limit = PAGE; edv.focus = null; }
     pendingScroll.clear();
+    centring.pending = false;
+    centring.active = false;
+    clearTimeout(centring.timer);
     state.focusHeading = lastRoute !== "" || h !== "";
     if (h.split("/")[0] !== lastRoute.split("/")[0]) { rej.selected.clear(); rej.changing = null; appr.selected.clear(); up.selected.clear(); }
     // 'Edited only' and an open editor belong to the Approved lists: leaving them drops both (what was typed is kept).
@@ -9189,7 +10227,7 @@ links.addEventListener("click", (event) => {
     render();
     // A card opened from a link (pendingScroll) is scrolled to by render(); a smooth scroll
     // to the top here (html { scroll-behavior: smooth }) would run after it and win.
-    if (!pendingScroll.id) window.scrollTo({ top: 0, behavior: "instant" });
+    if (!pendingScroll.id && !centring.pending) window.scrollTo({ top: 0, behavior: "instant" });
   }
 
   // Replacing the page blurs a focused input, which can fire "change" and call
@@ -9328,6 +10366,7 @@ links.addEventListener("click", (event) => {
       else if (kind === "curators") { app.innerHTML = viewCurators(); wireCurators(); }
       else if (kind === "rejected") { app.innerHTML = viewRejected(arg); wireRejected(arg); }
       else if (kind === "approved") { app.innerHTML = viewApproved(arg); wireApproved(arg); }
+      else if (kind === "editing" && /^add(\/|$)/.test(arg)) { app.innerHTML = viewAdd(); wireAdd(arg); }
       else if (kind === "editing") { app.innerHTML = viewEditing(arg); wireEditing(arg); }
       else if (kind === "feedback") app.innerHTML = viewFeedback();
       else { app.innerHTML = viewLog(); wireLog(); }
@@ -9365,16 +10404,25 @@ links.addEventListener("click", (event) => {
       return;
     }
 
+    // #/entry/<key>/<PDB ID> (older links): the subfamily list, opened at that PDB ID.
+    if (kind === "entry" && state.byKey.has(arg.split("/")[0]) && PDB_RE.test((arg.split("/")[1] || "").toUpperCase())) {
+      const to = atHash(state.byKey.get(arg.split("/")[0]), arg.split("/")[1]);
+      history.replaceState(null, "", to);
+      lastRoute = to.slice(2);
+      renderNow();
+      return;
+    }
     let main, currentSg = null, csv = null;
-    if (kind === "sg" && state.sgOf.has(arg)) {
-      const v = viewSubgroup(state.sgOf.get(arg));
+    const [sgKey, sgWant = ""] = kind === "sg" ? arg.split("/") : [];
+    if (kind === "sg" && state.sgOf.has(sgKey)) {
+      // #/sg/<key>/<PDB ID>: the whole list, the box of that PDB ID highlighted and centred.
+      state.focusPdb = PDB_RE.test(sgWant.toUpperCase()) ? sgWant.toUpperCase() : "";
+      const f = state.focusPdb;
+      const v = viewSubgroup(state.sgOf.get(sgKey), f ? `${placedLine(f)}${rejectedNote(f)}${stagedNote(f)}` : "");
       main = v.html; currentSg = v.sg; csv = [v.pool.filter(matches), v.filename];
     } else if (kind === "entry" && state.byKey.has(arg.split("/")[0])) {
-      // #/entry/<key>/<PDB ID>: the listing opened for that PDB ID (highlighted, with where it is placed).
-      const [key, want = ""] = arg.split("/");
-      const e = state.byKey.get(key), focus = PDB_RE.test(want.toUpperCase()) ? want.toUpperCase() : "";
-      state.focusPdb = focus;
-      main = viewEntry(e, focus); currentSg = e.sg;
+      const e = state.byKey.get(arg.split("/")[0]);
+      main = viewEntry(e); currentSg = e.sg;
     } else if (kind === "pdb" && arg) {
       main = viewPdb(arg.replace(/\/about$/i, "").toUpperCase());
     } else if (kind === "find" && arg) {
@@ -9389,8 +10437,9 @@ links.addEventListener("click", (event) => {
       main = viewHome();
     }
     const q = kind === "search" && !arg.startsWith("*") ? arg : kind === "find" ? arg.toUpperCase() : "";
-    app.innerHTML = `<div class="mp-layout">${sidebar(currentSg)}<div>${searchBox(q)}${main}</div></div>`;
+    app.innerHTML = `<div class="mp-layout${sideHidden ? " mp-side-off" : ""}">${sidebar(currentSg)}<div><div class="mp-dbbar">${sideToggle()}${searchBox(q)}</div>${main}</div></div>`;
     mountPreviews();
+    wireSideToggle();
     wireSearch();
     wireFilters();
     if (csv) wireCsv(csv[0], csv[1]);
@@ -9398,17 +10447,17 @@ links.addEventListener("click", (event) => {
     if (moreBtn) moreBtn.addEventListener("click", () => {
       state.limit += PAGE;
       const y = window.scrollY;
-      const before = app.querySelectorAll(".mp-view > .mp-entry").length;
+      const before = app.querySelectorAll(".mp-view > .mp-entry, .mp-nest > .mp-entry").length;
       setTimeout(() => {
         render();
         window.scrollTo(0, y);
-        const next = app.querySelectorAll(".mp-view > .mp-entry")[before];
+        const next = app.querySelectorAll(".mp-view > .mp-entry, .mp-nest > .mp-entry")[before];
         if (next) { next.setAttribute("tabindex", "-1"); next.focus({ preventScroll: true }); }
       }, 0);
     });
     const status = document.getElementById("mp-status");
     const summary = app.querySelector(".mp-toolbar .mp-summary");
-    const h2 = app.querySelector(".mp-view h2");
+    const h2 = app.querySelector(".mp-view .mp-band-sub") || app.querySelector(".mp-view h2");
     if (status) status.textContent = summary ? summary.textContent : (h2 ? h2.textContent : "");
     restoreFocus(focusName, hadFocus, h2);
     const side = app.querySelector(".mp-side > details");
@@ -9416,42 +10465,74 @@ links.addEventListener("click", (event) => {
     const curLink = app.querySelector(".mp-side a.current");
     const sideBox = app.querySelector(".mp-side");
     if (curLink && sideBox) sideBox.scrollTop = curLink.offsetTop - sideBox.clientHeight / 2;
-    // A daughter or related line asked for: bring it into view (after route() has scrolled to the top).
-    const hit = state.scrollHit && app.querySelector(".mp-hit");
+    // The box (or related line) a link asked for: to the middle of the window. route() then
+    // leaves the scroll position alone (centring.pending) instead of going to the top.
+    const want = state.scrollHit;
     state.scrollHit = false;
-    if (hit) requestAnimationFrame(() => hit.scrollIntoView({ block: "center" }));
+    if (want && centreHit()) {
+      centring.pending = true;
+      // Keyboard and screen-reader users start at the box they asked for, not the page heading.
+      // Also when focus was left on another box of the same list (box ids survive a
+      // re-render): only a form field the reader is typing in keeps it.
+      const t = hitTarget(), a = document.activeElement;
+      if (t && !(a && a.matches && a.matches("input, textarea, select"))) focusEl(t.box);
+    }
   }
 })();
 
 // ---------------------------------------------------------------------------
-// 3D structure viewer (window.mpMol). Draws proteins as a cartoon in the
-// traditional RCSB/PyMOL style on a plain 2D canvas: alpha-helices as coiled
-// red ribbons, beta-strands as gold arrows, loops as a thin grey tube (colours
-// from the --mol-* tokens in css/style.css). Used by the mpstruc.html hero
-// (4MBS from data/4mbs.json, in a lipid bilayer, with maraviroc) and by small
-// previews of any PDB entry (C-alpha coordinates from the RCSB ModelServer,
-// secondary structure from the RCSB Data API).
-//   mpMol.mount(canvas, model, {autoRotate, membrane, key, tiltKeys}) -> viewer
+// 3D structure viewer (window.mpMol). Draws proteins as a soft, glossy cartoon
+// on a plain 2D canvas, from C-alpha atoms only: alpha-helices as coiled
+// ribbons (lighter inner face), beta-strands as arrows with dark edges, loops
+// as round shaded tubes. Each chain has its own colour (--mol-chain-1..12 in
+// css/style.css, with dark-mode variants; chains 13+ reuse the hues in a
+// lighter, then a deeper step). With SPECTRUM_SINGLE set, a structure with one
+// chain is coloured N- to C-terminus (--mol-spec-1..6) instead.
+// Shading: two-sided Lambert + Blinn specular per ribbon quad, a cheap
+// ambient-occlusion term (residues with many C-alpha neighbours are darker),
+// depth fog towards the backdrop, and dark edges/rims as outlines (heavier on
+// small canvases, where fine ribbons would otherwise blur together).
+// Used by the mpstruc.html hero (4MBS from data/4mbs.json, in a lipid
+// bilayer, with maraviroc) and by previews of any PDB entry (C-alpha
+// coordinates from the RCSB ModelServer; secondary structure and molecule
+// names from one RCSB Data API request).
+//   mpMol.mount(canvas, model, {autoRotate, membrane, key, tiltKeys, onModel}) -> viewer
 //   mpMol.load(pdbId) -> Promise<model>   (cached in memory per PDB ID)
-// Each canvas has at most one animation loop; nothing animates offscreen, in a
-// hidden tab or under prefers-reduced-motion (still canvases redraw on drag).
+//   mpMol.legend(model, {compact}) -> HTML of the chain key; mpMol.describe(model) -> text
+// Zoom: wheel or pinch while the canvas has focus (or with Ctrl), +/- keys;
+// double-click or 0 resets. Each canvas has at most one animation loop;
+// nothing animates offscreen, in a hidden tab or under prefers-reduced-motion.
 // ---------------------------------------------------------------------------
 (function () {
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
   const darkMq = window.matchMedia("(prefers-color-scheme: dark)");
   const live = new Set();
-  const views = new Map();  // remembered rotation per key, so a re-render keeps the view
+  const views = new Map();  // remembered rotation/zoom per key, so a re-render keeps the view
   const byCanvas = new WeakMap();
+  // Offscreen viewers do not redraw on a resize or theme change (a page of
+  // many previews would redraw them all in one frame); they are marked stale
+  // and catch up when they scroll into view.
+  const refresh = (v, what) => {
+    v.stale = v.stale | what;
+    if (!v.onScreen) return;
+    if (v.stale & 1) v.resize(); else if (v.stale & 2) v.readTheme();
+    v.stale = 0;
+    v.request();
+  };
   const io = new IntersectionObserver((entries) => entries.forEach((e) => {
     const v = byCanvas.get(e.target);
-    if (v) { v.onScreen = e.isIntersecting; v.wake(); }
+    if (!v) return;
+    v.onScreen = e.isIntersecting;
+    v.seen = performance.now();
+    if (v.onScreen && v.stale) refresh(v, 0);
+    v.wake();
   }));
   const ro = new ResizeObserver((entries) => entries.forEach((e) => {
     const v = byCanvas.get(e.target);
-    if (v) { v.resize(); v.request(); }
+    if (v) refresh(v, 1);
   }));
   document.addEventListener("visibilitychange", () => live.forEach((v) => v.wake()));
-  const retheme = () => live.forEach((v) => { v.readTheme(); v.request(); });
+  const retheme = () => live.forEach((v) => refresh(v, 2));
   darkMq.addEventListener("change", retheme);
   reduce.addEventListener("change", () => live.forEach((v) => v.wake()));
 
@@ -9464,12 +10545,36 @@ links.addEventListener("click", (event) => {
   const len3 = (a) => Math.hypot(a[0], a[1], a[2]);
   const unit3 = (a) => { const l = len3(a); return l > 1e-6 ? [a[0] / l, a[1] / l, a[2] / l] : null; };
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const escH = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+  // ---- colour slots ----------------------------------------------------------
+  // Slot 0-35: chain colours. 12 hues, ordered so that neighbouring palette
+  // entries (and next-but-one) stay at least CIELAB ΔE 20 apart in normal
+  // vision and simulated deutan/protan/tritan vision (Machado 2009 at full
+  // severity, CIE76, cyclically, as chains 12 and 13 also meet), in both themes. Chains
+  // are coloured in file order, where ring neighbours usually follow each other.
+  // Chains 13-24 take the lighter step (slots 12-23) and chains 25-36 the deeper
+  // step (slots 24-35) of the hues, shifted by half and a quarter of the palette
+  // so that a chain and the one 12 places earlier (often its partner in a
+  // stacked ring) differ in hue as well as shade. Slots 40-55: N-to-C spectrum.
+  const HUES = 12, SPEC0 = 40, SPECN = 16, SPECTRUM_SINGLE = false;
+  const HUE_NAMES = ["blue", "ochre", "rose", "orchid", "olive", "violet",
+                     "cyan", "orange", "slate blue", "green", "blue-grey", "rust"];
+  const STEP_NAMES = ["", "light ", "dark "], STEP_SHIFT = [0, 6, 3];
+  const chainSlot = (i) => {
+    const step = Math.floor(i / HUES) % 3;
+    return step * HUES + ((i % HUES) + STEP_SHIFT[step]) % HUES;
+  };
+  const slotName = (slot) => STEP_NAMES[Math.floor(slot / HUES) % 3] + HUE_NAMES[slot % HUES];
+  const specSlot = (k, n) => SPEC0 + Math.min(SPECN - 1, Math.floor((k / Math.max(1, n - 1)) * (SPECN - 1) + 0.5));
 
   // ---- cartoon geometry ------------------------------------------------------
   // Widths in Å: helix ribbon, strand ribbon, arrowhead base, loop tube diameter.
-  const RIB = { H: 2.4, E: 2.0, A: 3.2, C: 0.6, Y: 4.2 };  // Y: helix cylinder diameter
+  const RIB = { H: 2.6, E: 2.2, A: 3.6, C: 0.75, Y: 4.2 };  // Y: helix cylinder diameter
   const CLS = { H: 0, E: 1, C: 2 };
-  const SUB_MAX = 6;
+  const SUB_MAX = 8;
+  const baseOf = (col, cls, faint) => (col * 3 + CLS[cls]) * 2 + (faint ? 1 : 0);
+  const aoQ = (r) => Math.max(0, Math.min(3, Math.round((r.ao || 0) * 3)));
 
   // Helices shorter than 3 residues and strands shorter than 2 are drawn as loop.
   function tidySS(run) {
@@ -9482,11 +10587,12 @@ links.addEventListener("click", (event) => {
     }
   }
 
-  // Residues [{p, c, ss, faint}] -> flat primitive lists: ribbon quads (4 corners
-  // each, plus a face normal) and tube segments (2 ends, plus a diameter).
-  // `s` converts Å to model units. With `trace`, every residue step is a single
-  // tube whose width follows the secondary structure (for very large structures).
-  // With `axis`, helices are cylinders along their axis and the rest is ribbon.
+  // Residues [{p, c, ss, faint, col, ao}] -> flat primitive lists: ribbon quads
+  // (4 corners, a face normal, a colour base and an occlusion step each) and
+  // tube segments (2 ends, a diameter, colour base, occlusion). `s` converts Å
+  // to model units. With `trace`, every residue step is a single tube whose
+  // width follows the secondary structure (for very large structures). With
+  // `axis`, helices are cylinders along their axis and the rest is ribbon.
   function cartoon(res, sub, s, trace, axis) {
     const runs = [];
     let cur = [];
@@ -9496,7 +10602,7 @@ links.addEventListener("click", (event) => {
       cur.push(r);
     }
     if (cur.length) runs.push(cur);
-    const out = { qp: [], qn: [], qk: [], tp: [], tw: [], tk: [] };
+    const out = { qp: [], qn: [], qk: [], qa: [], tp: [], tw: [], tk: [], ta: [] };
     for (const run of runs) {
       if (run.length < 2) continue;
       tidySS(run);
@@ -9505,11 +10611,10 @@ links.addEventListener("click", (event) => {
           const ss = run[i].ss === run[i + 1].ss ? run[i].ss : "C";
           out.tp.push(...run[i].p, ...run[i + 1].p);
           out.tw.push((ss === "C" ? RIB.C * 1.6 : RIB[ss]) * s);
-          out.tk.push(CLS[ss] * 2 + (run[i].faint ? 1 : 0));
+          out.tk.push(baseOf(run[i].col, ss, run[i].faint));
+          out.ta.push(aoQ(run[i]));
         }
       } else if (axis) {
-        // Split at helices: each helix becomes a cylinder, the pieces between
-        // (sharing the helix's end residues, as loop) stay ribbon and tube.
         let from = 0;
         for (let i = 0; i < run.length;) {
           if (run[i].ss !== "H") { i++; continue; }
@@ -9527,29 +10632,28 @@ links.addEventListener("click", (event) => {
     return out;
   }
 
-  // A helix as a cylinder: a thick tube through the running mean of C-alpha
-  // i..i+3 (which lies on the helix axis), extended to the first and last
-  // turn, with thin loop tubes to the end C-alphas.
+  // A helix as a cylinder through the running mean of C-alpha i..i+3.
   function addCylinder(h, s, out) {
-    const n = h.length, P = h.map((r) => r.p), k = h[0].faint ? 1 : 0;
+    const n = h.length, P = h.map((r) => r.p);
     let A = [];
     if (n >= 4) {
       for (let i = 0; i + 3 < n; i++) A.push(mul3(add3(add3(P[i], P[i + 1]), add3(P[i + 2], P[i + 3])), 0.25));
+      // Smooth the axis (the 4-residue means still wobble a little), then keep every other point.
+      for (let pass = 0; pass < 2; pass++) A = A.map((a, i) => (i === 0 || i === A.length - 1 ? a : mul3(add3(add3(A[i - 1], A[i + 1]), mul3(a, 2)), 0.25)));
+      if (A.length > 4) A = A.filter((_, i) => i % 2 === 0 || i === A.length - 1);
       const d0 = unit3(sub3(A[Math.min(1, A.length - 1)], A[0])), d1 = unit3(sub3(A[A.length - 1], A[Math.max(0, A.length - 2)]));
-      const e = 2.25 * s;  // 1.5 residues x 1.5 Å rise
+      const e = 2.25 * s;
       if (d0) A.unshift(sub3(A[0], mul3(d0, e)));
       if (d1) A.push(add3(A[A.length - 1], mul3(d1, e)));
     } else A = [P[0], P[n - 1]];
-    const tube = (a, b, w, cls) => { out.tp.push(...a, ...b); out.tw.push(w); out.tk.push(CLS[cls] * 2 + k); };
-    tube(P[0], A[0], RIB.C * s, "C");
-    for (let i = 0; i + 1 < A.length; i++) tube(A[i], A[i + 1], RIB.Y * s, "H");
-    tube(A[A.length - 1], P[n - 1], RIB.C * s, "C");
+    const tube = (a, b, w, cls, r) => { out.tp.push(...a, ...b); out.tw.push(w); out.tk.push(baseOf(r.col, cls, r.faint)); out.ta.push(aoQ(r)); };
+    tube(P[0], A[0], RIB.C * s, "C", h[0]);
+    for (let i = 0; i + 1 < A.length; i++) tube(A[i], A[i + 1], RIB.Y * s, "H", h[Math.min(n - 1, i + 1)]);
+    tube(A[A.length - 1], P[n - 1], RIB.C * s, "C", h[n - 1]);
   }
 
   function addRun(run, sub, s, out) {
     const n = run.length, P = run.map((r) => r.p);
-    // Ribbon face normal per residue: from the C-alpha towards the midpoint of
-    // its neighbours (points at the helix axis; the pleat direction in strands).
     let N = P.map((p, i) => (i > 0 && i < n - 1 ? unit3(sub3(mul3(add3(P[i - 1], P[i + 1]), 0.5), p)) : null));
     for (let i = 1; i < n; i++) if (!N[i] && N[i - 1]) N[i] = N[i - 1];
     for (let i = n - 2; i >= 0; i--) if (!N[i] && N[i + 1]) N[i] = N[i + 1];
@@ -9558,8 +10662,6 @@ links.addEventListener("click", (event) => {
       const N0 = unit3(cross3(t, Math.abs(t[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0]));
       N = P.map(() => N0);
     }
-    // Strands: the pleat flips sign every residue. Make it consistent, then
-    // smooth it twice so the sheet never twists suddenly.
     for (let i = 1; i < n; i++) if (run[i].ss === "E" && run[i - 1].ss === "E" && dot3(N[i], N[i - 1]) < 0) N[i] = mul3(N[i], -1);
     for (let pass = 0; pass < 2; pass++) {
       N = N.map((v, i) => {
@@ -9570,27 +10672,31 @@ links.addEventListener("click", (event) => {
         return unit3(a) || v;
       });
     }
-    const faintOf = (i) => (run[i].faint ? 1 : 0);
+    // Spline guide points: inside a strand, (P[i-1] + 2P[i] + P[i+1]) / 4, which
+    // irons out the ~1 Å pleat zigzag of the C-alphas so strands read as smooth
+    // arrows (strand ends and everything else stay on the C-alphas). The pleat
+    // still sets the strand normals above.
+    const G = P.map((p, i) => (i > 0 && i + 1 < n && run[i].ss === "E" && run[i - 1].ss === "E" && run[i + 1].ss === "E"
+      ? mul3(add3(add3(P[i - 1], P[i + 1]), mul3(p, 2)), 0.25) : p));
     let prevN = N[0];
     for (let i = 0; i + 1 < n; i++) {
-      const p0 = P[i > 0 ? i - 1 : i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2 < n ? i + 2 : i + 1];
+      const p0 = G[i > 0 ? i - 1 : i], p1 = G[i], p2 = G[i + 1], p3 = G[i + 2 < n ? i + 2 : i + 1];
       const a = run[i].ss, b = run[i + 1].ss;
       const strand = a === "E" && b === "E";
       const arrow = strand && (i + 2 >= n || run[i + 2].ss !== "E");
-      // Width along this residue step (t = 0..1), in Å.
       const ws = strand ? (arrow ? RIB.A : RIB.E) : a === "H" ? RIB.H : RIB.C;
       const we = strand ? (arrow ? 0 : RIB.E) : b === "H" ? RIB.H : b === "E" ? RIB.E : RIB.C;
       const tube = !strand && ws === RIB.C && we === RIB.C;
       const width = (t) => (arrow ? RIB.A * (1 - t) : ws + (we - ws) * t * t * (3 - 2 * t));
-      // Ramps between a loop and a ribbon keep the ribbon's own orientation.
+      // Adaptive segments: straight strand bodies need few, coils and ramps more.
+      const nsub = strand && !arrow ? Math.max(2, Math.ceil(sub / 2)) : tube ? Math.max(2, Math.ceil(sub / 2)) : sub;
       let na = N[i], nb = N[i + 1];
       if (a === "C" || (a === "E" && b !== "E")) na = nb;
       if (b === "C") nb = na;
       if (dot3(na, nb) < -0.2 && strand) nb = mul3(nb, -1);
-      const faint = faintOf(i);
       const pts = [];
-      for (let k = 0; k <= sub; k++) {
-        const t = k / sub, t2 = t * t, t3 = t2 * t;
+      for (let k = 0; k <= nsub; k++) {
+        const t = k / nsub, t2 = t * t, t3 = t2 * t;
         const pos = [0, 1, 2].map((c) => 0.5 * (2 * p1[c] + (-p0[c] + p2[c]) * t + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * t2
                                                + (-p0[c] + 3 * p1[c] - 3 * p2[c] + p3[c]) * t3));
         if (tube) { pts.push({ pos }); continue; }
@@ -9603,27 +10709,54 @@ links.addEventListener("click", (event) => {
         prevN = nrm;
         pts.push({ pos, side: cross3(T, nrm), nrm, w: width(t) * s * 0.5 });
       }
-      for (let k = 0; k < sub; k++) {
-        const A = pts[k], B = pts[k + 1];
+      for (let k = 0; k < nsub; k++) {
+        const A = pts[k], B = pts[k + 1], tm = (k + 0.5) / nsub, r = tm < 0.5 ? run[i] : run[i + 1];
         if (tube) {
-          out.tp.push(...A.pos, ...B.pos); out.tw.push(RIB.C * s); out.tk.push(CLS.C * 2 + faint);
+          out.tp.push(...A.pos, ...B.pos); out.tw.push(RIB.C * s); out.tk.push(baseOf(r.col, "C", r.faint)); out.ta.push(aoQ(r));
           continue;
         }
-        // Each quad reaches a little into the next one, so no hairline seams show.
-        const ext = k + 1 < sub || i + 2 < n ? 0.2 : 0;
+        // Overlap each quad slightly with the next (hides antialiasing hairlines);
+        // helices need more because the ribbon twists, smooth flat strands less.
+        const ext = k + 1 < nsub || i + 2 < n ? (strand ? 0.12 : 0.2) : 0;
         const Bp = add3(B.pos, mul3(sub3(B.pos, A.pos), ext));
-        const tm = (k + 0.5) / sub;
         const cls = a === "C" || (a === "E" && b !== "E") ? b : b === "C" ? a : tm < 0.5 ? a : b;
         out.qp.push(...add3(A.pos, mul3(A.side, A.w)), ...add3(Bp, mul3(B.side, B.w)),
                     ...sub3(Bp, mul3(B.side, B.w)), ...sub3(A.pos, mul3(A.side, A.w)));
         out.qn.push(...(unit3(add3(A.nrm, B.nrm)) || A.nrm));
-        out.qk.push(CLS[cls] * 2 + faint);
+        out.qk.push(baseOf(r.col, cls, r.faint));
+        out.qa.push(aoQ(r));
       }
     }
   }
 
-  // Pack the primitive lists (and any ligand atoms) into typed arrays: one
-  // point list, quads first (4 points each), then tubes (2), then atoms (1).
+  // Cheap ambient occlusion: per residue, the number of C-alphas within 10 Å
+  // (grid search), mapped to 0..1 between the 15th and 92nd percentile.
+  function occlusion(res, s) {
+    const G = 10 * s, R2 = G * G, grid = new Map(), cell = (p) => p.map((x) => Math.floor(x / G));
+    res.forEach((r, i) => { const k = cell(r.p).join(); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(i); });
+    const cnt = res.map((r) => {
+      const [x, y, z] = cell(r.p);
+      let c = 0;
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+        for (const j of grid.get(`${x + dx},${y + dy},${z + dz}`) || []) {
+          const q = res[j].p, ex = q[0] - r.p[0], ey = q[1] - r.p[1], ez = q[2] - r.p[2];
+          if (ex * ex + ey * ey + ez * ez < R2) c++;
+        }
+      }
+      return c;
+    });
+    const sorted = cnt.slice().sort((a, b) => a - b);
+    const lo = sorted[Math.floor(sorted.length * 0.15)], hi = sorted[Math.floor(sorted.length * 0.92)];
+    const raw = cnt.map((c) => (hi > lo ? Math.max(0, Math.min(1, (c - lo) / (hi - lo))) : 0));
+    // Smoothed along the chain (5 residues), so neighbouring segments rarely change step.
+    res.forEach((r, i) => {
+      let sum = 0, k = 0;
+      for (let j = Math.max(0, i - 2); j <= Math.min(res.length - 1, i + 2); j++) if (res[j].c === r.c) { sum += raw[j]; k++; }
+      r.ao = sum / k;
+    });
+  }
+
+  // Pack the primitive lists (and any ligand atoms) into typed arrays.
   const ELEM = { C: 0, N: 1, O: 2, F: 3 };
   function pack(geo, lig) {
     const nq = geo.qk.length, nt = geo.tk.length, nl = lig.length;
@@ -9632,23 +10765,32 @@ links.addEventListener("click", (event) => {
     lig.forEach((l, i) => P.set(l.p, (nq * 4 + nt * 2 + i) * 3));
     let zr = 1;
     for (let i = 0; i < P.length; i += 3) zr = Math.max(zr, Math.hypot(P[i], P[i + 1], P[i + 2]));
-    return { nq, nt, nl, P, QN: new Float32Array(geo.qn), QK: Uint8Array.from(geo.qk), TW: new Float32Array(geo.tw),
-             TK: Uint8Array.from(geo.tk), LE: Uint8Array.from(lig, (l) => ELEM[l.e] ?? 0), zr };
+    // Tube ends: bit 0 when a segment's start is not the previous segment's end,
+    // bit 1 when its end is not the next one's start (those get round outline caps).
+    const tp = geo.tp, TE = new Uint8Array(nt);
+    const same = (a, b) => tp[a] === tp[b] && tp[a + 1] === tp[b + 1] && tp[a + 2] === tp[b + 2];
+    for (let t = 0; t < nt; t++) {
+      if (!(t > 0 && same(t * 6, t * 6 - 3))) TE[t] |= 1;
+      if (!(t + 1 < nt && same(t * 6 + 3, t * 6 + 6))) TE[t] |= 2;
+    }
+    return { nq, nt, nl, P, TE, QN: new Float32Array(geo.qn), QK: Uint16Array.from(geo.qk), QA: Uint8Array.from(geo.qa),
+             TW: new Float32Array(geo.tw), TK: Uint16Array.from(geo.tk), TA: Uint8Array.from(geo.ta),
+             LE: Uint8Array.from(lig, (l) => ELEM[l.e] ?? 0), zr };
   }
 
-  // The hero's own file: residues already oriented (membrane normal = y), with
-  // secondary structure from the PDB file and the crystallisation partner marked.
-  // data/4mbs.json marks 227-313 as one helix (HELIX 7 of the PDB file runs
-  // 203-1001, across the rubredoxin insert, and was read by number). The HELIX
-  // records give 228-265, 268-289 and 292-313, so 227, ECL3 (266-267) and the
-  // TM7 / helix 8 kink (290-291) are loop.
   const HERO_COIL = { "4MBS": new Set([227, 266, 267, 290, 291]) };
   function fromHero(d) {
     const coil = HERO_COIL[String(d.pdb).toUpperCase()];
-    const res = d.residues.map((r) => ({ p: r.p, c: d.chain || "A", ss: coil && coil.has(r.n) ? "C" : r.ss || "C",
-                                        faint: r.part !== "ccr5" }));
+    const main = d.residues.filter((r) => r.part === "ccr5").length;
+    let k = 0;
+    const res = d.residues.map((r) => {
+      const faint = r.part !== "ccr5";
+      return { p: r.p, c: d.chain || "A", ss: coil && coil.has(r.n) ? "C" : r.ss || "C", faint,
+               col: faint ? chainSlot(10) : SPECTRUM_SINGLE ? specSlot(k++, main) : chainSlot(0) };
+    });
+    occlusion(res, 1);
     const geo = pack(cartoon(res, 6, 1), d.ligand || []);
-    return { kind: "hero", geo, s: 1, id: d.pdb, ssSource: "pdb" };
+    return { kind: "hero", geo, s: 1, id: d.pdb, ssSource: "pdb", spectrum: SPECTRUM_SINGLE, chainList: [] };
   }
 
   // ---- mmCIF (C-alpha only) ------------------------------------------------
@@ -9661,7 +10803,7 @@ links.addEventListener("click", (event) => {
     const c = (n) => cols.indexOf(n);
     const X = c("Cartn_x"), Y = c("Cartn_y"), Z = c("Cartn_z"), SEQ = c("label_seq_id"), MOD = c("pdbx_PDB_model_num");
     const CH = c("label_asym_id") >= 0 ? c("label_asym_id") : c("auth_asym_id");
-    const ATOM = c("label_atom_id"), EL = c("type_symbol");
+    const ATOM = c("label_atom_id"), EL = c("type_symbol"), AUTH = c("auth_asym_id"), ENT = c("label_entity_id");
     if (X < 0 || Y < 0 || Z < 0 || CH < 0) throw new Error("missing columns");
     const tok = /'[^']*'(?=\s|$)|"[^"]*"(?=\s|$)|\S+/g;
     const out = [], seen = new Set();
@@ -9681,7 +10823,12 @@ links.addEventListener("click", (event) => {
       seen.add(key);
       const p = [+f[X], +f[Y], +f[Z]];
       if (p.some((v) => !Number.isFinite(v))) continue;
-      out.push({ p, c: ch, n: +seq });
+      const r = { p, c: ch, n: +seq };
+      // Author chain ID and entity, so the chain key is right (and groups
+      // copies of one molecule) even when the RCSB Data API request fails.
+      if (AUTH >= 0) r.a = f[AUTH].replace(/^['"]|['"]$/g, "");
+      if (ENT >= 0 && f[ENT] !== "." && f[ENT] !== "?") r.e = f[ENT];
+      out.push(r);
     }
     return out;
   }
@@ -9774,12 +10921,13 @@ links.addEventListener("click", (event) => {
   }
 
   // Residues drawn as a cartoon (more are sampled to a trace); ribbon quads per
-  // structure. Ribbons always get 3-6 quads per residue step so helices coil;
-  // above BUDGET / 3 residues, helices become cylinders along their axis.
-  const MAX_CA = 8000, BUDGET = 16000, SUB_MIN = 3;
+  // structure. Ribbons get 3-8 quads per residue step so helices coil; above
+  // BUDGET / 3 residues, helices become cylinders along their axis.
+  const MAX_CA = 12000, BUDGET = 16000, SUB_MIN = 3;
   // C-alpha list -> drawable model: secondary structure from `ssMap` (RCSB) or
   // estimated, very large structures sampled, oriented by PCA (longest axis
-  // vertical), centred and scaled to a radius of 50 units.
+  // vertical), centred on its bounding box and scaled to a radius of 50 units.
+  // `ssMap.chains` (when present) names each chain: label asym id -> {auth, entity, name}.
   function fromCa(all, id, ssMap) {
     if (all.length < 2) throw new Error("too few residues");
     const n0 = all.length;
@@ -9792,9 +10940,29 @@ links.addEventListener("click", (event) => {
       all.forEach((r) => { if (chainsWith.has(r.c)) r.ss = r.ss || "C"; });
       if (missing.length) estimateSS(missing);
     } else estimateSS(all);
+    // Chain colours in order of appearance (consecutive chains of a ring get
+    // contrasting hues: the palette alternates warm and cool).
+    const order = [];
+    for (const r of all) if (order[order.length - 1] !== r.c && !order.includes(r.c)) order.push(r.c);
+    const slotOf = new Map(order.map((c, i) => [c, chainSlot(i)]));
+    const names = (ssMap && ssMap.chains) || new Map(), firstRes = new Map();
+    for (const r of all) if (!firstRes.has(r.c)) firstRes.set(r.c, r);
+    const chainList = order.map((c) => {
+      const x = names.get(c) || {}, r = firstRes.get(c) || {};
+      return { asym: c, auth: x.auth || r.a || c, entity: x.entity || r.e || "", name: x.name || "", slot: slotOf.get(c) };
+    });
+    const spectrum = SPECTRUM_SINGLE && order.length === 1;
     const step = n0 > MAX_CA ? Math.ceil(n0 / MAX_CA) : 1;
+    // Sampled structures: helix residues move to the helix axis (mean of 4
+    // consecutive C-alphas) first, so the coarser trace stays smooth.
+    if (step > 1) {
+      const ax = all.map((r, i) => {
+        if (r.ss !== "H" || i < 1 || i + 2 >= all.length || all[i - 1].c !== r.c || all[i + 2].c !== r.c) return r.p;
+        return mul3(add3(add3(all[i - 1].p, r.p), add3(all[i + 1].p, all[i + 2].p)), 0.25);
+      });
+      all = all.map((r, i) => ({ ...r, p: ax[i] }));
+    }
     const res = step > 1 ? all.filter((_, i) => i % step === 0) : all;
-    const chains = new Set(res.map((r) => r.c));
     const m = [0, 1, 2].map((k) => res.reduce((s, r) => s + r.p[k], 0) / res.length);
     const cov = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
     for (const r of res) {
@@ -9802,12 +10970,9 @@ links.addEventListener("click", (event) => {
       for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) cov[a][b] += q[a] * q[b];
     }
     const [vals, V] = eigen(cov);
-    const order = [0, 1, 2].sort((a, b) => vals[b] - vals[a]);
+    const ord = [0, 1, 2].sort((a, b) => vals[b] - vals[a]);
     const col = (k) => [V[0][k], V[1][k], V[2][k]];
-    let ey = col(order[0]), ex = col(order[1]), tilt;
-    // Mainly beta (a barrel, say): make the vertical the mean strand direction
-    // (principal axis of the strand vectors, sign-free), which for a barrel is
-    // its axis, and have large previews start looking part-way down it.
+    let ey = col(ord[0]), ex = col(ord[1]), tilt;
     const nE = res.filter((r) => r.ss === "E").length, nH = res.filter((r) => r.ss === "H").length;
     if (step === 1 && nE >= 40 && nE > 0.3 * res.length && nE > nH) {
       const st = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
@@ -9822,32 +10987,41 @@ links.addEventListener("click", (event) => {
       const ox = unit3(sub3(base, mul3(ax, dot3(base, ax))));
       if (ox) { ey = ax; ex = ox; tilt = 1.1; }
     }
-    const ez = cross3(ex, ey);  // keeps handedness
-    let R = 0;
-    const pts = res.map((r) => {
+    const ez = cross3(ex, ey);
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    const nOf = res.length;
+    const pts = res.map((r, k) => {
       const q = sub3(r.p, m);
       const p = [dot3(q, ex), dot3(q, ey), dot3(q, ez)];
-      R = Math.max(R, len3(p));
-      return { p, c: r.c, ss: r.ss || "C", faint: false };
+      for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], p[a]); hi[a] = Math.max(hi[a], p[a]); }
+      return { p, c: r.c, ss: r.ss || "C", faint: false, col: spectrum ? specSlot(k, nOf) : slotOf.get(r.c) };
     });
+    // Centre on the bounding box (tighter framing than the centroid for lopsided complexes).
+    const mid = [0, 1, 2].map((a) => (lo[a] + hi[a]) / 2);
+    let R = 0;
+    pts.forEach((r) => { r.p = sub3(r.p, mid); R = Math.max(R, len3(r.p)); });
     const s = 50 / (R || 1);
-    pts.forEach((r) => { r.p = mul3(r.p, s); });
+    const fitP = new Float32Array(pts.length * 3);
+    pts.forEach((r, i) => { r.p = mul3(r.p, s); fitP.set(r.p, i * 3); });
+    occlusion(pts, s);
     const sub = Math.max(SUB_MIN, Math.min(SUB_MAX, Math.floor(BUDGET / pts.length)));
     const axis = step === 1 && pts.length * SUB_MIN > BUDGET;
     const geo = pack(cartoon(pts, sub, s, step > 1 ? step : 0, axis), []);
-    return { kind: "fit", geo, s, id, residues: n0, chains: chains.size, sampled: step, ssSource: source, tilt, sub,
-             helixAxis: axis };
+    return { kind: "fit", geo, s, id, residues: n0, chains: order.length, chainList, spectrum, sampled: step,
+             ssSource: source, tilt, sub, helixAxis: axis, fitP };
   }
 
-  // Secondary structure as assigned by the RCSB (HELIX_P and SHEET features
-  // of each polymer instance, numbered by label_asym_id and label_seq_id, the
-  // same numbering the ModelServer atoms carry). Resolves to null on failure
-  // (retried on the next call), to an empty map for an entry with no features.
+  // Secondary structure as assigned by the RCSB (HELIX_P and SHEET features of
+  // each polymer instance, numbered by label_asym_id and label_seq_id, the same
+  // numbering the ModelServer atoms carry), plus each instance's author chain
+  // ID and molecule name for the chain key (same request). Resolves to null on
+  // failure (retried on the next call), to an empty map for no features.
   const ssCache = new Map();
   function loadSS(id) {
     if (!ssCache.has(id)) {
-      const q = `{entry(entry_id:"${id.toUpperCase()}"){polymer_entities{polymer_entity_instances{rcsb_id `
-        + "rcsb_polymer_entity_instance_container_identifiers{asym_id} "
+      const q = `{entry(entry_id:"${id.toUpperCase()}"){polymer_entities{rcsb_polymer_entity{pdbx_description} `
+        + "rcsb_polymer_entity_container_identifiers{entity_id} polymer_entity_instances{rcsb_id "
+        + "rcsb_polymer_entity_instance_container_identifiers{asym_id auth_asym_id} "
         + "rcsb_polymer_instance_feature{type feature_positions{beg_seq_id end_seq_id}}}}}}";
       const ctl = "AbortController" in window ? new AbortController() : null;
       const timer = ctl && setTimeout(() => ctl.abort(), 10000);
@@ -9855,11 +11029,15 @@ links.addEventListener("click", (event) => {
         .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
         .then((j) => {
           const map = new Map();
+          map.chains = new Map();
           for (const ent of (j && j.data && j.data.entry && j.data.entry.polymer_entities) || []) {
+            const name = (ent.rcsb_polymer_entity && ent.rcsb_polymer_entity.pdbx_description) || "";
+            const entity = (ent.rcsb_polymer_entity_container_identifiers && ent.rcsb_polymer_entity_container_identifiers.entity_id) || "";
             for (const inst of ent.polymer_entity_instances || []) {
               const ids = inst.rcsb_polymer_entity_instance_container_identifiers;
               const asym = (ids && ids.asym_id) || String(inst.rcsb_id || "").split(".")[1];
               if (!asym) continue;
+              map.chains.set(asym, { auth: (ids && ids.auth_asym_id) || asym, entity, name });
               for (const f of inst.rcsb_polymer_instance_feature || []) {
                 const ss = f.type === "HELIX_P" ? "H" : f.type === "SHEET" ? "E" : null;
                 if (!ss) continue;
@@ -9876,24 +11054,41 @@ links.addEventListener("click", (event) => {
         })
         .catch(() => null)
         .finally(() => clearTimeout(timer));
-      p.then((m) => { if (!m) ssCache.delete(id); });  // retry next time
+      p.then((m) => { if (!m) ssCache.delete(id); });
       ssCache.set(id, p);
     }
     return ssCache.get(id);
   }
 
+  // Models by PDB ID (promises), least recently used first. At most MODEL_CAP are
+  // kept; the oldest ones no open viewer shows are dropped (a long list scrolled
+  // end to end would otherwise keep every model it ever drew).
   const cache = new Map();
+  const MODEL_CAP = 120;
+  const trimCache = () => {
+    if (cache.size <= MODEL_CAP) return;
+    const shown = new Set([...live].map((v) => v.model));
+    for (const [k, p] of cache) {
+      if (cache.size <= MODEL_CAP) break;
+      if (p.model && !shown.has(p.model)) cache.delete(k);
+    }
+  };
+  // At most 3 downloads at a time, newest request first (when scrolling, the
+  // structures now on screen); a request whose near() says it scrolled far away by
+  // its turn is skipped (rejected with .skipped) instead of fetched.
   let active = 0;
   const queue = [];
   const pump = () => {
     while (active < 3 && queue.length) {
-      const [fn, ok, fail] = queue.shift();
+      const [fn, ok, fail, near] = queue.pop();
+      if (near && !near()) { const e = new Error("Scrolled away"); e.skipped = true; fail(e); continue; }
       active++;
       fn().then(ok, fail).finally(() => { active--; pump(); });
     }
   };
-  const limited = (fn) => new Promise((ok, fail) => { queue.push([fn, ok, fail]); pump(); });
-  function load(pdb) {
+  const limited = (fn, near) => new Promise((ok, fail) => { queue.push([fn, ok, fail, near]); pump(); });
+  // opts.near: () => false when the preview asking no longer needs it (see pump).
+  function load(pdb, opts = {}) {
     const id = String(pdb || "").trim().toLowerCase();
     if (!/^[a-z0-9_]{4,12}$/.test(id)) return Promise.reject(new Error("Not a PDB ID"));
     if (!cache.has(id)) {
@@ -9901,14 +11096,18 @@ links.addEventListener("click", (event) => {
       const p = limited(() => Promise.all([
         fetch(url).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.text(); }),
         loadSS(id),
-      ])).then(([t, ss]) => {
+      ]), opts.near).then(([t, ss]) => {
         const m = fromCa(parseCif(t), id.toUpperCase(), ss);
         if (!ss) { m.ssFailed = true; p.text = t; }  // estimated because the request failed
         return m;
       });
-      p.then((m) => { p.model = m; }, () => cache.delete(id));
+      p.then((m) => { p.model = m; trimCache(); }, () => { if (cache.get(id) === p) cache.delete(id); });
       cache.set(id, p);
-    } else retrySS(id);
+    } else {
+      const p = cache.get(id);
+      cache.delete(id); cache.set(id, p);  // most recently used
+      retrySS(id);
+    }
     return cache.get(id);
   }
   // A model whose secondary-structure request failed is drawn from the
@@ -9928,19 +11127,121 @@ links.addEventListener("click", (event) => {
   }
   const peek = (pdb) => { const p = cache.get(String(pdb || "").toLowerCase()); return p && p.model; };
 
+  // ---- chain key and description ---------------------------------------------
+  // CSS colour of a slot, as the canvas computes it (lighter/deeper steps for
+  // chains 13-36 via color-mix, so the swatches follow dark mode by themselves).
+  function slotCss(slot) {
+    const h = (slot % HUES) + 1, step = Math.floor(slot / HUES) % 3, v = `var(--mol-chain-${h})`;
+    return step === 0 ? v : step === 1 ? `color-mix(in srgb, ${v} 68%, #fff)` : `color-mix(in srgb, ${v} 72%, #000)`;
+  }
+  const cap = (s, n) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
+  // RCSB names are often all capitals: "AQUAPORIN Z" -> "Aquaporin Z".
+  const sentence = (s) => (s && s === s.toUpperCase() && /[A-Z]{3}/.test(s)
+    ? s.toLowerCase().replace(/^\w/, (c) => c.toUpperCase()).replace(/\b([a-z])(?=\d|\b)/g, (c) => c.toUpperCase())
+    : s);
+  // Chain IDs with runs collapsed: A, B, C, D, F -> "A–D, F" (single letters only).
+  function idRanges(ids) {
+    const out = [];
+    for (let i = 0; i < ids.length;) {
+      let j = i;
+      const one = (x) => /^[A-Za-z]$/.test(x);
+      while (j + 1 < ids.length && one(ids[i]) && one(ids[j + 1]) && ids[j + 1].charCodeAt(0) === ids[j].charCodeAt(0) + 1) j++;
+      out.push(j - i >= 2 ? `${ids[i]}–${ids[j]}` : ids.slice(i, j + 1).join(", "));
+      i = j + 1;
+    }
+    return out.join(", ");
+  }
+  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  // Author chain IDs in reading order: shorter first, numbers by value, else
+  // by code point (A–Z, then a–z), so runs collapse into ranges.
+  const byId = (x, y) => x.auth.length - y.auth.length
+    || (/^\d+$/.test(x.auth) && /^\d+$/.test(y.auth) ? x.auth - y.auth : x.auth < y.auth ? -1 : x.auth > y.auth ? 1 : 0);
+  // Chains grouped by molecule (entity), each group's chains sorted by ID
+  // (colours stay assigned in file order; each chip carries its own colour).
+  function groups(model) {
+    const by = new Map();
+    for (const c of model.chainList || []) {
+      const k = c.entity || c.name || c.asym;
+      if (!by.has(k)) by.set(k, { name: sentence(c.name), chains: [] });
+      by.get(k).chains.push(c);
+    }
+    const gs = [...by.values()];
+    gs.forEach((g) => g.chains.sort(byId));
+    return gs;
+  }
+  // The chain key. Large previews: one row per molecule (name, "chains A–L",
+  // one chip per chain in its colour). `compact` (small previews): a strip of
+  // chain-coloured dots and "N chains".
+  function legend(model, opts = {}) {
+    const maxG = opts.maxGroups || 5, maxC = opts.maxChips || 12;
+    if (!model) return "";
+    const list = model.chainList || [];
+    if (model.spectrum) {
+      const c = list[0], nm = c && c.name ? `${escH(cap(sentence(c.name), 44))} · ` : "";
+      return `<li class="mol-chain-row"><i class="mol-sw mol-sw-spec" aria-hidden="true"></i><span>${nm}chain ${escH(c ? c.auth : "A")}, N- to C-terminus</span></li>`;
+    }
+    if (opts.compact) {
+      if (list.length < 2) return "";
+      const dots = list.slice().sort(byId).slice(0, 24).map((c) => `<i class="mol-dot" style="--c:${slotCss(c.slot)}"></i>`).join("");
+      return `<li class="mol-chain-row mol-chain-strip"><span class="mol-dots" aria-hidden="true">${dots}</span><span>${plural(list.length, "chain")}</span></li>`;
+    }
+    const gs = groups(model);
+    const rows = gs.slice(0, maxG).map((g) => {
+      const chips = g.chains.slice(0, maxC).map((c) => `<b class="mol-chip" style="--c:${slotCss(c.slot)}" title="${escH(slotName(c.slot))}">${escH(c.auth)}</b>`).join("");
+      const more = g.chains.length > maxC ? `<span class="mol-more">+${g.chains.length - maxC}</span>` : "";
+      const ids = g.chains.map((c) => c.auth);
+      const label = `${g.chains.length === 1 ? "chain" : "chains"} ${idRanges(ids)}`;
+      const nm = g.name ? `<span class="mol-chain-name" title="${escH(g.name)}">${escH(cap(g.name, 40))}</span>` : "";
+      return `<li class="mol-chain-row">${nm}<span class="mol-chain-ids">${escH(cap(label, 32))}</span><span class="mol-chips" aria-hidden="true">${chips}${more}</span></li>`;
+    });
+    if (gs.length > maxG) {
+      const rest = gs.slice(maxG), nc = rest.reduce((n, g) => n + g.chains.length, 0);
+      rows.push(`<li class="mol-chain-row mol-more">+${plural(rest.length, "more molecule")} (${plural(nc, "chain")})</li>`);
+    }
+    return rows.join("");
+  }
+  // Text for the canvas's aria-label. Up to 6 chains: per molecule, its name
+  // once, then each chain's colour; more: per molecule with counts and ID ranges.
+  // The shapes follow the drawing (helix cylinders for big structures).
+  function describe(model) {
+    if (!model) return "";
+    const shapes = `helices are ${model.helixAxis ? "smooth cylinders" : "coiled ribbons"}, beta-strands arrows and loops thin tubes`;
+    const list = model.chainList || [];
+    if (model.spectrum) return `one chain, coloured from blue at its N-terminus to red at its C-terminus; ${shapes}`;
+    if (list.length <= 1) {
+      const c = list[0], nm = c && c.name ? `${sentence(c.name)}, ` : "";
+      return `${nm}one chain${c ? ` (${c.auth})` : ""} in ${c ? slotName(c.slot) : HUE_NAMES[0]}; ${shapes}`;
+    }
+    const gs = groups(model);
+    if (list.length <= 6) {
+      const each = gs.map((g) => {
+        const cols = g.chains.map((c, k) => `${k ? "" : g.chains.length === 1 ? "chain " : "chains "}${c.auth} ${slotName(c.slot)}`).join(", ");
+        if (!g.name) return cols;
+        return g.chains.length === 1 ? `${g.name}, ${cols}` : `${g.chains.length} chains of ${g.name}, coloured ${cols.replace(/^chains /, "")}`;
+      });
+      return `coloured by chain: ${each.join("; ")}; ${shapes}`;
+    }
+    const named = gs.slice(0, 4).map((g) => `${g.chains.length} × ${g.name || "unnamed molecule"} (${g.chains.length === 1 ? "chain" : "chains"} ${idRanges(g.chains.map((c) => c.auth))})`);
+    const slots = new Set(list.map((c) => c.slot)).size;
+    const colours = slots < list.length ? `${model.chains} chains in ${slots} colours (colours repeat after chain ${slots})` : `${model.chains} chains, each in its own colour`;
+    return `${colours}: ${named.join(", ")}${gs.length > 4 ? `, and ${plural(gs.length - 4, "more molecule")}` : ""}; ${shapes}`;
+  }
+
   // ---- theme -----------------------------------------------------------------
-  const SHADES = 16, FOGS = 6, LAYERS = 48;
-  const TILT = 1.5;  // rad; almost straight down the vertical axis (e.g. into a barrel)
-  const LIGHT = unit3([-0.38, 0.58, 0.72]);
+  // Diffuse steps, specular steps, fog steps; depth layers (fewer for big
+  // models: each layer splits every colour group into another fill call).
+  const DL = 8, SL = 2, FOGS = 8, LAYERS = 56, LAYERS_BIG = 40, BIG = 10000;
+  const TILT = 1.5;
+  const LIGHT = unit3([-0.42, 0.55, 0.72]);
+  const HALF = unit3([LIGHT[0], LIGHT[1], LIGHT[2] + 1]);  // Blinn half vector (viewer at +z)
   const probe = document.createElement("canvas").getContext("2d");
   function rgbOf(str, fallback) {
     probe.fillStyle = "#000"; probe.fillStyle = fallback; probe.fillStyle = str || fallback;
-    const c = probe.fillStyle;  // normalised to #rrggbb or rgba(...)
+    const c = probe.fillStyle;
     if (c[0] === "#") return [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16));
     const m = c.match(/[\d.]+/g) || [0, 0, 0];
     return [+m[0], +m[1], +m[2]];
   }
-  // The colour the canvas is drawn on: the first ancestor with a solid background.
   function backdrop(el) {
     for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
       const bg = getComputedStyle(e).backgroundColor, m = bg.match(/[\d.]+/g);
@@ -9950,36 +11251,61 @@ links.addEventListener("click", (event) => {
   }
   const mix = (a, b, t) => [0, 1, 2].map((k) => a[k] + (b[k] - a[k]) * t);
   const hex = (c) => `rgb(${c.map((x) => Math.round(Math.max(0, Math.min(255, x)))).join(",")})`;
-  // Colour table: [class*2+faint][shade][fog] -> CSS colour. Lambert shading
-  // (dark to lit, with a little white lift on the brightest faces), then depth
-  // fog towards the backdrop. Faint = the crystallisation partner, desaturated.
-  function colourTable(bases, bg) {
-    const tab = [];
-    bases.forEach((base) => {
-      for (const faint of [0, 1]) {
-        const grey = (base[0] * 0.3 + base[1] * 0.59 + base[2] * 0.11);
-        const b0 = faint ? mix(mix(base, [grey, grey, grey], 0.45), bg, 0.42) : base;
-        for (let s = 0; s < SHADES; s++) {
-          const lam = s / (SHADES - 1);
-          let c = mul3(b0, 0.56 + 0.44 * lam);
-          if (lam > 0.75) c = mix(c, [255, 255, 255], (lam - 0.75) / 0.25 * (faint ? 0.1 : 0.26));
-          for (let f = 0; f < FOGS; f++) tab.push(hex(mix(c, bg, (f / (FOGS - 1)) * 0.4)));
-        }
-      }
-    });
-    return tab;
+  const WHITE = [255, 255, 255], BLACK = [0, 0, 0];
+  const CHAIN_FB = ["#3b78c4", "#c79b21", "#c84e7b", "#ba60a9", "#6b9a35", "#7f63c9",
+                    "#2fa3bf", "#e07b39", "#4467a2", "#31a176", "#788898", "#a85b3b"];
+  const SPEC_FB = ["#3f6fd1", "#2fa3bf", "#3aa66a", "#c9b02a", "#e2843a", "#d1484e"];
+  // Colour of one primitive variant, built lazily and cached as a CSS string:
+  // base (slot, class, faint) x face (outer/inner) x diffuse step x specular step x fog step.
+  function makeColour(theme, idx) {
+    const fog = idx % FOGS, sp = Math.floor(idx / FOGS) % SL, d = Math.floor(idx / (FOGS * SL)) % DL;
+    const face = Math.floor(idx / (FOGS * SL * DL)) % 2, base = Math.floor(idx / (FOGS * SL * DL * 2));
+    const faint = base % 2, cls = Math.floor(base / 2) % 3, slot = Math.floor(base / 6);
+    let c = theme.slot(slot);
+    const grey = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
+    if (cls === CLS.E) c = mul3(c, 0.94);
+    else if (cls === CLS.C) c = mix(mix(c, [grey, grey, grey], 0.3), WHITE, 0.08);
+    if (face) c = mix(c, WHITE, theme.dark ? 0.2 : 0.3);  // inner face of helix ribbons
+    if (faint) c = mix(mix(c, [grey, grey, grey], 0.65), theme.bg, 0.45);
+    // Diffuse light; dark backdrops get more ambient so colours do not go muddy.
+    c = theme.dark ? mul3(c, 0.64 + 0.5 * d / (DL - 1)) : mul3(c, 0.5 + 0.62 * d / (DL - 1));
+    c = mix(c, WHITE, [0, 0.42][sp] * (faint ? 0.25 : 1));
+    return hex(mix(c, theme.bg, (fog / (FOGS - 1)) * (theme.dark ? 0.55 : 0.52)));
   }
-  // Shaded sphere sprite for one ligand atom.
+  // Colour tables shared by every viewer with the same backdrop and palette (a
+  // page of small previews builds one table, filled lazily, not one each).
+  const tables = new Map();
   function sphere(rgb) {
     const c = document.createElement("canvas");
     c.width = c.height = 64;
     const g = c.getContext("2d"), grad = g.createRadialGradient(24, 22, 2, 32, 32, 31);
-    grad.addColorStop(0, hex(mix(rgb, [255, 255, 255], 0.65)));
+    grad.addColorStop(0, hex(mix(rgb, WHITE, 0.65)));
     grad.addColorStop(0.35, hex(rgb));
     grad.addColorStop(1, hex(mul3(rgb, 0.45)));
     g.fillStyle = grad; g.beginPath(); g.arc(32, 32, 31, 0, Math.PI * 2); g.fill();
     return c;
   }
+
+  // Half-extents (model units, perspective included) over a full turn about
+  // the vertical axis at this tilt, so the auto-fit never clips while turning.
+  const PERSP = 260;
+  function fitExtent(P, tilt) {
+    const ct = Math.cos(tilt), st = Math.sin(tilt), A = 24;
+    const cs = Array.from({ length: A }, (_, k) => Math.cos((k / A) * Math.PI * 2));
+    const sn = Array.from({ length: A }, (_, k) => Math.sin((k / A) * Math.PI * 2));
+    let hx = 1, hy = 1;
+    for (let i = 0; i < P.length; i += 3) {
+      const y = P[i + 1], r = Math.hypot(P[i], P[i + 2]);
+      for (let k = 0; k < A; k++) {
+        const x1 = r * cs[k], z0 = r * sn[k], y1 = y * ct - z0 * st, z1 = y * st + z0 * ct, pr = PERSP / (PERSP - z1);
+        const ax = Math.abs(x1) * pr, ay = Math.abs(y1) * pr;
+        if (ax > hx) hx = ax;
+        if (ay > hy) hy = ay;
+      }
+    }
+    return [hx, hy];
+  }
+  const fitScale = (e, w, h, m) => Math.min(w / (2 * (e[0] + m)), h / (2 * (e[1] + m)));
 
   function mount(canvas, model, opts = {}) {
     const old = byCanvas.get(canvas);
@@ -9988,26 +11314,46 @@ links.addEventListener("click", (event) => {
     const ctx = canvas.getContext("2d");
     const css = (name, fallback) => getComputedStyle(canvas).getPropertyValue(name).trim() || fallback;
     const saved = opts.key && views.get(opts.key);
-    const v = { canvas, model, onScreen: true, raf: 0, last: 0, dragging: null, theme: null,
-                angle: saved ? saved.angle : opts.angle ?? 0.6, tilt: saved ? saved.tilt : opts.tilt ?? 0.18 };
-    const auto = !!opts.autoRotate, speed = opts.speed || 0.00022, hero = model.kind === "hero";
+    const angle0 = opts.angle ?? 0.6, tilt0 = opts.tilt ?? 0.18;
+    // On screen as far as the page can tell now (the observer confirms it): a viewer mounted
+    // off screen can be swept before its first observer callback.
+    const r0 = canvas.isConnected ? canvas.getBoundingClientRect() : null;
+    const onScreen0 = !!r0 && r0.width > 0 && r0.bottom > 0 && r0.top < (window.innerHeight || 800);
+    const v = { canvas, model, onScreen: onScreen0, raf: 0, last: 0, dragging: null, theme: null, seen: performance.now(), evict: opts.onEvict || null,
+                angle: saved ? saved.angle : angle0, tilt: saved ? saved.tilt : tilt0, zoom: saved ? saved.zoom || 1 : 1 };
+    const auto = !!opts.autoRotate, speed = opts.speed || 0.00022;
     const visible = () => v.onScreen && !document.hidden && canvas.isConnected;
     const running = () => auto && !reduce.matches && visible();
     const schedule = () => { if (!v.raf) v.raf = requestAnimationFrame(frame); };
     v.request = () => { if (canvas.isConnected) schedule(); };
     v.wake = () => { if (running()) { v.last = 0; schedule(); } };
 
-    // Theme comes from CSS custom properties; read once per resize or colour-scheme change, not per primitive.
     v.readTheme = () => {
       const num = (name, fallback) => { const x = parseFloat(css(name, "")); return Number.isFinite(x) ? x : fallback; };
-      const bg = backdrop(canvas);
+      const bg = backdrop(canvas), dark = (bg[0] * 0.3 + bg[1] * 0.59 + bg[2] * 0.11) < 110;
       const atom = (name, fb) => sphere(rgbOf(css(name, fb), fb));
+      const chains = CHAIN_FB.map((fb, i) => rgbOf(css(`--mol-chain-${i + 1}`, fb), fb));
+      const spec = SPEC_FB.map((fb, i) => rgbOf(css(`--mol-spec-${i + 1}`, fb), fb));
+      const tkey = [bg, ...chains, ...spec].join(";");
+      if (!tables.has(tkey)) tables.set(tkey, { slots: [], tab: [] });
+      const { slots, tab } = tables.get(tkey);
+      const slot = (k) => {
+        if (slots[k]) return slots[k];
+        let c;
+        if (k >= SPEC0) {
+          const t = ((k - SPEC0) / (SPECN - 1)) * (spec.length - 1), i = Math.min(spec.length - 2, Math.floor(t));
+          c = mix(spec[i], spec[i + 1], t - i);
+        } else {
+          const h = chains[k % HUES], step = Math.floor(k / HUES) % 3;
+          c = step === 0 ? h : step === 1 ? mix(h, WHITE, 0.32) : mix(h, BLACK, 0.28);
+        }
+        return (slots[k] = c);
+      };
       v.theme = {
+        bg, dark, slot, tab,
         heads: css("--mol-membrane", "rgba(120,140,200,0.35)"),
         bandHead: css("--mol-band-head", "transparent"), bandCore: css("--mol-band-core", "transparent"),
-        cx: hero ? num("--mol-cx", 0.5) : 0.5,
-        tab: colourTable([rgbOf(css("--mol-helix", "#d6455d"), "#d6455d"), rgbOf(css("--mol-strand", "#e3ac1e"), "#e3ac1e"),
-                          rgbOf(css("--mol-coil", "#8a8a8a"), "#8a8a8a")], bg),
+        cx: model.kind === "hero" ? num("--mol-cx", 0.5) : 0.5,
         atoms: v.model.geo.nl ? [atom("--mol-atom-c", "#808080"), atom("--mol-atom-n", "#3a5bd9"),
                                atom("--mol-atom-o", "#e0301e"), atom("--mol-atom-f", "#3fa32a")] : [],
       };
@@ -10019,6 +11365,14 @@ links.addEventListener("click", (event) => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       v.readTheme();
     };
+    // Auto-fit extents, recomputed only when the tilt changes noticeably.
+    v.extent = () => {
+      const m = v.model;
+      if (!m.fitP) return null;
+      const t = Math.round(v.tilt / 0.1) * 0.1;
+      if (!v.fit || v.fit.t !== t || v.fit.m !== m) v.fit = { t, m, e: fitExtent(m.fitP, t) };
+      return v.fit.e;
+    };
 
     function frame(t) {
       v.raf = 0;
@@ -10028,40 +11382,79 @@ links.addEventListener("click", (event) => {
       const t0 = performance.now();
       draw(v, ctx, opts);
       v.drawMs = performance.now() - t0;
-      if (opts.key) views.set(opts.key, { angle: v.angle, tilt: v.tilt });
+      if (opts.key) views.set(opts.key, { angle: v.angle, tilt: v.tilt, zoom: v.zoom });
       if (running()) { v.last = t; schedule(); } else v.last = 0;
     }
 
-    const down = (e) => { v.dragging = { x: e.clientX, y: e.clientY, a: v.angle, t: v.tilt }; canvas.setPointerCapture(e.pointerId); };
+    // Pointer: one finger/mouse rotates, two fingers pinch-zoom.
+    const ZMIN = 0.5, ZMAX = 8, zoomTo = (z) => { v.zoom = Math.max(ZMIN, Math.min(ZMAX, z)); schedule(); };
+    const pts = new Map();
+    let pinch = null;
+    const spread = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+    // Focus that came from a pointer (a drag focuses the canvas, which has
+    // tabindex) must not turn the plain wheel into zoom.
+    let pointerFocus = false;
+    const down = (e) => {
+      pointerFocus = true;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      canvas.setPointerCapture(e.pointerId);
+      if (pts.size === 2) { v.dragging = null; pinch = { d: spread(), z: v.zoom }; }
+      else if (pts.size === 1) v.dragging = { x: e.clientX, y: e.clientY, a: v.angle, t: v.tilt };
+    };
     const move = (e) => {
+      if (!pts.has(e.pointerId)) return;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinch && pts.size === 2) { zoomTo(pinch.z * spread() / pinch.d); return; }
       if (!v.dragging) return;
       v.angle = v.dragging.a + (e.clientX - v.dragging.x) * 0.01;
       v.tilt = Math.max(-TILT, Math.min(TILT, v.dragging.t + (e.clientY - v.dragging.y) * 0.006));
       schedule();
     };
-    const up = () => { v.dragging = null; };
+    const up = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) v.dragging = null; };
+    const reset = () => { v.angle = angle0; v.tilt = tilt0; v.zoom = 1; schedule(); };
+    // The plain wheel zooms only while the canvas has keyboard focus (Tab, not
+    // a click or drag); Ctrl+wheel (and trackpad pinch, which arrives as
+    // Ctrl+wheel) always zooms. At the zoom limit the wheel scrolls the page
+    // again, so scrolling is never captured.
+    const keyFocus = () => {
+      if (document.activeElement !== canvas || pointerFocus) return false;
+      try { return canvas.matches(":focus-visible"); } catch (_) { return true; }
+    };
+    const wheel = (e) => {
+      if (!e.ctrlKey && !keyFocus()) return;
+      const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+      if (!dy || (dy > 0 && v.zoom <= ZMIN) || (dy < 0 && v.zoom >= ZMAX)) return;
+      e.preventDefault();
+      zoomTo(v.zoom * Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.0015)));
+    };
+    const blur = () => { pointerFocus = false; };
     const key = (e) => {
+      if (e.key === "Tab") return;
+      pointerFocus = false;
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") v.angle += e.key === "ArrowLeft" ? -0.15 : 0.15;
       else if (opts.tiltKeys && (e.key === "ArrowUp" || e.key === "ArrowDown"))
         v.tilt = Math.max(-TILT, Math.min(TILT, v.tilt + (e.key === "ArrowUp" ? -0.12 : 0.12)));
+      else if (e.key === "+" || e.key === "=") zoomTo(v.zoom * 1.2);
+      else if (e.key === "-" || e.key === "_") zoomTo(v.zoom / 1.2);
+      else if (e.key === "0") reset();
       else return;
       schedule(); e.preventDefault();
     };
-    canvas.addEventListener("pointerdown", down);
-    canvas.addEventListener("pointermove", move);
-    canvas.addEventListener("pointerup", up);
-    canvas.addEventListener("pointercancel", up);
-    canvas.addEventListener("keydown", key);
+    const evs = [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up],
+                 ["keydown", key], ["dblclick", reset], ["blur", blur]];
+    evs.forEach(([n, f]) => canvas.addEventListener(n, f));
+    canvas.addEventListener("wheel", wheel, { passive: false });
     v.destroy = () => {
       cancelAnimationFrame(v.raf); v.raf = 0;
       io.unobserve(canvas); ro.unobserve(canvas);
-      canvas.removeEventListener("pointerdown", down); canvas.removeEventListener("pointermove", move);
-      canvas.removeEventListener("pointerup", up); canvas.removeEventListener("pointercancel", up);
-      canvas.removeEventListener("keydown", key);
+      evs.forEach(([n, f]) => canvas.removeEventListener(n, f));
+      canvas.removeEventListener("wheel", wheel);
       live.delete(v); byCanvas.delete(canvas);
     };
     v.isRunning = () => !!v.raf && running();
-    v.setModel = (m) => { v.model = m; v.buf = null; v.readTheme(); v.request(); };
+    // A swapped-in model (see retrySS) may name its chains differently, so the
+    // page's chain key and aria-label are refreshed through opts.onModel.
+    v.setModel = (m) => { v.model = m; v.buf = null; v.fit = null; v.readTheme(); v.request(); if (opts.onModel) opts.onModel(m); };
 
     byCanvas.set(canvas, v);
     live.add(v);
@@ -10072,14 +11465,31 @@ links.addEventListener("click", (event) => {
     return v;
   }
 
-  // Viewers whose canvas has left the page (the router replaced the view).
-  function sweep() { live.forEach((v) => { if (!v.canvas.isConnected) v.destroy(); }); }
+  // Drop viewers whose canvas left the page; and with more than LIVE_CAP viewers,
+  // dispose the ones that may be (small previews, opts.onEvict) and are far off screen,
+  // least recently seen first: their canvas memory is freed and onEvict lets the page
+  // draw them again when they come back near.
+  const LIVE_CAP = 24;
+  function sweep() {
+    live.forEach((v) => { if (!v.canvas.isConnected) v.destroy(); });
+    if (live.size <= LIVE_CAP) return;
+    const h = window.innerHeight || 800;
+    const far = [...live].filter((v) => v.evict && !v.onScreen).filter((v) => {
+      const r = v.canvas.getBoundingClientRect();
+      return r.bottom < -1.5 * h || r.top > 2.5 * h;
+    }).sort((a, b) => a.seen - b.seen);
+    for (const v of far) {
+      if (live.size <= LIVE_CAP) break;
+      v.destroy();
+      v.canvas.width = 0; v.canvas.height = 0;
+      v.evict();
+    }
+  }
 
   // One frame: project every point, then paint primitives back to front
-  // (painter's algorithm). Primitives are bucketed into thin depth layers and,
-  // inside a layer, grouped by colour, so each group is one fill and one
-  // stroke instead of one per quad.
-  const KEY_SPAN = 131072;  // > max primitives per structure
+  // (painter's algorithm) in thin depth layers; inside a layer, primitives of
+  // the same colour variant share one fill and one stroke.
+  const KEY_SPAN = 262144, KEYS = 32768, TUBE0 = 28000, ATOM0 = 32000;
   function draw(v, ctx, opts) {
     const { model, theme, canvas } = v;
     if (!model || !theme) return;
@@ -10087,17 +11497,20 @@ links.addEventListener("click", (event) => {
     if (!w || !h) return;
     ctx.clearRect(0, 0, w, h);
     const hero = model.kind === "hero", g = model.geo, s = model.s;
-    const scale = hero ? Math.min(w / 1.05, h) / 112 : Math.min(w, h) / 132;
+    let scale;
+    if (hero) scale = Math.min(w / 1.05, h) / 108;
+    else {
+      scale = fitScale(v.extent(), w, h, 2.6 * s) * 0.96;  // ribbons reach ~2.6 Å past the C-alphas
+    }
+    scale *= v.zoom;
     const ca = Math.cos(v.angle), sa = Math.sin(v.angle), ct = Math.cos(v.tilt), st = Math.sin(v.tilt);
-    // The hero structure spans about y = -45 (rubredoxin) to +33 Å; centre it. Fitted models are centred already.
     const yOff = hero ? 6 : 0, cx = w * theme.cx, cy = h / 2;
     const project = (p) => {
       const x = p[0] * ca + p[2] * sa, z0 = -p[0] * sa + p[2] * ca;
       const y = p[1] * ct - z0 * st, z = p[1] * st + z0 * ct;
-      const persp = 260 / (260 - z);
+      const persp = PERSP / (PERSP - z);
       return [cx + x * scale * persp, cy - (y + yOff) * scale * persp, z, persp];
     };
-    // Lipid head groups as rings of dots; one path per opacity step.
     const ring = (y, front) => {
       ctx.fillStyle = theme.heads;
       const steps = 5, paths = Array.from({ length: steps }, () => new Path2D());
@@ -10132,7 +11545,6 @@ links.addEventListener("click", (event) => {
       ring(16, false); ring(-16, false);
     }
 
-    // Project all points.
     const { nq, nt, nl, P } = g, np = P.length / 3, total = nq + nt + nl;
     let buf = v.buf;
     if (!buf || buf.np !== np) {
@@ -10144,43 +11556,89 @@ links.addEventListener("click", (event) => {
       const x = P[j], y = P[j + 1], zz = P[j + 2];
       const x1 = x * ca + zz * sa, z0 = -x * sa + zz * ca;
       const y1 = y * ct - z0 * st, z1 = y * st + z0 * ct;
-      const pr = 260 / (260 - z1);
+      const pr = PERSP / (PERSP - z1);
       X[i] = cx + x1 * sc * pr; Y[i] = cy - (y1 + yOff) * sc * pr; Z[i] = z1; R[i] = pr;
     }
-    // Sort keys: depth layer, then colour group, then primitive index.
-    const zr = g.zr, layerOf = (z) => Math.max(0, Math.min(LAYERS - 1, Math.floor((z + zr) / (2 * zr) * LAYERS)));
-    const QN = g.QN, QK = g.QK, Lx = LIGHT[0], Ly = LIGHT[1], Lz = LIGHT[2];
+    const big = total > BIG, NL = big ? LAYERS_BIG : LAYERS;
+    const zr = g.zr, layerOf = (z) => Math.max(0, Math.min(NL - 1, Math.floor((z + zr) / (2 * zr) * NL)));
+    const QN = g.QN, QK = g.QK, QA = g.QA, Lx = LIGHT[0], Ly = LIGHT[1], Lz = LIGHT[2], Hx = HALF[0], Hy = HALF[1], Hz = HALF[2];
     for (let q = 0; q < nq; q++) {
       const b = q * 4, z = (Z[b] + Z[b + 1] + Z[b + 2] + Z[b + 3]) * 0.25;
       const nx = QN[q * 3], ny = QN[q * 3 + 1], nz = QN[q * 3 + 2];
       const nx1 = nx * ca + nz * sa, nz0 = -nx * sa + nz * ca;
-      const ny1 = ny * ct - nz0 * st, nz1 = ny * st + nz0 * ct;
-      const lam = Math.abs(nx1 * Lx + ny1 * Ly + nz1 * Lz);  // two-sided Lambert
-      const key = QK[q] * SHADES + Math.round(lam * (SHADES - 1));
-      K[q] = (layerOf(z) * 512 + key) * KEY_SPAN + q;
+      let ny1 = ny * ct - nz0 * st, nz1 = ny * st + nz0 * ct, fx = nx1;
+      // The face we see: the stored normal points at the helix axis, so a
+      // normal towards the viewer means the inner face.
+      const inner = nz1 > 0;
+      if (!inner) { fx = -fx; ny1 = -ny1; nz1 = -nz1; }
+      // Only helix ribbons get a separate inner-face colour (fewer colour groups).
+      const face = inner && (QK[q] >> 1) % 3 === CLS.H ? 1 : 0;
+      const ao = 1 - 0.12 * QA[q];
+      const lam = Math.max(0, fx * Lx + ny1 * Ly + nz1 * Lz);
+      const nh = Math.max(0, fx * Hx + ny1 * Hy + nz1 * Hz), sp = nh * nh, sp4 = sp * sp, sp16 = sp4 * sp4 * ao;
+      const d = Math.min(DL - 1, Math.round((0.22 + 0.78 * lam) * ao * (DL - 1)));
+      const spq = sp16 > 0.35 ? 1 : 0;
+      K[q] = (layerOf(z) * KEYS + ((QK[q] * 2 + face) * DL + d) * SL + spq) * KEY_SPAN + q;
     }
-    const tb = nq * 4;
+    const tb = nq * 4, TK = g.TK, TA = g.TA, TE = g.TE;
     for (let t = 0; t < nt; t++) {
       const b = tb + t * 2;
-      K[nq + t] = (layerOf((Z[b] + Z[b + 1]) * 0.5) * 512 + 100 + g.TK[t]) * KEY_SPAN + nq + t;
+      K[nq + t] = (layerOf((Z[b] + Z[b + 1]) * 0.5) * KEYS + TUBE0 + TK[t] * 4 + TA[t]) * KEY_SPAN + nq + t;
     }
     const lb = tb + nt * 2;
-    for (let a = 0; a < nl; a++) K[nq + nt + a] = (layerOf(Z[lb + a]) * 512 + 120 + g.LE[a]) * KEY_SPAN + nq + nt + a;
+    for (let a = 0; a < nl; a++) K[nq + nt + a] = (layerOf(Z[lb + a]) * KEYS + ATOM0 + g.LE[a]) * KEY_SPAN + nq + nt + a;
     K.sort();
 
-    const tab = theme.tab, px = sc * s;  // pixels per Å (before perspective)
+    const tab = theme.tab, px = sc * s;
+    // Small canvases get a heavier, darker outline so fine ribbons stay legible.
+    const small = Math.min(w, h) < 280, eMin = small ? 1 : 0.7, eD = small ? 0 : 1;
+    const colour = (base, face, d, sp, fog) => {
+      const i = ((((base * 2 + face) * DL + d) * SL + sp) * FOGS + fog);
+      return tab[i] || (tab[i] = makeColour(theme, i));
+    };
+    // Highlight offset for tubes: towards the light, in screen space (y down).
+    const hox = LIGHT[0] * 0.22, hoy = -LIGHT[1] * 0.22;
     ctx.lineCap = "round"; ctx.lineJoin = "round";
+    // Tubes of one depth layer are drawn in three passes (all rims, all bodies,
+    // all highlights). Consecutive segments of a group share one subpath (round
+    // joins). Rims have butt caps, so a rim never paints a dark disc across the
+    // neighbouring segment (which may sit in the next depth layer); only real
+    // tube ends get a round rim cap (a filled disc). Bodies keep round caps,
+    // which cover the joints between layers.
+    let pending = [], curLayer = -1;
+    const edges = new Map();
+    const flush = () => {
+      edges.forEach((e) => { ctx.strokeStyle = e.colour; ctx.lineWidth = e.lw; ctx.stroke(e.path); });
+      edges.clear();
+      if (!pending.length) return;
+      for (const t of pending) {
+        ctx.lineCap = t.fine ? "butt" : "round";
+        ctx.strokeStyle = t.rim; ctx.lineWidth = t.lw + Math.max(small ? 1.1 : 0.8, t.lw * 0.16); ctx.stroke(t.path);
+        if (t.caps) { ctx.fillStyle = t.rim; ctx.fill(t.caps); }
+      }
+      ctx.lineCap = "round";
+      for (const t of pending) { ctx.strokeStyle = t.body; ctx.lineWidth = t.lw * 0.84; ctx.stroke(t.path); }
+      for (const t of pending) {
+        if (!t.hi) continue;
+        ctx.save(); ctx.translate(hox * t.lw, hoy * t.lw);
+        ctx.strokeStyle = t.hi; ctx.lineWidth = t.lw * 0.34; ctx.stroke(t.hiPath);
+        ctx.restore();
+      }
+      pending = [];
+    };
     for (let i = 0; i < total;) {
       const kk = Math.floor(K[i] / KEY_SPAN);
       let j = i + 1;
       while (j < total && Math.floor(K[j] / KEY_SPAN) === kk) j++;
-      const layer = Math.floor(kk / 512), key = kk % 512;
-      // Mild depth fog over the back two-thirds.
-      const fog = Math.max(0, Math.min(FOGS - 1, Math.round((1 - (layer + 0.5) / LAYERS) * 1.5 * (FOGS - 1) - 1)));
+      const layer = Math.floor(kk / KEYS), key = kk % KEYS;
+      if (layer !== curLayer) { flush(); curLayer = layer; }
+      // Depth fog over the back two-thirds, towards the backdrop.
+      const fog = Math.max(0, Math.min(FOGS - 1, Math.round((1 - (layer + 0.5) / NL) * 1.45 * (FOGS - 1) - 1.2)));
       const first = K[i] % KEY_SPAN;
-      if (key < 100) {
-        const cf = Math.floor(key / SHADES), sh = key % SHADES;
-        ctx.fillStyle = tab[(cf * SHADES + sh) * FOGS + fog];
+      if (key < TUBE0) {
+        const sp = key % SL, d = Math.floor(key / SL) % DL, face = Math.floor(key / (SL * DL)) % 2, base = Math.floor(key / (SL * DL * 2));
+        const strand = Math.floor(base / 2) % 3 === CLS.E, faint = base & 1;
+        ctx.fillStyle = colour(base, face, d, sp, fog);
         ctx.beginPath();
         for (let m = i; m < j; m++) {
           const b = (K[m] % KEY_SPAN) * 4;
@@ -10188,33 +11646,70 @@ links.addEventListener("click", (event) => {
           ctx.closePath();
         }
         ctx.fill();
-        // Darker long edges give the ribbon a visible thickness, also edge-on.
-        ctx.strokeStyle = tab[(cf * SHADES + Math.max(0, sh - 8)) * FOGS + fog];
-        ctx.lineWidth = Math.max(0.6, Math.min(1.8, 0.32 * px * R[first * 4]));
-        ctx.beginPath();
+        // Dark long edges (the ribbon's thickness, thicker on strand arrows, and
+        // an outline against what lies behind), collected per colour and drawn
+        // once at the end of the layer.
+        const ek = (base * 2 + face) * FOGS + fog;
+        let e = edges.get(ek);
+        if (!e) {
+          const lw = Math.max(eMin, Math.min(strand ? 3 : 2.2, (strand ? 0.55 : 0.38) * px * R[first * 4]));
+          // Faint partners (fusion/crystallisation helpers) get light, thin edges.
+          edges.set(ek, e = { path: new Path2D(), colour: colour(base, face, faint ? 4 : eD, 0, fog), lw: faint ? lw * 0.6 : lw });
+        }
         for (let m = i; m < j; m++) {
           const b = (K[m] % KEY_SPAN) * 4;
-          ctx.moveTo(X[b], Y[b]); ctx.lineTo(X[b + 1], Y[b + 1]);
-          ctx.moveTo(X[b + 3], Y[b + 3]); ctx.lineTo(X[b + 2], Y[b + 2]);
+          e.path.moveTo(X[b], Y[b]); e.path.lineTo(X[b + 1], Y[b + 1]);
+          e.path.moveTo(X[b + 3], Y[b + 3]); e.path.lineTo(X[b + 2], Y[b + 2]);
         }
-        ctx.stroke();
-      } else if (key < 120) {
-        const cf = key - 100, t0 = first - nq, lw = Math.max(1, g.TW[t0] * sc * R[tb + t0 * 2]);
-        ctx.beginPath();
+      } else if (key < ATOM0) {
+        const k2 = key - TUBE0, base = k2 >> 2, ao = k2 & 3, t0 = first - nq;
+        const lw = Math.max(1, g.TW[t0] * sc * R[tb + t0 * 2]);
+        const rr = (lw + Math.max(small ? 1.1 : 0.8, lw * 0.16)) / 2;
+        // Thin tubes (under 3 px) show no seams: plain round-capped strokes,
+        // which keeps very large structures fast.
+        const fine = lw >= 3;
+        const path = new Path2D(), hiPath = lw > 2 && !big ? new Path2D() : null, ex = lw * 0.3;
+        let caps = null, prev = -2;
         for (let m = i; m < j; m++) {
-          const b = tb + (K[m] % KEY_SPAN - nq) * 2;
-          ctx.moveTo(X[b], Y[b]); ctx.lineTo(X[b + 1], Y[b + 1]);
+          const t = K[m] % KEY_SPAN - nq, b = tb + t * 2, e = TE[t];
+          const join = t === prev + 1 && !(e & 1);
+          prev = t;
+          if (!fine) {
+            if (join) path.lineTo(X[b + 1], Y[b + 1]);
+            else { path.moveTo(X[b], Y[b]); path.lineTo(X[b + 1], Y[b + 1]); }
+            if (hiPath) { hiPath.moveTo(X[b], Y[b]); hiPath.lineTo(X[b + 1], Y[b + 1]); }
+            continue;
+          }
+          // Open ends of a subpath at inner joints reach 1 px past the joint,
+          // so two butt-capped rims meeting there leave no antialiasing seam.
+          const dx = X[b + 1] - X[b], dy = Y[b + 1] - Y[b], l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
+          const last = (e & 2) || m + 1 >= j || K[m + 1] % KEY_SPAN - nq !== t + 1, x1 = last && !(e & 2) ? 1 : 0;
+          if (join) path.lineTo(X[b + 1] + ux * x1, Y[b + 1] + uy * x1);
+          else {
+            const x0 = e & 1 ? 0 : 1;
+            path.moveTo(X[b] - ux * x0, Y[b] - uy * x0); path.lineTo(X[b + 1] + ux * x1, Y[b + 1] + uy * x1);
+          }
+          if (hiPath) {
+            // Highlights as separate segments lengthened at inner joints, so a
+            // neighbour's round body cap (drawn later, from a nearer layer)
+            // cannot cut a gap into the highlight.
+            const s0 = e & 1 ? 0 : ex, s1 = e & 2 ? 0 : ex;
+            hiPath.moveTo(X[b] - ux * s0, Y[b] - uy * s0); hiPath.lineTo(X[b + 1] + ux * s1, Y[b + 1] + uy * s1);
+          }
+          if (e) {
+            caps = caps || new Path2D();
+            if (e & 1) { caps.moveTo(X[b] + rr, Y[b]); caps.arc(X[b], Y[b], rr, 0, Math.PI * 2); }
+            if (e & 2) { caps.moveTo(X[b + 1] + rr, Y[b + 1]); caps.arc(X[b + 1], Y[b + 1], rr, 0, Math.PI * 2); }
+          }
         }
-        if (cf >> 1 === CLS.H && lw > 2) {
-          // Helix cylinders: dark rim, body, lit core, so they read as round.
-          ctx.strokeStyle = tab[(cf * SHADES + 4) * FOGS + fog]; ctx.lineWidth = lw; ctx.stroke();
-          ctx.strokeStyle = tab[(cf * SHADES + 11) * FOGS + fog]; ctx.lineWidth = lw * 0.78; ctx.stroke();
-          ctx.strokeStyle = tab[(cf * SHADES + 15) * FOGS + fog]; ctx.lineWidth = lw * 0.32; ctx.stroke();
-        } else {
-          ctx.strokeStyle = tab[(cf * SHADES + 12) * FOGS + fog]; ctx.lineWidth = lw; ctx.stroke();
-        }
+        // Shaded tube: dark rim (outline), body, then a soft highlight offset
+        // towards the light. Occlusion darkens only the rim: body colours that
+        // stepped with it showed as bands along the tube.
+        const rimD = base & 1 ? 4 : small || ao > 1 ? 0 : 1;
+        pending.push({ path, hiPath, caps, fine, lw, rim: colour(base, 0, rimD, 0, fog), body: colour(base, 0, 5, 0, fog),
+                       hi: hiPath ? colour(base, 0, 6, 1, fog) : null });
       } else {
-        const spr = theme.atoms[key - 120] || theme.atoms[0];
+        const spr = theme.atoms[key - ATOM0] || theme.atoms[0];
         for (let m = i; m < j; m++) {
           const b = lb + (K[m] % KEY_SPAN - nq - nt), r = Math.max(1.5, 0.78 * px * R[b]);
           ctx.drawImage(spr, X[b] - r, Y[b] - r, r * 2, r * 2);
@@ -10222,15 +11717,14 @@ links.addEventListener("click", (event) => {
       }
       i = j;
     }
+    flush();
     if (opts.membrane) { ring(16, true); ring(-16, true); }
   }
 
-  // running(): how many canvases have an animation loop going right now (for tests and debugging).
   const running = () => [...live].filter((v) => v.isRunning()).length;
   const viewers = () => [...live];
-  window.mpMol = { mount, load, peek, sweep, running, viewers, fromHero, fromCa, parseCif, loadSS, estimateSS };
+  window.mpMol = { mount, load, peek, sweep, running, viewers, fromHero, fromCa, parseCif, loadSS, estimateSS, legend, describe };
 
-  // The hero: one [data-molecule] canvas with a pre-oriented model in data/<id>.json.
   const heroCanvas = document.querySelector("canvas[data-molecule]");
   if (heroCanvas) {
     fetch(`data/${heroCanvas.dataset.molecule}.json`).then((r) => r.json())

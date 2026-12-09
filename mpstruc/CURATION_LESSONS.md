@@ -195,7 +195,8 @@ same subfamily (89%). *Example:* human SK2 9VU9 is a new parent, not a daughter 
 
 **2.8 A subcomplex of an existing complex (same accessions) is a daughter of that complex's parent**, in
 that parent's subfamily (73% strict subset; 98.7% exact match). *Example:* R. rubrum RC 9KZH is a
-daughter of the R. rubrum LH1-RC 7EQD in Light-Harvesting+Reaction Center Complexes.
+daughter of the R. rubrum LH1-RC 7EQD in Light-Harvesting+Reaction Center Complexes. For subsets, supersets and overlaps of
+*other* papers' entries see 2.15.
 
 **2.9 A photosystem solved with its LHC antenna goes in "Photosystem+Light-Harvesting Complex
 Supercomplex"** (listed parents with both: 12 there vs 5 in Photosystems; photosystems without LHC are
@@ -231,6 +232,32 @@ daughter of 6MHQ (headed by 9Z9B), not two.
 named as an enzyme). A protein with a known reaction goes to its enzyme subfamily (TMEM164, a lipid
 acyltransferase, 9LW1). For a complex that shares only one auxiliary subunit with a listed complex
 of another function, check the catalytic subunits' family before inheriting its subfamily.
+
+**2.15 Partial protein match: decide by how the protein sets relate.** When a structure shares some, but
+not all, of its membrane proteins with listed entries (no entry has exactly its proteins, 2.7) and no
+paper links it to one (2.6), take the parent most of those entries hang under and compare the structure
+with **the entries under that parent only** *(code: `placement_rules.json`, re-counted weekly,
+guard-checked)*:
+- **subset** (a subcomplex of a listed complex), when the shared proteins include the parent's own
+  protein: daughter of that parent. *Why:* official 2020+ entries in this case 29 of 34 daughters, 28 of
+  34 under that parent (confidence 0.82). *Example:* MC3R-G<sub>s</sub> 9K3F is a daughter of 8IOC.
+- **superset** (the parent's protein plus a new subunit or partner): **no default**. 49 of 72 were
+  daughters, but only 43 of 72 (60% is the bar; 59.7%) under the parent the rule would name, and 23
+  became new parents.
+- **overlap** (two complexes that share a subunit, neither containing the other): no default. *Why:*
+  44 daughters vs 43 parents of 87.
+- **unanchored**: the overlap runs only through a chain the parent does not hold itself, or through a G
+  protein, arrestin or antibody (amyloid-beta fibrils vs an FPR2 entry with an amyloid-beta ligand; a
+  receptor-G<sub>i</sub> complex vs another receptor's G<sub>i</sub> complex): never a default. *Why:*
+  daughter under that parent 9 of 21.
+*How this was corrected (Dec 2026):* the first version measured the relation against any earlier entry and
+named the plurality parent, so the two could come from different entries (Abeta fibrils became
+"subcomplexes" of FPR2, mosquito OPN3-G<sub>i</sub> a daughter of the mu-opioid receptor), and it switched
+superset on although its output (daughter under the named parent) was right only 53% of the time.
+*Backtest (2025 releases; these years are also counted in the table, so it is not out-of-sample):* the
+subcomplex default was right per structure 6 of 7 (the first version: subcomplex 7 of 13, supercomplex
+5 of 11). On the learning dataset's held-out weeks the rule fires on no structure, so there is no
+held-out evidence for or against it yet.
 
 ---
 
@@ -297,6 +324,49 @@ plain (53 of 60) and do not add markup to Q10 or Vo by rule.
 7, "with bound GTP/GDP" 0; "nucleotide-free" titles keep it 11 of 14). "with bound X" stays the default
 for drugs and substrates; for ATP/ADP the two forms are close (49 vs 38), so follow the title. *(code)*
 *Example:* 9ODE "μ-opioid receptor-G<sub>i</sub> complex with bound lofentanil, nucleotide free".
+
+Lessons 3.9-3.14 were learned from the differences between the automation's drafts and official
+mpstruc (learning dataset train split and blind rounds r1-r3; `python -m mpstruc.naming`,
+reports/learning_naming.md). Counts are official entries of 2020+ papers whose PDB title shows the
+trigger, without the guard sample, the blind test split and the held-out weeks; they are re-counted
+on every new official copy into naming_rules.json, and a rule changes on/off only when the
+listing_eval guard is not worse.
+
+**3.9 A family written in lower case keeps it.** A daughter copies its family's name with the
+family's own first letter when most of the family is written that way ("gastric H<sup>+</sup>,K<sup>+</sup>-ATPase
+with bound YK01", "lipoprotein outer membrane localization (Lol) protein LolCDE ..."). *Why:* daughters
+of families whose usual name starts in lower case: with lower case kept once at least 60% of the
+family's names start in lower case, 100 of 117 come out in the right case; capitalising always gets
+26 of 117 right. Mixed families (the glucagon receptor family, about half and half) stay capitalised. *(code)*
+
+**3.10 Name calmodulin when the title does, as the title spells it** ("KCNQ2 rectifier K<sup>+</sup>
+channel in complex with CaM and QO-58" for a "KCNQ2-CaM" title): 15 of 15 such official names name it.
+Not again when the family name already says it ("... (SK) channel calmodulin complex"). *(code)*
+
+**3.11 An antibody the title names with its clone is named** when it is not a routine helper (3.5)
+and there is no G protein or arrestin: "in complex with nanobody Nb10", "in complex with Fab25".
+*Why:* titles naming an antibody without a helper or G protein: named 53 of 80; with the clone code
+the automation recognises, 10 of 12. Megabodies stay out (4 of 10, section 6). *(code)*
+
+**3.12 Nanodisc in the title's number:** a title that says "nanodisc" gives "in nanodisc" (42 of 51
+official names), "nanodiscs" stays plural (3.4). *(code)* *Example:* 9PXN "HCN1 hyperpolarization-activated
+channel in nanodisc, apo state".
+
+**3.13 A local / focused refinement or consensus map stays at the end of the name** (", local
+refinement", ", focused refinement"): titles with local/focused refinement 9 of 10, consensus 6 of 8.
+*(code, but switched off: too few cases. A rule needs 15 cases and a 95% lower bound of at least 50%;
+9 of 10 gives 0.60 but n is 10, 6 of 8 gives 0.41. It switches on by itself, guard-checked in the weekly
+run, once enough official cases accumulate.)* *Examples:* 9PPQ "μ-opioid receptor, with bound 0505, local refinement"; 9S3O "..., focused refinement".
+
+**3.14 Keep the ligand's role when the title puts it right before the ligand** ("with bound agonist
+SIM1", "with bound antagonist S5A1", "inverse agonist compound 15"): 46 of 67 official names that name
+such a ligand keep the role. Drop "small molecule" ("small molecule agonist SIM1" -> "agonist SIM1").
+A role written after the ligand ("LZD505 agonist") stays a not-rule (section 6). *(code)*
+
+Also fixed while learning (bugs, not conventions): a family name with a plain "-Gq"/"-Gi" complex
+("2-oxoglutarate receptor 1 (OXGR1)-Gq complex ...") now loses its condition like "- G<sub>q</sub>"
+does (the draft read "...-G<sub>q</sub> complex - G<sub>q</sub> complex"), and a G protein the title
+names ("Go heterotrimer") is never taken as the name of a bound compound.
 
 
 ## 4. Related lines
@@ -369,8 +439,15 @@ species: E. coli in E. coli, yeast in yeast) or purified from its native source.
 141 same-species entries since 2015 and 206 of 224 with no PDB host. Exception: human proteins in human
 cells are written ("HEK293 cells", 450 of 496). For complexes, take the host of the main membrane
 protein. A genus-only PDB host "Spodoptera" is S. frugiperda (6 of 7). *(code)*
+**5.1a A PDB host that names no species is the cells it stands for.** "Mammalian expression vector
+...-pcDNA3.1" and "Mammalia" are HEK293 cells (13 of 15 papers since 2020); "Baculovirus expression
+vector pFastBac1", "Insect cell expression vector" and "Spodoptera aff. frugiperda" are S. frugiperda
+(27 of 32). A kind is used once it has at least 5 papers with 60% one organism ("Eukaryota": 3 papers
+so far, left as the PDB writes it). Learned and refreshed in field_rules.json. *(code)*
 
-**5.2 Resolution with two decimals** ("3.50", 1,091 vs 49 since 2020), the PDB's value.
+**5.2 Resolution with two decimals** ("3.50", 1,091 vs 49 since 2020), the PDB's value. NMR entries say
+"NMR structure" in that field (29 of 36 since 2020, 35 ignoring case); the site keeps the draft's
+resolution numeric, so the draft leaves it blank and the site handles NMR.
 
 **5.3 Method:** "x-ray structure" (57 vs 3 "X-ray diffraction structure" since 2023), "cryo-EM structure".
 
@@ -381,6 +458,19 @@ entry, never from the master you file it under (the PDB is right 95% of the time
 skipping tags fixes 48 mpstruc entries and breaks none. *(code)* Carriers recognised from UniProt (a soluble protein fused to a TM one) fix 15 more and break 0 of 334
 multi-organism entities. *Example:* MasR 25IK is Homo sapiens, although its first source organism (the
 BRIL part) is E. coli; GPR139 9M42 is Homo sapiens, not the xylanase's Niallia circulans.
+
+**5.5 Bibliography as PubMed writes it.** Curators copy the paper's PubMed record, not the PDB's
+citation: the NLM journal abbreviation ("Proc Natl Acad Sci U S A", "Nat Struct Mol Biol", "EMBO J";
+the PDB's "Proc.Natl.Acad.Sci.USA" matched 582 of 870 papers since 2023, PubMed's 870), PubMed's issue
+(the PDB gives none; PubMed matched 754 of 759, the rest are "Pt 2"-style issues written as "2", 5 of 5),
+pages ("157-167.e5", 667 vs 644 of 694), volume, year, author list with accents (857 vs 723) and title.
+In titles PubMed's sub/superscript marks are dropped: "K(+)" -> "K+", "PIP(2)" -> "PIP2", "Na(V)1.5" ->
+"NaV1.5", "A(2A)" -> "A2A" (dropped in 104 of 109 such marks, kept in none; the other titles
+differ in other ways); a roman numeral stays ("Fe(II)", 1 of 2 dropped: too few to change).
+With no PubMed ID in the PDB yet, look the DOI up in PubMed; with no PubMed record at all, map the PDB's
+journal abbreviation with the learned table (28 journals). Curators leave volume, issue and pages blank
+when the paper is online-only so far (pages blank for 123 papers where the PDB or PubMed has some): a
+filled field there is not an error to chase. *(code: field_rules.py, refreshed with a guard)*
 
 ---
 
@@ -408,11 +498,22 @@ BRIL part) is E. coli; GPR139 9M42 is Homo sapiens, not the xylanase's Niallia c
 - Shared-subunit splits against 2.5: the TRPC5 homomer beside the TRPC1/TRPC5 heteromer (about 1 in 30
   such cases) and GluA2/4 vs GluA1/4 (overlapping sets: one study 207 vs 39). The SK2+SK4 paralogs
   kept in one study against 2.4 (paralogs together 1 in 5). Do not re-split or re-group for these.
+- Superset partial matches (the parent's protein plus a partner) as a default daughter: 43 of 72 under
+  the parent the rule would name (59.7%, below the 60% bar), 23 new parents (2.15). And no default from
+  an overlap through a ligand peptide, G protein, arrestin or antibody only (9 of 21 under that parent).
 - SPFH oligomers without a TM (Erlin1/2 listed in r3, HflK/C unlisted in r1) and archaellum or pilus
   filaments (PDB archaellum filaments 1 of 10 listed, "flagellar filament" titles 0 of 46): include
   only below the threshold, i.e. exclude with the reason stated (1.11).
 - Head of a new study by "control/DMSO", wild type, composite map or "gated state": none beats the
   lowest ID over 1,459 studies (2.1, 2.2 stand; about 29% of heads stay unpredictable).
+- A learned head model (softmax over a study's members: apo / ligand title, lowest / highest ID, ID
+  position, best resolution, resolution gap, focused map, G protein, wild type, mutant, shortest title,
+  title overlap with the paper, first / last deposit), fitted on 1,407 official studies of 2020+ papers
+  (guard and held-out structures left out), 5-fold by study: 71.5% vs 70.6% for rule 2.1 (72 studies won,
+  60 lost; not significant). Head choice is still the largest placement error (about 60% of the 2025
+  backtest's wrong placements); do not replace 2.1 without a signal outside the PDB entry.
+- "Awaiting a paper" structures listed anyway (blind r1-r3: 12 of 102 with membrane likelihood >= 0.41,
+  vs 279 of 485 published ones): 1.1 stands; 9WFO-like exceptions are not a rule.
 - Paper-only details: mutations named only in the PDB entity record (1 of 10), miniG<sub>x</sub> when
   the title says G<sub>x</sub> (4 of 36), adding "state" after a bare title state word (18 add vs 55
   keep), "full length" in names (24 vs 24), naming a megabody (4 of 10), tissue words (17 of 31),
@@ -422,5 +523,11 @@ BRIL part) is E. coli; GPR139 9M42 is Homo sapiens, not the xylanase's Niallia c
 - mpstruc ID typos: a line whose PDB entry is unrelated to its study (9ZRT, a Shigella IpaD-Fab entry,
   listed as "KCa3.1_II, with bound SKA31"; the same paper's 9ZPT has that title; 7W14, a Coxsackievirus
   entry under FtsH-HflKC) is a data error: report it, do not learn from it.
+- Renamed taxa in species: the PDB's current name vs the older one ("Thermosynechococcus vestitus" /
+  "elongatus" 5 vs 7, "Cereibacter" / "Rhodobacter sphaeroides" 5 vs 3, "Thermochaetoides thermophila" /
+  "Chaetomium thermophilum" 2 vs 7, "Salmonella enterica" / "typhimurium" 11 vs 3 entries since 2020): curators
+  use both and recent entries lean to the PDB's name; keep the PDB's.
+- E. coli made in E. coli written as host (7 vs 126 blank since 2020; 5.1 stands), an "XFEL structure"
+  method line from the PDB's diffraction source (2024+: 1 XFEL vs 3 "x-ray structure").
 - mpstruc typos and study-private notation ("Cagrilitide", "Sphingosine-2-phosphate", "G<sub>0</sub>",
   "MasR1", "aureobasidine", the NTSR1 study's "GDP8s, C1 state" shorthand).

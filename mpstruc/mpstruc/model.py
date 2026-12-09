@@ -11,6 +11,7 @@ parent), R### (related entry within its owner).
 from __future__ import annotations
 
 import hashlib
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -94,6 +95,7 @@ class Database:
     caption: str | None
     groups: list[Group]
     sha256: str = ""  # of the bytes as supplied
+    content_sha256: str = ""  # the same with the export's timeStamp blanked (content_digest)
     normalizations: list[str] = field(default_factory=list)
 
     @property
@@ -230,16 +232,29 @@ _CONTAINERS = {"groups", "group", "subgroups", "subgroup", "proteins", "protein"
                "bibliography", "secondaryBibliographies", "relatedPdbEntries"}
 
 
+# The export's root carries timeStamp="<time of the download>", so the file's bytes
+# (and sha256) change on every download even when mpstruc changed nothing.
+_TIMESTAMP = re.compile(rb"""(\btimeStamp\s*=\s*)(["'])[^"']*\2""")
+
+
+def content_digest(data: bytes) -> str:
+    """SHA-256 of an mpstruc export with its timeStamp attribute blanked: the
+    same for two downloads of an unchanged database (the daily check compares it)."""
+    return hashlib.sha256(_TIMESTAMP.sub(rb"\1\2\2", data, count=1)).hexdigest()
+
+
 def load(path_or_bytes: str | Path | bytes) -> Database:
     data = path_or_bytes if isinstance(path_or_bytes, bytes) else Path(path_or_bytes).read_bytes()
     if b"<!DOCTYPE mpstruc" in data[:4096]:
         db = from_tree(_from_wellformed(data))
         db.sha256 = hashlib.sha256(data).hexdigest()
+        db.content_sha256 = content_digest(data)
         db.normalizations = ["read as well-formed XML (live export format)"]
         return db
     clean, notes = normalize(data)
     db = from_tree(parse(clean))
     db.sha256 = hashlib.sha256(data).hexdigest()
+    db.content_sha256 = content_digest(data)
     db.normalizations = notes
     return db
 

@@ -1,0 +1,196 @@
+# Daily mpstruc check: is the official mpstruc database any different today?
+# Curators enter listings in official mpstruc themselves (from their own document),
+# so this keeps the site's "In mpstruc" / "Not in mpstruc yet" views up to date
+# between the weekly runs and records what the automation drafted against what
+# mpstruc listed (data/learning/, python -m mpstruc.learnlog).
+#
+# Every day at 11:23 UTC (early morning in California, after mpstruc's editing day)
+# and by hand from the Actions tab. It downloads the official XML (about a second)
+# and stops there, with no commit, when mpstruc has not changed since
+# data/mpstruc.json (content digest without the download time) or the download
+# fails (it never rebuilds from the older saved snapshot). When it changed it
+# rebuilds the database page data (data/mpstruc.json), refreshes which
+# suggestions / approved / pushed structures mpstruc now lists
+# (python -m mpstruc.status refresh, the same logic the weekly run uses), appends
+# the learning records, and commits only those data files right away. Only then
+# does it re-count the learned naming and bibliography conventions, and commits
+# those two tables in a second commit, so a slow or failed refresh never holds
+# back the day's mpstruc update. A naming rule never switches on or off here (no
+# listing_eval guard: it would not fit); the weekly run decides pending switches.
+# Every day, whether or not mpstruc changed, it also rechecks every structure's
+# data issues against that export and fresh PDB / PubMed facts
+# (python -m mpstruc.issues refresh): an issue that was fixed (say mpstruc
+# corrected a resolution) disappears from the site, and data/issues_resolved.json
+# records when. On a day mpstruc did not change that commit holds only the flags
+# in data/mpstruc.json and that record, and is made only when they changed; a
+# failed PDB / PubMed lookup keeps the previous issues instead of clearing them.
+# The PDB search and
+# drafting stay in the weekly run (mpstruc-weekly.yml); both share one
+# concurrency group, so they never run at the same time. data/curation.json is
+# never written here.
+name: mpstruc daily check
+
+on:
+  schedule:
+    - cron: "23 11 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mpstruc-data
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    # Above the sum of the step limits below (download ~20 worst case, rebuild 15, issue recheck 15,
+    # anchors 10, status / log / dataset ~15, three commits ~9, naming 10, bibliography 15).
+    timeout-minutes: 115
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The branch tip when the run starts, not the commit it was queued on: a run that
+          # waited behind the weekly run (shared concurrency group) must see its data commit.
+          ref: ${{ github.ref_name }}
+          # The learning log reads earlier data/candidates.json versions (the drafts curators saw).
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: pip install numpy openpyxl
+
+      - name: Download the latest mpstruc XML (skips the check if this fails)
+        id: xml
+        working-directory: mpstruc
+        run: |
+          if curl -fsSL --retry 3 --max-time 300 -o latest.xml https://blanco.biomol.uci.edu/mpstruc/listAll/mpstrucTblXml \
+             && python -c "from mpstruc.model import load; load('latest.xml')"; then
+            echo "MPSTRUC_XML=$PWD/latest.xml" >> "$GITHUB_ENV"
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Could not download or parse the latest mpstruc XML; nothing checked today"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Did mpstruc change since the saved snapshot?
+        id: changed
+        if: ${{ steps.xml.outputs.ok == 'true' }}
+        working-directory: mpstruc
+        # exit 0: changed; 10: unchanged; anything else (a crash) fails the run instead of
+        # passing as "unchanged".
+        run: |
+          set +e
+          python -m mpstruc.status changed
+          code=$?
+          set -e
+          if [ "$code" = 0 ]; then
+            echo "yes=true" >> "$GITHUB_OUTPUT"
+          elif [ "$code" = 10 ]; then
+            echo "yes=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::python -m mpstruc.status changed failed (exit $code)"
+            exit 1
+          fi
+
+      - name: Rebuild the database page data
+        if: ${{ steps.changed.outputs.yes == 'true' }}
+        working-directory: mpstruc
+        timeout-minutes: 15
+        run: python -m mpstruc.web
+
+      # Every day: the data issues of every structure, rechecked against today's export and fresh
+      # PDB / PubMed facts (about 80 s; the cache starts empty here). Only the flags change; a failed
+      # lookup keeps the previous issues. On a changed day it runs after the rebuild above (whose new
+      # flags it records in data/issues_resolved.json); on failure the files stay as they were.
+      - name: Recheck the data issues of every structure (keeps the saved issues if this fails)
+        id: issues
+        if: ${{ steps.xml.outputs.ok == 'true' && steps.changed.outcome == 'success' }}
+        working-directory: mpstruc
+        continue-on-error: true
+        timeout-minutes: 15
+        run: python -m mpstruc.issues refresh
+
+      - name: Refresh the links to official mpstruc listings (keeps the saved file if this fails)
+        if: ${{ steps.changed.outputs.yes == 'true' }}
+        working-directory: mpstruc
+        continue-on-error: true
+        timeout-minutes: 10
+        run: python -m mpstruc.anchors
+
+      - name: Which suggestions and decisions mpstruc lists now
+        if: ${{ steps.changed.outputs.yes == 'true' }}
+        working-directory: mpstruc
+        timeout-minutes: 5
+        run: python -m mpstruc.status refresh
+
+      - name: Record drafts vs official listings (learning log)
+        if: ${{ steps.changed.outputs.yes == 'true' }}
+        working-directory: mpstruc
+        timeout-minutes: 10
+        run: |
+          python -m mpstruc.learnlog record
+          python -m mpstruc.learnlog summary
+
+      - name: Rebuild the learning dataset (curator edits, feedback, split, report)
+        if: ${{ steps.changed.outputs.yes == 'true' }}
+        working-directory: mpstruc
+        continue-on-error: true
+        timeout-minutes: 5
+        run: python -m mpstruc.learnset build
+
+      # The day's mpstruc data, committed before the slower rule refreshes below.
+      - name: Commit updated data
+        if: ${{ steps.changed.outputs.yes == 'true' }}
+        working-directory: mpstruc
+        timeout-minutes: 3
+        run: |
+          git config user.name "mpstruc-bot"
+          git config user.email "mpstruc-bot@users.noreply.github.com"
+          python -m mpstruc.autoreject push --daily --branch "${GITHUB_REF_NAME}" --attempts 3
+
+      # A day mpstruc did not change: commit the rechecked data issues alone, only if they changed
+      # (the same safe push; never data/curation.json).
+      - name: Commit the rechecked data issues
+        if: ${{ !cancelled() && steps.changed.outputs.yes == 'false' && steps.issues.outcome == 'success' }}
+        working-directory: mpstruc
+        timeout-minutes: 3
+        run: |
+          git config user.name "mpstruc-bot"
+          git config user.email "mpstruc-bot@users.noreply.github.com"
+          python -m mpstruc.autoreject push --daily --issues-only --branch "${GITHUB_REF_NAME}" --attempts 3
+
+      # Naming conventions re-counted on the new official copy and the rolling split
+      # (mpstruc/naming_rules.json). No guard here: the counts are written, and a rule (or the
+      # lower-case share) that would change is only marked pending; the weekly run decides it
+      # with the listing_eval guard. On failure or timeout the saved table stays.
+      - name: Refresh the learned naming counts (switches stay pending; keeps the saved table if this fails)
+        if: ${{ steps.changed.outputs.yes == 'true' }}
+        working-directory: mpstruc
+        continue-on-error: true
+        timeout-minutes: 10
+        run: python -m mpstruc.naming refresh
+
+      # Bibliography conventions re-counted on the new official copy against PubMed and the PDB
+      # (mpstruc/field_rules.json); a decision changes only if the guard sample's bibliographies
+      # are not worse. Host kinds change only in the weekly job (listing_eval guard). On failure,
+      # timeout or without PubMed the saved table stays.
+      - name: Refresh the learned bibliography rules (guard-checked; keeps the saved table if this fails)
+        if: ${{ steps.changed.outputs.yes == 'true' }}
+        working-directory: mpstruc
+        continue-on-error: true
+        timeout-minutes: 15
+        run: python -m mpstruc.field_rules refresh
+
+      - name: Commit the refreshed rule counts
+        if: ${{ !cancelled() && steps.changed.outputs.yes == 'true' }}
+        working-directory: mpstruc
+        timeout-minutes: 3
+        run: |
+          git config user.name "mpstruc-bot"
+          git config user.email "mpstruc-bot@users.noreply.github.com"
+          python -m mpstruc.autoreject push --daily --rules-only --branch "${GITHUB_REF_NAME}" --attempts 3

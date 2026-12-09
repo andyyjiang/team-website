@@ -1,0 +1,55 @@
+{
+ "arrivalWeeks": [
+  {
+   "arrivals": 55,
+   "split": "train",
+   "week": "2026-10-12"
+  },
+  {
+   "arrivals": 38,
+   "split": "train",
+   "week": "2026-11-02"
+  },
+  {
+   "arrivals": 56,
+   "split": "heldout",
+   "week": "2026-11-16"
+  }
+ ],
+ "blind": {
+  "r1": "train",
+  "r2": "train",
+  "r3": "train",
+  "test": "heldout"
+ },
+ "counts": {
+  "blind.jsonl": {
+   "r1:train": 716,
+   "r2:train": 806,
+   "r3:train": 946,
+   "test:heldout": 672
+  },
+  "curator_edits.jsonl": {
+   "heldout": 15,
+   "train": 20
+  },
+  "feedback.jsonl": {
+   "heldout": 5
+  },
+  "pairs.jsonl": {
+   "change:heldout": 7,
+   "change:train": 2,
+   "miss:heldout": 26,
+   "miss:train": 32,
+   "pair:heldout": 30,
+   "pair:train": 61
+  }
+ },
+ "cutoff": "2026-11-16",
+ "heldoutFraction": 0.25,
+ "heldoutSnapshots": [
+  "ed353fa9e818",
+  "f9c6a4396a18"
+ ],
+ "rule": "ISO weeks (Monday) of the snapshot's lastEdit (pairs.jsonl) or of the decision / comment date (curator_edits, feedback); newest weeks held out until they hold at least 25% of the arrival (pair + miss) records; records dated on or after the cut-off are held out. Blind rounds: r1, r2, r3 train, test held out."
+}

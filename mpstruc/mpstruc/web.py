@@ -177,15 +177,35 @@ def _counts(db: Database) -> dict:
     }
 
 
-def build(db: Database, online: bool = True) -> dict:
-    findings = integrity.run(db, online=online)
+def flags_from_findings(findings: list[dict]) -> dict[str, list]:
+    """The site's per-entry data issues: {entry key: [[severity letter, check, message]]}.
+
+    Info-level findings and findings without a key are left out; a related
+    line's finding (key ...-R<n>) goes to the entry that lists it, its message
+    prefixed "Related <PDB ID>: ". Shared with mpstruc.issues (the daily recheck).
+    """
     flags: dict[str, list] = {}
     for f in findings:
         if f["severity"] == "info" or not f["key"]:
             continue
         owner = f["key"] if "-R" not in f["key"] else f["key"].rsplit("-R", 1)[0]
         msg = f["message"] if owner == f["key"] else f"Related {f['pdb']}: {f['message']}"
-        flags.setdefault(owner, []).append([f["severity"][0], f["check"], msg])
+        flag = [f["severity"][0], f["check"], msg]
+        if flag not in flags.setdefault(owner, []):
+            flags[owner].append(flag)
+    return flags
+
+
+def flag_counts(flags: dict[str, list], findings: list[dict]) -> dict:
+    """meta.flagCounts: the errors and warnings the site shows, and the info-level findings it does not."""
+    shown = [f for fl in flags.values() for f in fl]
+    return {"error": sum(f[0] == "e" for f in shown), "warning": sum(f[0] == "w" for f in shown),
+            "info": sum(1 for f in findings if f["severity"] == "info")}
+
+
+def build(db: Database, online: bool = True) -> dict:
+    findings = integrity.run(db, online=online)
+    flags = flags_from_findings(findings)
 
     ents = list(db.entries())
     related = sorted({r.pdb for e in ents for r in e.related})
@@ -219,6 +239,8 @@ def build(db: Database, online: bool = True) -> dict:
         "meta": {
             "timestamp": meta.get("timeStamp"), "lastNewProtein": meta.get("lastNewProteinDate"),
             "lastEdit": meta.get("lastDatabaseEditDate"), "sha256": db.sha256,
+            # The same without the download time: unchanged while mpstruc is (python -m mpstruc.status changed).
+            "contentSha256": db.content_sha256,
             "source": meta.get("url"), "createdBy": meta.get("createdBy"),
             "maintainedBy": meta.get("maintainedBy"), "copyright": meta.get("copyright"),
             "pdbChecked": online,
@@ -226,7 +248,7 @@ def build(db: Database, online: bool = True) -> dict:
             # daughter structure: mpstruc's <memberProtein> records and its related
             # PDB entries alike. Cross-listed structures are counted once.
             "counts": _counts(db),
-            "flagCounts": {s: sum(1 for f in findings if f["severity"] == s) for s in ("error", "warning", "info")},
+            "flagCounts": flag_counts(flags, findings),
         },
         "groups": groups,
         "relPdb": rel_info,
@@ -326,6 +348,18 @@ def patch_links(mp_path: Path = OUT, cand_path: Path | None = CANDIDATES, fetch=
     return out
 
 
+def older_than_saved(db, out: Path) -> str | None:
+    """Why the export must not replace `out` (its lastEdit is older than the saved one's), or None."""
+    try:
+        saved = (json.loads(out.read_text(encoding="utf-8")).get("meta") or {}).get("lastEdit") or ""
+    except (OSError, ValueError):
+        return None
+    new = db.meta.get("lastDatabaseEditDate") or ""
+    if saved and new and new < saved:
+        return f"the export (lastEdit {new}) is older than the saved data (lastEdit {saved})"
+    return None
+
+
 def main(argv: list[str] | None = None) -> None:
     import sys
     argv = sys.argv[1:] if argv is None else argv
@@ -342,9 +376,18 @@ def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--offline", action="store_true")
     ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--allow-older", action="store_true",
+                    help="write even when the export is older than the existing file (default: keep the file)")
     args = ap.parse_args(argv)
-    data = build(load(source_xml()), online=not args.offline)
+    db = load(source_xml())
     out = Path(args.out)
+    old = older_than_saved(db, out)
+    if old and not args.allow_older:
+        # A weekly run whose download failed falls back to the newest saved fixture; that must
+        # never roll the committed database page back (status.refresh checks the same).
+        print(f"kept {out}: {old}")
+        return
+    data = build(db, online=not args.offline)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
     print(f"wrote {out} ({out.stat().st_size / 1e6:.1f} MB)")

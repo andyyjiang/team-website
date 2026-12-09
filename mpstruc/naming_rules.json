@@ -1,0 +1,109 @@
+{
+ "about": "Learned by `python -m mpstruc.naming build` (see mpstruc/naming.py). Counts only: official mpstruc entries of papers from 2020 on whose PDB title shows the rule's trigger, without the guard sample (+ related), the blind test split and the learning dataset's held-out weeks. A rule is on when it held in >= 60% of >= 15 entries, with a 95% lower bound >= 50%.",
+ "excluded": {
+  "blindTest": 672,
+  "guard": 413,
+  "heldout": 63
+ },
+ "rules": {
+  "antibody": {
+   "examples": [
+    "7MYZ",
+    "7JIC",
+    "6VJA",
+    "7RFP",
+    "8CRB"
+   ],
+   "lower95": 0.554,
+   "n": 80,
+   "on": true,
+   "rate": 0.662,
+   "yes": 53
+  },
+  "calmodulin": {
+   "examples": [
+    "9OA8",
+    "9ZRR",
+    "8BX7",
+    "7TCP",
+    "9MY3"
+   ],
+   "lower95": 0.796,
+   "n": 15,
+   "on": true,
+   "rate": 1.0,
+   "yes": 15
+  },
+  "consensus": {
+   "examples": [
+    "9B5Z",
+    "8W77",
+    "8UXV",
+    "8UXY",
+    "8UY0"
+   ],
+   "lower95": 0.409,
+   "n": 8,
+   "note": "low evidence: off until more official cases accumulate",
+   "on": false,
+   "rate": 0.75,
+   "yes": 6
+  },
+  "ligand_role": {
+   "examples": [
+    "9DI6",
+    "8QUC",
+    "9CGP",
+    "6PQO",
+    "7JUP"
+   ],
+   "lower95": 0.568,
+   "n": 67,
+   "on": true,
+   "rate": 0.687,
+   "yes": 46
+  },
+  "lowercase_family": {
+   "capitaliseAlways": 26,
+   "lower95": 0.78,
+   "n": 117,
+   "on": true,
+   "rate": 0.855,
+   "share": 0.6,
+   "yes": 100
+  },
+  "nanodisc_number": {
+   "examples": [
+    "6WXH",
+    "6SMX",
+    "7YE4",
+    "7SFK",
+    "8XEJ"
+   ],
+   "lower95": 0.697,
+   "n": 51,
+   "on": true,
+   "rate": 0.824,
+   "yes": 42
+  },
+  "refinement": {
+   "examples": [
+    "9S3O",
+    "9S3Z",
+    "9PQD",
+    "9PPQ",
+    "9ARX"
+   ],
+   "lower95": 0.596,
+   "n": 10,
+   "note": "low evidence: off until more official cases accumulate",
+   "on": false,
+   "rate": 0.9,
+   "yes": 9
+  }
+ },
+ "source": {
+  "lastEdit": "2026-11-20 17:22:23.0",
+  "sha256": "aa22e83b9489"
+ }
+}
