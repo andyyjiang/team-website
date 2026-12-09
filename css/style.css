@@ -77,12 +77,34 @@
   /* Layout measures shared by the sticky header, tab bar and sidebar */
   --header-h: 61px;
   --tabbar-h: 46px;
-  /* Read by the molecule canvas (js/main.js) and its colour keys: a cartoon in
-     the traditional secondary-structure colours (helix red, strand gold, loop
-     grey) and CPK element colours for the bound drug. */
-  --mol-helix: #d6455d;
-  --mol-strand: #e3ac1e;
-  --mol-coil: #8a8a8a;
+  /* Read by the molecule canvas (js/main.js) and its keys: a cartoon coloured
+     by chain (shape shows the secondary structure) and CPK element colours for
+     the bound drug. */
+  /* Chain colours, one per chain in file order (js/main.js names them in
+     aria-labels: keep HUE_NAMES and CHAIN_FB in step). The order keeps
+     neighbouring entries at least CIELAB dE 20 apart in normal and simulated
+     colour-blind vision, light and dark. Then the N-to-C spectrum (used only
+     if the viewer's SPECTRUM_SINGLE is on) and the neutral colour of the shape
+     swatches in the keys. */
+  --mol-chain-1: #3b78c4;  /* blue */
+  --mol-chain-2: #c79b21;  /* ochre */
+  --mol-chain-3: #c84e7b;  /* rose */
+  --mol-chain-4: #ba60a9;  /* orchid */
+  --mol-chain-5: #6b9a35;  /* olive */
+  --mol-chain-6: #7f63c9;  /* violet */
+  --mol-chain-7: #2fa3bf;  /* cyan */
+  --mol-chain-8: #e07b39;  /* orange */
+  --mol-chain-9: #4467a2;  /* slate-blue */
+  --mol-chain-10: #31a176;  /* green */
+  --mol-chain-11: #788898;  /* blue-grey */
+  --mol-chain-12: #a85b3b;  /* rust */
+  --mol-spec-1: #3f6fd1;
+  --mol-spec-2: #2fa3bf;
+  --mol-spec-3: #3aa66a;
+  --mol-spec-4: #c9b02a;
+  --mol-spec-5: #e2843a;
+  --mol-spec-6: #d1484e;
+  --mol-shape: #8a8a8a;
   --mol-atom-c: #808080;
   --mol-atom-n: #3a5bd9;
   --mol-atom-o: #e0301e;
@@ -135,9 +157,25 @@
     --spec-c: #f0a24a;
     --thumb-blend: normal;
     --thumb-bg: #ffffff;
-    --mol-helix: #f06d82;
-    --mol-strand: #f2c544;
-    --mol-coil: #9a9a9a;
+    --mol-chain-1: #6ea4f0;
+    --mol-chain-2: #dec245;
+    --mol-chain-3: #ec78a2;
+    --mol-chain-4: #dc8ad4;
+    --mol-chain-5: #97c45a;
+    --mol-chain-6: #a08df6;
+    --mol-chain-7: #58c6e0;
+    --mol-chain-8: #f59a5c;
+    --mol-chain-9: #6589c5;
+    --mol-chain-10: #59ce9f;
+    --mol-chain-11: #9bacbc;
+    --mol-chain-12: #d78361;
+    --mol-spec-1: #6e9cf5;
+    --mol-spec-2: #5ccbe3;
+    --mol-spec-3: #62cf8e;
+    --mol-spec-4: #ebd255;
+    --mol-spec-5: #f8a35e;
+    --mol-spec-6: #f0727a;
+    --mol-shape: #a3a3a3;
     --mol-atom-c: #b4b4b4;
     --mol-atom-n: #7b93ff;
     --mol-atom-o: #ff6b5e;
@@ -738,7 +776,7 @@ a.mp-pdb:hover { color: var(--color-accent); text-decoration-color: currentColor
 /* Structure pictures from the RCSB PDB: plates. Multiply in light mode so the
    white backdrop disappears; a white specimen plate in dark mode. */
 .mp-entry.has-thumb > .mp-thumb {
-  float: right; width: 174px; height: 174px; object-fit: contain; margin: 0 0 8px 16px; padding: 4px;
+  float: right; width: 224px; height: 224px; object-fit: contain; margin: 0 0 8px 16px; padding: 4px;
   border-radius: 8px; background: var(--thumb-bg); mix-blend-mode: var(--thumb-blend);
   border: 1px solid var(--color-border);
 }
@@ -783,8 +821,8 @@ a.mp-pdb:hover { color: var(--color-accent); text-decoration-color: currentColor
 .mp-preview-toggle:hover { color: var(--color-text); }
 .mp-preview-toggle:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; border-radius: 4px; }
 .mp-preview-note { margin: 4px 0 0; text-align: right; font-family: var(--font-mono); font-size: 0.68rem; color: var(--color-muted); }
-.mp-entry.has-thumb > .mp-preview-sm { float: right; width: 198px; margin: 0 0 8px 16px; }
-.mp-preview-inline { float: right; width: 390px; max-width: 50%; margin: 0 0 12px 16px; }
+.mp-entry.has-thumb > .mp-preview-sm { float: right; width: 256px; margin: 0 0 8px 20px; }
+.mp-preview-inline { float: right; width: 470px; max-width: 52%; margin: 0 0 12px 20px; }
 @media (prefers-color-scheme: dark) {
   .mp-preview-pic .mp-thumb, .mp-preview-pic .mp-figure { filter: brightness(0.92); }
 }
@@ -799,13 +837,14 @@ a.mp-pdb:hover { color: var(--color-accent); text-decoration-color: currentColor
 .mol-sw { display: inline-block; flex: none; }
 .mol-sw-helix {
   width: 20px; height: 9px;
-  background: radial-gradient(ellipse 3px 5px at 50% 50%, var(--mol-helix) 92%, transparent 100%) 0 0 / 5px 9px repeat-x;
+  background: radial-gradient(ellipse 3px 5px at 50% 50%, var(--mol-shape) 92%, transparent 100%) 0 0 / 5px 9px repeat-x;
 }
+.mol-sw-helix.mol-sw-cyl { height: 7px; border-radius: 4px; background: var(--mol-shape); }
 .mol-sw-strand {
-  width: 20px; height: 10px; background: var(--mol-strand);
+  width: 20px; height: 10px; background: var(--mol-shape);
   clip-path: polygon(0 25%, 58% 25%, 58% 0, 100% 50%, 58% 100%, 58% 75%, 0 75%);
 }
-.mol-sw-loop { width: 18px; height: 2px; border-radius: 1px; background: var(--mol-coil); }
+.mol-sw-loop { width: 18px; height: 2px; border-radius: 1px; background: var(--mol-shape); }
 .mol-sw-lig {
   width: 22px; height: 9px;
   background:
@@ -815,6 +854,29 @@ a.mp-pdb:hover { color: var(--color-accent); text-decoration-color: currentColor
 }
 .mp-hero-key { justify-content: flex-end; margin: 0 0 6px; color: var(--hero-muted); }
 .mp-preview-key { margin-right: auto; }
+.mol-sw-spec {
+  width: 26px; height: 8px; border-radius: 4px;
+  background: linear-gradient(90deg, var(--mol-spec-1), var(--mol-spec-2), var(--mol-spec-3), var(--mol-spec-4), var(--mol-spec-5), var(--mol-spec-6));
+}
+.mol-sw-chain { width: 12px; height: 12px; border-radius: 3px; background: var(--mol-chain-1); }
+.mol-sw-faint { background: var(--mol-shape); opacity: 0.55; }
+/* Chain key: one row per molecule, a chip per chain in that chain's colour. */
+.mol-chains { order: 3; flex-basis: 100%; flex-direction: column; align-items: stretch; gap: 3px; margin-top: 6px; }
+.mol-key .mol-chain-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; white-space: normal; }
+.mol-chain-name { color: var(--color-text); overflow-wrap: anywhere; }
+.mol-chips { display: inline-flex; flex-wrap: wrap; gap: 3px; }
+.mol-chip {
+  min-width: 18px; padding: 0 4px; border-radius: 4px; text-align: center; font-weight: 600; font-size: 0.64rem; line-height: 16px;
+  background: var(--c); color: #fff; text-shadow: 0 0 2px rgba(0, 0, 0, 0.45);
+}
+@media (prefers-color-scheme: dark) { .mol-chip { color: #121417; text-shadow: none; } }
+.mol-chain-ids { white-space: nowrap; }
+.mol-more { color: var(--color-muted); }
+/* Small previews: a strip of chain-coloured dots and "N chains". */
+.mol-chains-sm { flex-basis: auto; order: 0; margin-top: 4px; }
+.mol-dots { display: inline-flex; flex-wrap: wrap; gap: 2px; max-width: 120px; }
+.mol-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+@media (forced-colors: active) { .mol-chip, .mol-dot { border: 1px solid CanvasText; } }
 
 /* ---- Overview: readouts, chart, families --------------------------- */
 .mp-stats {
@@ -892,7 +954,7 @@ a.mp-pdb:hover { color: var(--color-accent); text-decoration-color: currentColor
 .mp-table tr.current td { font-weight: 700; }
 
 /* ---- Entry detail ----------------------------------------------------- */
-.mp-entry-top { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 16px; align-items: start; }
+.mp-entry-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 440px); gap: 16px; align-items: start; }
 .mp-entry-top .mp-entry { margin-bottom: 0; }
 .mp-links { display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.86rem; margin: 14px 0 10px; }
 .mp-links a {
@@ -1556,9 +1618,9 @@ a.mp-badge.vc-flag-missed:hover { text-decoration: underline; }
   .mp-entry-top { grid-template-columns: minmax(0, 1fr); }
   /* Entry view: the record's name and metadata come first; the PDB plate follows, capped. */
   .mp-entry-top .mp-figure { order: 1; width: auto; max-width: min(200px, 100%); max-height: 180px; object-fit: contain; padding: 6px; }
-  .mp-entry-top .mp-preview { order: 1; width: 100%; max-width: 420px; }
+  .mp-entry-top .mp-preview { order: 1; width: 100%; max-width: 560px; }
   .mp-entry-top .mp-preview-stage { aspect-ratio: 4 / 3; }
-  .mp-preview-inline { float: none; width: 100%; max-width: 420px; margin: 0 0 12px; }
+  .mp-preview-inline { float: none; width: 100%; max-width: 560px; margin: 0 0 12px; }
   .mp-preview-inline .mp-preview-stage { aspect-ratio: 4 / 3; }
 }
 @media (max-width: 480px) {
@@ -1567,8 +1629,10 @@ a.mp-badge.vc-flag-missed:hover { text-decoration: underline; }
   .mp-entry { padding: 16px 14px 14px 16px; }
   .mp-entry.daughter { padding: 12px 12px 10px 14px; }
   .mp-daughters { --lin-pad: 10px; }
-  .mp-entry.has-thumb > .mp-thumb { width: 114px; height: 114px; margin-left: 10px; }
-  .mp-entry.has-thumb > .mp-preview-sm { width: 138px; margin-left: 10px; }
+  /* Phones: the picture or 3D model goes full card width above the text. */
+  .mp-entry.has-thumb > .mp-thumb { float: none; display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; margin: 0 0 12px; }
+  .mp-entry.has-thumb > .mp-preview-sm { float: none; width: 100%; margin: 0 0 12px; }
+  .mp-entry.has-thumb > .mp-preview-sm .mp-preview-stage { aspect-ratio: 4 / 3; }
   .mp-meta { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .mp-meta dt { margin-top: 6px; }
   .mp-tabs :is(a, .mp-tab-menu) { padding: 12px 7px 13px; letter-spacing: 0.04em; }
