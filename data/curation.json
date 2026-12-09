@@ -23697,6 +23697,54 @@
     "byName": "gyewonhan",
     "at": "2026-12-09T00:41:17.362Z"
    }
+  },
+  "9ZJE": {
+   "status": "editing",
+   "placement": "daughter",
+   "subgroup": "G03-S051",
+   "owner": "8GY7",
+   "by": "gye_won_han",
+   "byName": "gyewonhan",
+   "at": "2026-12-09T01:02:57.942Z",
+   "title": "MC2R-BRAL Bound to Compound CRN04894",
+   "released": "2026-12-02",
+   "organism": "Homo sapiens",
+   "res": 3.2,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": "43069246",
+   "doi": "10.1038/s41467-026-78942-7",
+   "mp": {
+    "name": "Melanocortin-2 Receptor (MC2R) - BRAL (designed fiducial protein) ICL3 fusion with bound CRN04894",
+    "species": "Homo sapiens",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "S. frugiperda",
+    "resolution": "3.20",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": "43069246",
+     "authors": "Vo AA, Sun YE, English JG, &amp; Robertson MJ",
+     "year": "2026",
+     "title": "Designing rigid protein fiducials to visualize GPCR conformational states.",
+     "journal": "Nat Commun",
+     "volume": "17",
+     "issue": null,
+     "pages": null,
+     "doi": "10.1038/s41467-026-78942-7"
+    },
+    "pdbTitle": "MC2R-BRAL Bound to Compound CRN04894",
+    "ligandNotes": [
+     {
+      "id": "A1C2H",
+      "name": "(6M)-N-[(1R,3S,4R)-1-azabicyclo[2.2.2]octan-3-yl]-6-(2-ethoxyphenyl)-3-{(2R)-2-ethyl-4-[1-(trifluoromethyl)cyclobutane-1-carbonyl]piperazin-1-yl}pyridine-2-carboxamide",
+      "decision": "named",
+      "why": "small-molecule ligand: curators name such ligands in 85% of mpstruc structures when the PDB title names a compound that may be them; mpstruc has not seen this one"
+     }
+    ]
+   },
+   "suggested": "daughter",
+   "suggestedSubgroup": "G03-S051",
+   "suggestedOwner": "8GY7",
+   "membrane": 0.955
   }
  },
  "log": [
@@ -28673,6 +28721,14 @@
    "action": "push",
    "pdb": "10RH",
    "detail": "Pushed 10RH to the database as a daughter of 7TMW in G Protein-Coupled Receptors: Class A (G03-S051)"
+  },
+  {
+   "at": "2026-12-09T01:02:57.942Z",
+   "by": "gye_won_han",
+   "byName": "gyewonhan",
+   "action": "confirm",
+   "pdb": "9ZJE",
+   "detail": "Confirmed 9ZJE as a membrane protein for mpstruc (suggested a daughter of 8GY7 in G Protein-Coupled Receptors: Class A (G03-S051)); it moves to Editing"
   }
  ],
  "curators": {
