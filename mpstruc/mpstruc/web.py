@@ -177,15 +177,35 @@ def _counts(db: Database) -> dict:
     }
 
 
-def build(db: Database, online: bool = True) -> dict:
-    findings = integrity.run(db, online=online)
+def flags_from_findings(findings: list[dict]) -> dict[str, list]:
+    """The site's per-entry data issues: {entry key: [[severity letter, check, message]]}.
+
+    Info-level findings and findings without a key are left out; a related
+    line's finding (key ...-R<n>) goes to the entry that lists it, its message
+    prefixed "Related <PDB ID>: ". Shared with mpstruc.issues (the daily recheck).
+    """
     flags: dict[str, list] = {}
     for f in findings:
         if f["severity"] == "info" or not f["key"]:
             continue
         owner = f["key"] if "-R" not in f["key"] else f["key"].rsplit("-R", 1)[0]
         msg = f["message"] if owner == f["key"] else f"Related {f['pdb']}: {f['message']}"
-        flags.setdefault(owner, []).append([f["severity"][0], f["check"], msg])
+        flag = [f["severity"][0], f["check"], msg]
+        if flag not in flags.setdefault(owner, []):
+            flags[owner].append(flag)
+    return flags
+
+
+def flag_counts(flags: dict[str, list], findings: list[dict]) -> dict:
+    """meta.flagCounts: the errors and warnings the site shows, and the info-level findings it does not."""
+    shown = [f for fl in flags.values() for f in fl]
+    return {"error": sum(f[0] == "e" for f in shown), "warning": sum(f[0] == "w" for f in shown),
+            "info": sum(1 for f in findings if f["severity"] == "info")}
+
+
+def build(db: Database, online: bool = True) -> dict:
+    findings = integrity.run(db, online=online)
+    flags = flags_from_findings(findings)
 
     ents = list(db.entries())
     related = sorted({r.pdb for e in ents for r in e.related})
@@ -228,7 +248,7 @@ def build(db: Database, online: bool = True) -> dict:
             # daughter structure: mpstruc's <memberProtein> records and its related
             # PDB entries alike. Cross-listed structures are counted once.
             "counts": _counts(db),
-            "flagCounts": {s: sum(1 for f in findings if f["severity"] == s) for s in ("error", "warning", "info")},
+            "flagCounts": flag_counts(flags, findings),
         },
         "groups": groups,
         "relPdb": rel_info,

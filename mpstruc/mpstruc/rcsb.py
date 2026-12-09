@@ -92,6 +92,10 @@ def entry_summaries(pdb_ids: list[str], batch: int = 200, max_age_s: float = 7 *
         chunk = todo[i:i + batch]
         q = "query($ids: [String!]!) { entries(entry_ids: $ids) { %s } }" % _SUMMARY_FIELDS
         data = _post_json(GRAPHQL, {"query": q, "variables": {"ids": chunk}})
+        if data.get("errors") and not (data.get("data") or {}).get("entries"):
+            # An error reply is a failed lookup, not "the PDB knows none of these": caching it as
+            # None would drop every PDB-side data issue of the chunk (mpstruc.issues keeps them).
+            raise RuntimeError(f"RCSB GraphQL error: {str(data['errors'])[:200]}")
         found = {e["rcsb_id"]: e for e in (data.get("data") or {}).get("entries") or [] if e}
         for pid in chunk:
             cache[pid] = found.get(pid)

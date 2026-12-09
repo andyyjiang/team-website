@@ -26,7 +26,12 @@ def summaries(pmids: list[str], batch: int = 200, max_age_s: float = 30 * 86400)
         for attempt in range(4):
             try:
                 with urllib.request.urlopen(req, timeout=120) as r:
-                    res = json.load(r).get("result", {})
+                    got = json.load(r)
+                if not isinstance(got.get("result"), dict):
+                    # e.g. {"error": "API rate limit exceeded"}: a failed lookup, not "no such
+                    # PubMed record" (that would cache every ID of the batch as missing).
+                    raise RuntimeError(f"PubMed esummary: {str(got.get('error') or got)[:200]}")
+                res = got["result"]
                 break
             except Exception:
                 if attempt == 3:

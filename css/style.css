@@ -29,6 +29,8 @@
   --color-warn-text: #6b3d00;
   --color-error-bg: #fbeaea;
   --color-error-text: #8f1d1d;
+  --color-ok-bg: #e9f5ec;
+  --color-ok-text: #1d5b2c;
   --color-chart: #141414;
   --color-focus: #a6460a;
   --color-grid: transparent;
@@ -149,6 +151,8 @@
     --color-warn-text: #f3cf7f;
     --color-error-bg: #2d1414;
     --color-error-text: #ffaaaa;
+    --color-ok-bg: #12261a;
+    --color-ok-text: #9fdcb0;
     --color-chart: #ededed;
     --color-focus: #f0a24a;
     --color-grid: transparent;
@@ -772,6 +776,40 @@ a.mp-pdb:hover { color: var(--color-accent); text-decoration-color: currentColor
 .mp-flags.error { background: var(--color-error-bg); color: var(--color-error-text); border-color: color-mix(in srgb, var(--color-error-text) 22%, transparent); }
 .mp-flags summary { cursor: pointer; font-weight: 600; }
 .mp-flags ul { margin: 6px 0 0; padding-left: 18px; }
+/* A data issue fixed in the last week (data/issues_resolved.json), and the data-issues
+   page's "Recently fixed" list. */
+.mp-fixed {
+  margin-top: 10px; font-size: 0.85rem; border-radius: 8px; padding: 6px 12px; overflow-wrap: anywhere;
+  background: var(--color-ok-bg); color: var(--color-ok-text);
+  border: 1px solid color-mix(in srgb, var(--color-ok-text) 22%, transparent);
+}
+.mp-fixed ul { list-style: none; margin: 0; padding: 0; }
+.mp-fixed li + li { margin-top: 4px; }
+.mp-fixed-mark { font-weight: 700; margin-right: 4px; }
+.mp-fixed-was { opacity: 0.9; }
+.mp-fixed-list { margin: 4px 0 16px; padding: 4px 14px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); }
+.mp-fixed-list summary { cursor: pointer; list-style-position: outside; }
+.mp-fixed-list summary h3 { display: inline; margin: 0; font-size: 1rem; }
+.mp-fixed-list details { padding: 6px 0; }
+.mp-fixed-list ul { margin: 8px 0 4px; padding-left: 18px; font-size: 0.88rem; }
+.mp-fixed-list li { margin: 4px 0; overflow-wrap: anywhere; }
+.mp-fixed-list time { font-family: var(--font-mono); font-size: 0.78rem; color: var(--color-muted); margin-right: 4px; }
+.mp-fixed-by { display: inline-block; font-size: 0.72rem; padding: 0 6px; border-radius: 999px; margin: 0 4px;
+  background: var(--color-ok-bg); color: var(--color-ok-text); border: 1px solid color-mix(in srgb, var(--color-ok-text) 25%, transparent); }
+.mp-fixed-by-removed { background: transparent; color: var(--color-muted); border-color: var(--color-border); }
+
+/* 3D on demand beside a related line or a compact row. */
+.mp-3d-btn {
+  font: 600 0.68rem/1 var(--font-mono); letter-spacing: 0.04em; padding: 3px 6px; border-radius: 5px; cursor: pointer;
+  color: var(--color-muted); background: transparent; border: 1px solid var(--color-border);
+}
+.mp-3d-btn:hover { color: var(--color-text); border-color: var(--color-border-strong); }
+.mp-3d-btn[aria-expanded="true"] { color: var(--color-text); background: var(--color-bg-alt); border-color: var(--color-border-strong); }
+.mp-3d-btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.mp-3d-slots { display: flex; flex-wrap: wrap; gap: 10px; flex-basis: 100%; }
+.mp-3d-slots:empty { display: none; }
+.mp-3d-slot { width: 220px; max-width: 100%; margin-top: 6px; }
+.mp-inmp-row .mp-3d-slots { grid-column: 1 / -1; }
 
 /* Structure pictures from the RCSB PDB: plates. Multiply in light mode so the
    white backdrop disappears; a white specimen plate in dark mode. */
@@ -822,6 +860,10 @@ a.mp-pdb:hover { color: var(--color-accent); text-decoration-color: currentColor
 .mp-preview-toggle:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; border-radius: 4px; }
 .mp-preview-note { margin: 4px 0 0; text-align: right; font-family: var(--font-mono); font-size: 0.68rem; color: var(--color-muted); }
 .mp-entry.has-thumb > .mp-preview-sm { float: right; width: 256px; margin: 0 0 8px 20px; }
+.mp-entry.daughter.has-thumb > .mp-preview-sm { width: 200px; }
+/* Decisions rows (Editing, Approved, Ready to upload): the model beside the row's text. */
+.mp-row-preview { float: right; width: 200px; margin: 0 0 8px 16px; }
+.mp-rej-main { display: flow-root; min-width: 0; }
 .mp-preview-inline { float: right; width: 470px; max-width: 52%; margin: 0 0 12px 20px; }
 @media (prefers-color-scheme: dark) {
   .mp-preview-pic .mp-thumb, .mp-preview-pic .mp-figure { filter: brightness(0.92); }
@@ -1633,6 +1675,10 @@ a.mp-badge.vc-flag-missed:hover { text-decoration: underline; }
   .mp-entry.has-thumb > .mp-thumb { float: none; display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; margin: 0 0 12px; }
   .mp-entry.has-thumb > .mp-preview-sm { float: none; width: 100%; margin: 0 0 12px; }
   .mp-entry.has-thumb > .mp-preview-sm .mp-preview-stage { aspect-ratio: 4 / 3; }
+  .mp-row-preview { float: none; width: 100%; margin: 4px 0 10px; }
+  .mp-row-preview .mp-preview-stage { aspect-ratio: 16 / 9; }
+  .mp-3d-slot { width: 100%; }
+  .mp-3d-slot .mp-preview-stage { aspect-ratio: 4 / 3; }
   .mp-meta { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .mp-meta dt { margin-top: 6px; }
   .mp-tabs :is(a, .mp-tab-menu) { padding: 12px 7px 13px; letter-spacing: 0.04em; }

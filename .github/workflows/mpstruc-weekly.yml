@@ -109,6 +109,15 @@ jobs:
         working-directory: mpstruc
         run: python -m mpstruc.web
 
+      # Records which data issues the rebuild above fixed or added (data/issues_resolved.json),
+      # the same recheck the daily run makes; keeps the saved record if this fails.
+      - name: Recheck the data issues (keeps the saved record if this fails)
+        if: ${{ env.MPSTRUC_XML != '' }}
+        working-directory: mpstruc
+        continue-on-error: true
+        timeout-minutes: 15
+        run: python -m mpstruc.issues refresh
+
       # The rebuild above already puts the EMDB map IDs into data/mpstruc.json; this
       # adds them to this week's suggestions in data/candidates.json (written by the
       # automation step without them). Both files stay as they are if it fails.

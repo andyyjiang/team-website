@@ -1,0 +1,2131 @@
+{
+ "updated": "2026-12-09",
+ "last": null,
+ "open": {
+  "10BW|described_not_related|": {
+   "k": "G03-S076-P0003",
+   "pdb": "10BW",
+   "check": "described_not_related",
+   "sev": "w",
+   "msg": "Description cites 10BX, 10BY, 37JU but its related list does not include them",
+   "fp": "45d0c4e87c23",
+   "first": "2026-11-12"
+  },
+  "1A91|repeated_in_subgroup|": {
+   "k": "G03-S132-P0003",
+   "pdb": "1A91",
+   "check": "repeated_in_subgroup",
+   "sev": "w",
+   "msg": "Listed 2 times within subgroup G03-S132: G03-S132-P0003, G03-S132-P0005-R001",
+   "fp": "4c0a01e29fba",
+   "first": "2026-10-31"
+  },
+  "1AT9|citation_ids_wrong|": {
+   "k": "G03-S027-P0001-D001",
+   "pdb": "1AT9",
+   "check": "citation_ids_wrong",
+   "sev": "w",
+   "msg": "Same title as the PDB's citation, but the PubMed ID/DOI differ (mpstruc 8676377 / —, PDB 9296502 / 10.1038/38323)",
+   "fp": "cb6542ad3d75",
+   "first": "2026-10-31"
+  },
+  "1AT9|pubmed_title_mismatch|": {
+   "k": "G03-S027-P0001-D001",
+   "pdb": "1AT9",
+   "check": "pubmed_title_mismatch",
+   "sev": "w",
+   "msg": "Primary PubMed ID 8676377 is 'Electron-crystallographic refinement of the structure of bacteriorhodopsin.' (J Mol Biol 1996), but the citation title is 'Surface of bacteriorhodopsin revealed by high-resolution electron crystallography.'",
+   "fp": "cb6542ad3d75",
+   "first": "2026-10-31"
+  },
+  "1AT9|resolution_differs_from_pdb|": {
+   "k": "G03-S027-P0001-D001",
+   "pdb": "1AT9",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 3.0 Å, PDB reports 2.8, 2.8 Å",
+   "fp": "cb6542ad3d75",
+   "first": "2026-10-31"
+  },
+  "1BMF|repeated_in_subgroup|": {
+   "k": "G03-S132-P0001",
+   "pdb": "1BMF",
+   "check": "repeated_in_subgroup",
+   "sev": "w",
+   "msg": "Listed 2 times within subgroup G03-S132: G03-S132-P0001, G03-S132-P0005-R002",
+   "fp": "353189684fef",
+   "first": "2026-10-31"
+  },
+  "1CQE|citation_differs_from_pdb|": {
+   "k": "G01-S001-P0001-D002",
+   "pdb": "1CQE",
+   "check": "citation_differs_from_pdb",
+   "sev": "w",
+   "msg": "Primary citation 'The 3.1 A X-ray crystal structure of the integral membrane enzyme prostaglandin H2 synthase-1.' differs from the PDB's 'The X-ray crystal structure of the membrane protein prostaglandin H2 synthase-1.' (1994)",
+   "fp": "affebcc18bd6",
+   "first": "2026-10-31"
+  },
+  "1FUM|pdb_obsolete|": {
+   "k": "G03-S143-P0001",
+   "pdb": "1FUM",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "superseded: 1FUM → 1L0V",
+   "fp": "7bb3ac9e7798",
+   "first": "2026-10-31"
+  },
+  "1GFM|doi_conflict|": {
+   "k": "G02-S003-P0006-D003",
+   "pdb": "1GFM",
+   "check": "doi_conflict",
+   "sev": "w",
+   "msg": "PubMed ID matches the PDB, but DOI '10.1074/jbc.271.34.20669' differs from the PDB's '10.1074/jbc.271.34.20676'",
+   "fp": "5841922b3b05",
+   "first": "2026-10-31"
+  },
+  "1LNH|doi_conflict|": {
+   "k": "G01-S002-P0003",
+   "pdb": "1LNH",
+   "check": "doi_conflict",
+   "sev": "w",
+   "msg": "PubMed ID matches the PDB, but DOI '10.1002/(sici)1097-0134(199709)29:1' differs from the PDB's '10.1002/(sici)1097-0134(199709)29:1<15::aid-prot2>3.3.co;2-f' (truncated?)",
+   "fp": "64984ef1b704",
+   "first": "2026-10-31"
+  },
+  "1OJA|pdb_obsolete|1OJB": {
+   "k": "G01-S004-P0001-D001",
+   "pdb": "1OJA",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "Related 1OJB: superseded: 1OJB → 2XFU",
+   "fp": "32212d0b031f",
+   "first": "2026-10-31"
+  },
+  "1PRC|citation_differs_from_pdb|": {
+   "k": "G03-S153-P0001",
+   "pdb": "1PRC",
+   "check": "citation_differs_from_pdb",
+   "sev": "w",
+   "msg": "Primary citation 'Structure of the protein subunits in the photosynthetic reaction centre of Rhodospeudomonas viridis at 3 Å resolution.' differs from the PDB's 'Crystallographic refinement at 2.3 A resolution and refined model of the photosynthetic reaction centre from Rhodopseudomonas viridis.' (1995)",
+   "fp": "c6e5fe514fdc",
+   "first": "2026-10-31"
+  },
+  "1PRH|citation_differs_from_pdb|": {
+   "k": "G01-S001-P0001",
+   "pdb": "1PRH",
+   "check": "citation_differs_from_pdb",
+   "sev": "w",
+   "msg": "Primary citation 'Crystal structure of an integral membrane light-harvesting complex from photosynthetic bacteria.' differs from the PDB's 'The X-ray crystal structure of the membrane protein prostaglandin H2 synthase-1.' (1994)",
+   "fp": "892b1bd26381",
+   "first": "2026-10-31"
+  },
+  "1VF5|pdb_obsolete|1UM3": {
+   "k": "G03-S145-P0001",
+   "pdb": "1VF5",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "Related 1UM3: superseded: 1UM3 → 1VF5",
+   "fp": "46c5b851426e",
+   "first": "2026-10-31"
+  },
+  "1WPG|pdb_obsolete|2ZDB": {
+   "k": "G03-S133-P0001-D003",
+   "pdb": "1WPG",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "Related 2ZDB: superseded: 2ZDB → 3B02",
+   "fp": "26299e7baf8c",
+   "first": "2026-10-31"
+  },
+  "22GK|citation_differs_from_pdb|": {
+   "k": "G03-S051-P0024-D001",
+   "pdb": "22GK",
+   "check": "citation_differs_from_pdb",
+   "sev": "w",
+   "msg": "Primary citation 'Molecular mechanisms of naturally encoded signaling bias at the complement anaphylatoxin receptors.' differs from the PDB's 'Atypical signaling, ligand recognition and selective agonist discovery of complement receptor C5aR2.' (2026)",
+   "fp": "e3fd5661bbad",
+   "first": "2026-10-31"
+  },
+  "22GK|repeated_in_subgroup|22GL": {
+   "k": "G03-S051-P0024-D001",
+   "pdb": "22GK",
+   "check": "repeated_in_subgroup",
+   "sev": "w",
+   "msg": "Related 22GL: Listed 2 times within subgroup G03-S051: G03-S051-P0024-D001-R001, G03-S051-P0025-D004",
+   "fp": "e3fd5661bbad",
+   "first": "2026-10-31"
+  },
+  "22GL|citation_differs_from_pdb|": {
+   "k": "G03-S051-P0025-D004",
+   "pdb": "22GL",
+   "check": "citation_differs_from_pdb",
+   "sev": "w",
+   "msg": "Primary citation 'Molecular mechanisms of naturally encoded signaling bias at the complement anaphylatoxin receptors.' differs from the PDB's 'Atypical signaling, ligand recognition and selective agonist discovery of complement receptor C5aR2.' (2026)",
+   "fp": "30c03da8f9ad",
+   "first": "2026-10-31"
+  },
+  "2AGV|resolution_differs_from_pdb|": {
+   "k": "G03-S133-P0001-D006",
+   "pdb": "2AGV",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 3.0 Å, PDB reports 2.4 Å",
+   "fp": "bd9a5a8515e8",
+   "first": "2026-10-31"
+  },
+  "2BY4|citation_ids_wrong|": {
+   "k": "G03-S133-P0001-D007",
+   "pdb": "2BY4",
+   "check": "citation_ids_wrong",
+   "sev": "w",
+   "msg": "Same title as the PDB's citation, but the PubMed ID/DOI differ (mpstruc 16150713 / —, PDB 16412648 / 10.1016/j.bmc.2005.12.001)",
+   "fp": "d025012c58e3",
+   "first": "2026-10-31"
+  },
+  "2BY4|pubmed_title_mismatch|": {
+   "k": "G03-S133-P0001-D007",
+   "pdb": "2BY4",
+   "check": "pubmed_title_mismatch",
+   "sev": "w",
+   "msg": "Primary PubMed ID 16150713 is 'Structural role of countertransport revealed in Ca(2+) pump crystal structure in the absence of Ca(2+).' (Proc Natl Acad Sci U S A 2005), but the citation title is 'Natural products as starting materials for development of second-generation SERCA inhibitors targeted towards prostate cancer cells.'",
+   "fp": "d025012c58e3",
+   "first": "2026-10-31"
+  },
+  "2EAR|pdb_obsolete|2EAS": {
+   "k": "G03-S133-P0001-D016",
+   "pdb": "2EAR",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "Related 2EAS: superseded: 2EAS → 4YCL",
+   "fp": "fedc40046f37",
+   "first": "2026-10-31"
+  },
+  "2JK4|resolution_differs_from_pdb|": {
+   "k": "G02-S008-P0001-D001",
+   "pdb": "2JK4",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 4.0 Å, PDB reports 4.1 Å",
+   "fp": "261d2ee19b37",
+   "first": "2026-10-31"
+  },
+  "2JLN|pdb_obsolete|2JLO": {
+   "k": "G03-S105-P0001",
+   "pdb": "2JLN",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "Related 2JLO: superseded: 2JLO → 4D1B",
+   "fp": "d9ec9a4d3c5f",
+   "first": "2026-10-31"
+  },
+  "2LEP|citation_differs_from_pdb|": {
+   "k": "G03-S085-P0001-D010",
+   "pdb": "2LEP",
+   "check": "citation_differs_from_pdb",
+   "sev": "w",
+   "msg": "Primary citation 'Insights into the effect of detergents on the full-length rhomboid protease from Pseudomonas aeruginosa and its cytosolic domain.' differs from the PDB's 'Activity-Based Protein Profiling of the Escherichia coli GlpG Rhomboid Protein Delineates the Catalytic Core.' (2012)",
+   "fp": "ff68edb187da",
+   "first": "2026-10-31"
+  },
+  "2LTQ|resolution_vs_method|": {
+   "k": "G03-S140-P0006-D004",
+   "pdb": "2LTQ",
+   "check": "resolution_vs_method",
+   "sev": "w",
+   "msg": "mpstruc gives 1.35 Å, but the PDB entry is SOLID-STATE NMR (no resolution)",
+   "fp": "8a3483270877",
+   "first": "2026-10-31"
+  },
+  "2MAW|citation_differs_from_pdb|": {
+   "k": "G03-S048-P0013",
+   "pdb": "2MAW",
+   "check": "citation_differs_from_pdb",
+   "sev": "w",
+   "msg": "Primary citation 'NMR structures of the human α7 nAChR transmembrane domain and associated anesthetic binding sites.' differs from the PDB's 'Insights into distinct modulation of alpha 7 and alpha 7 beta 2 nicotinic acetylcholine receptors by the volatile anesthetic isoflurane.' (2013)",
+   "fp": "445009a652ec",
+   "first": "2026-10-31"
+  },
+  "2PPS|citation_differs_from_pdb|": {
+   "k": "G03-S149-P0001",
+   "pdb": "2PPS",
+   "check": "citation_differs_from_pdb",
+   "sev": "w",
+   "msg": "Primary citation 'Photosystem I of Synechococcus elongatus at 4 Å resolution: Comprehensive structure analysis.' differs from the PDB's 'Photosystem I at 4 A resolution represents the first structural model of a joint photosynthetic reaction centre and core antenna system.' (1996)",
+   "fp": "b9332a541996",
+   "first": "2026-10-31"
+  },
+  "2Q7M|resolution_differs_from_pdb|": {
+   "k": "G03-S097-P0004",
+   "pdb": "2Q7M",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 4.0 Å, PDB reports 4.25 Å",
+   "fp": "ab0e2dd6aa74",
+   "first": "2026-10-31"
+  },
+  "2QCZ|resolution_differs_from_pdb|": {
+   "k": "G02-S007-P0006",
+   "pdb": "2QCZ",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 2.2 Å, PDB reports 2.7 Å",
+   "fp": "6c0855107847",
+   "first": "2026-10-31"
+  },
+  "2VPZ|described_not_related|": {
+   "k": "G03-S139-P0001",
+   "pdb": "2VPZ",
+   "check": "described_not_related",
+   "sev": "w",
+   "msg": "Description cites 2PVY, 2PVW, 2PVX but its related list does not include them",
+   "fp": "a96c0aa88c2d",
+   "first": "2026-10-31"
+  },
+  "2ZUQ|resolution_differs_from_pdb|": {
+   "k": "G03-S140-P0006-D001",
+   "pdb": "2ZUQ",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 3.4 Å, PDB reports 3.3 Å",
+   "fp": "a8a24da4b2e0",
+   "first": "2026-10-31"
+  },
+  "34BQ|described_not_related|": {
+   "k": "G03-S035-P0029-D002",
+   "pdb": "34BQ",
+   "check": "described_not_related",
+   "sev": "w",
+   "msg": "Description cites 34BR but its related list does not include it",
+   "fp": "9ff47dc07ca3",
+   "first": "2026-11-19"
+  },
+  "36XE|described_not_related|": {
+   "k": "G03-S102-P0011-D010",
+   "pdb": "36XE",
+   "check": "described_not_related",
+   "sev": "w",
+   "msg": "Description cites 36XF, 36XH, 36XI but its related list does not include them",
+   "fp": "711a6ac7d23d",
+   "first": "2026-11-19"
+  },
+  "3AOB|broken_entity|": {
+   "k": "G03-S094-P0001-D011",
+   "pdb": "3AOB",
+   "check": "broken_entity",
+   "sev": "w",
+   "msg": "description: malformed 'Aring;' (displayed as 'Å')",
+   "fp": "0edcf1bb93a6",
+   "first": "2026-10-31"
+  },
+  "3ARC|pdb_obsolete|": {
+   "k": "G03-S149-P0015-D002",
+   "pdb": "3ARC",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "superseded: 3ARC → 3WU2",
+   "fp": "81d58b24a407",
+   "first": "2026-10-31"
+  },
+  "3B8C|pdb_obsolete|": {
+   "k": "G03-S133-P0013",
+   "pdb": "3B8C",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "superseded: 3B8C → 5KSD",
+   "fp": "9da77cdd06be",
+   "first": "2026-10-31"
+  },
+  "3BZ1|pdb_obsolete|": {
+   "k": "G03-S149-P0014-D003",
+   "pdb": "3BZ1",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "superseded: 3BZ1 → 4V62",
+   "fp": "51026b3ba05c",
+   "first": "2026-10-31"
+  },
+  "3BZ1|pdb_obsolete|3BZ2": {
+   "k": "G03-S149-P0014-D003",
+   "pdb": "3BZ1",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "Related 3BZ2: superseded: 3BZ2 → 4V62",
+   "fp": "51026b3ba05c",
+   "first": "2026-10-31"
+  },
+  "3CJU|pdb_obsolete|": {
+   "k": "G03-S151-P0010",
+   "pdb": "3CJU",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "superseded: 3CJU → 3EGV",
+   "fp": "dee089d41a76",
+   "first": "2026-10-31"
+  },
+  "3FG4|resolution_differs_from_pdb|": {
+   "k": "G01-S002-P0004-D001",
+   "pdb": "3FG4",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 1.85 Å, PDB reports 2.31 Å",
+   "fp": "2eb23b86f2ba",
+   "first": "2026-10-31"
+  },
+  "3HD7|pdb_obsolete|3HD9": {
+   "k": "G03-S031-P0001",
+   "pdb": "3HD7",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "Related 3HD9: superseded: 3HD9 → 3IPD",
+   "fp": "82cfe770ac8c",
+   "first": "2026-10-31"
+  },
+  "3HGC|pdb_obsolete|": {
+   "k": "G03-S041-P0025-D001",
+   "pdb": "3HGC",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "superseded: 3HGC → 4NYK",
+   "fp": "1ff9aba69c2a",
+   "first": "2026-10-31"
+  },
+  "3J8E|pdb_obsolete|": {
+   "k": "G03-S038-P0013-D001",
+   "pdb": "3J8E",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "superseded: 3J8E → 5TB0",
+   "fp": "eb26438b7f3f",
+   "first": "2026-10-31"
+  },
+  "3MP7|resolution_differs_from_pdb|": {
+   "k": "G03-S035-P0002",
+   "pdb": "3MP7",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 3.1 Å, PDB reports 2.9 Å",
+   "fp": "edecef0d9337",
+   "first": "2026-10-31"
+  },
+  "3P0G|pubmed_title_mismatch|": {
+   "k": "G03-S051-P0035-D005",
+   "pdb": "3P0G",
+   "check": "pubmed_title_mismatch",
+   "sev": "w",
+   "msg": "Primary PubMed ID 21228869 is 'Structure of a nanobody-stabilized active state of the β(2) adrenoceptor.' (Nature 2011), but the citation title is 'Crystal structure of the human β2adrenergic G-protein-coupled receptor.'",
+   "fp": "f7cc0f041dc7",
+   "first": "2026-10-31"
+  },
+  "3RKO|pubmed_id_conflict|": {
+   "k": "G03-S142-P0001-D001",
+   "pdb": "3RKO",
+   "check": "pubmed_id_conflict",
+   "sev": "w",
+   "msg": "DOI matches the PDB, but PubMed ID 21831629 differs from the PDB's 21822288 (Respiratory complex I: 'steam engine' of the cell?)",
+   "fp": "d19cf7b214c9",
+   "first": "2026-10-31"
+  },
+  "3RKO|pubmed_title_mismatch|": {
+   "k": "G03-S142-P0001-D001",
+   "pdb": "3RKO",
+   "check": "pubmed_title_mismatch",
+   "sev": "w",
+   "msg": "Primary PubMed ID 21831629 is 'Respiratory complex I: 'steam engine' of the cell?' (Curr Opin Struct Biol 2011), but the citation title is 'Structure of the membrane domain of respiratory complex I.'",
+   "fp": "d19cf7b214c9",
+   "first": "2026-10-31"
+  },
+  "3SYO|resolution_differs_from_pdb|": {
+   "k": "G03-S037-P0044",
+   "pdb": "3SYO",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 3.6 Å, PDB reports 3.54 Å",
+   "fp": "2bb5e04a060f",
+   "first": "2026-10-31"
+  },
+  "3T0S|resolution_differs_from_pdb|": {
+   "k": "G02-S004-P0007",
+   "pdb": "3T0S",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 2.1 Å, PDB reports 2.2 Å",
+   "fp": "aaa41945863c",
+   "first": "2026-10-31"
+  },
+  "3UKM|doi_conflict|": {
+   "k": "G03-S037-P0003",
+   "pdb": "3UKM",
+   "check": "doi_conflict",
+   "sev": "w",
+   "msg": "PubMed ID matches the PDB, but DOI '10.1126/science.121327' differs from the PDB's '10.1126/science.1213274' (truncated?); PubMed has '10.1126/science.1213274'",
+   "fp": "53855da00f95",
+   "first": "2026-10-31"
+  },
+  "3UM7|resolution_differs_from_pdb|": {
+   "k": "G03-S037-P0007",
+   "pdb": "3UM7",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 3.8 Å, PDB reports 3.31 Å",
+   "fp": "a349b84af4b0",
+   "first": "2026-10-31"
+  },
+  "3VVN|pdb_obsolete|3VVQ": {
+   "k": "G03-S094-P0010",
+   "pdb": "3VVN",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "Related 3VVQ: superseded: 3VVQ → 3WBN",
+   "fp": "249ab3b55996",
+   "first": "2026-10-31"
+  },
+  "3VZT|described_not_related|": {
+   "k": "G02-S003-P0026",
+   "pdb": "3VZT",
+   "check": "described_not_related",
+   "sev": "w",
+   "msg": "Description cites 3ZVU but its related list does not include it",
+   "fp": "6986b45e361e",
+   "first": "2026-10-31"
+  },
+  "3WXV|pdb_obsolete|": {
+   "k": "G03-S023-P0001",
+   "pdb": "3WXV",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "superseded: 3WXV → 6KS0",
+   "fp": "a6b274f77d87",
+   "first": "2026-10-31"
+  },
+  "3WXV|pdb_obsolete|3WXW": {
+   "k": "G03-S023-P0001",
+   "pdb": "3WXV",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "Related 3WXW: superseded: 3WXW → 6KS1",
+   "fp": "a6b274f77d87",
+   "first": "2026-10-31"
+  },
+  "43SN|citation_differs_from_pdb|": {
+   "k": "G03-S048-P0022-D008",
+   "pdb": "43SN",
+   "check": "citation_differs_from_pdb",
+   "sev": "w",
+   "msg": "Primary citation 'Cryo-EM structure of the bicarbonate receptor GPR30.' differs from the PDB's 'Screening, synthesis and structural characterization of a novel bicyclic peptide inhibiting alpha 7 nicotinic acetylcholine receptor.' (2026)",
+   "fp": "ef341a596296",
+   "first": "2026-10-31"
+  },
+  "43SN|resolution_differs_from_pdb|": {
+   "k": "G03-S048-P0022-D008",
+   "pdb": "43SN",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 3.15 Å, PDB reports 2.71 Å",
+   "fp": "ef341a596296",
+   "first": "2026-10-31"
+  },
+  "4AW6|bad_doi|": {
+   "k": "G03-S085-P0011",
+   "pdb": "4AW6",
+   "check": "bad_doi",
+   "sev": "w",
+   "msg": "primary DOI 'doi:10.1126/science.1231513'",
+   "fp": "447fdea1c414",
+   "first": "2026-10-31"
+  },
+  "4ENE|pdb_obsolete|4FTP": {
+   "k": "G03-S060-P0002-D002",
+   "pdb": "4ENE",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "Related 4FTP: superseded: 4FTP → 6LSC",
+   "fp": "72145a2db71c",
+   "first": "2026-10-31"
+  },
+  "4ENE|resolution_differs_from_pdb|": {
+   "k": "G03-S060-P0002-D002",
+   "pdb": "4ENE",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 2.5 Å, PDB reports 2.4 Å",
+   "fp": "72145a2db71c",
+   "first": "2026-10-31"
+  },
+  "4FQE|resolution_differs_from_pdb|": {
+   "k": "G02-S003-P0028",
+   "pdb": "4FQE",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 2.1 Å, PDB reports 1.93 Å",
+   "fp": "5e2333259e20",
+   "first": "2026-10-31"
+  },
+  "4GGM|pdb_obsolete|4GGI": {
+   "k": "G01-S005-P0003",
+   "pdb": "4GGM",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "Related 4GGI: superseded: 4GGI → 4J6E",
+   "fp": "91a14a701041",
+   "first": "2026-10-31"
+  },
+  "4J05|pdb_obsolete|": {
+   "k": "G03-S116-P0015",
+   "pdb": "4J05",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "superseded: 4J05 → 7SP5",
+   "fp": "c456f31766ce",
+   "first": "2026-10-31"
+  },
+  "4MT1|citation_differs_from_pdb|": {
+   "k": "G03-S094-P0019",
+   "pdb": "4MT1",
+   "check": "citation_differs_from_pdb",
+   "sev": "w",
+   "msg": "Primary citation 'Crystal structure of the Neisseria gonorrhoeae MtrD inner membrane multidrug efflux pump.' differs from the PDB's 'Crystal structure of the open state of the Neisseria gonorrhoeae MtrE outer membrane channel.' (2014)",
+   "fp": "de394997a741",
+   "first": "2026-10-31"
+  },
+  "4P19|pdb_obsolete|4OYG": {
+   "k": "G03-S101-P0003-D003",
+   "pdb": "4P19",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "Related 4OYG: superseded: 4OYG → 5CFY",
+   "fp": "8e8ea6b0cf70",
+   "first": "2026-10-31"
+  },
+  "4P6J|unknown_domain|": {
+   "k": "G03-S002-P0001",
+   "pdb": "4P6J",
+   "check": "unknown_domain",
+   "sev": "w",
+   "msg": "taxonomicDomain 'Unclassified'",
+   "fp": "09ea6a1531a2",
+   "first": "2026-10-31"
+  },
+  "4P6V|pdb_obsolete|": {
+   "k": "G03-S140-P0015",
+   "pdb": "4P6V",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "superseded: 4P6V → 8ACY",
+   "fp": "16d42852c535",
+   "first": "2026-10-31"
+  },
+  "4P79|resolution_differs_from_pdb|": {
+   "k": "G03-S032-P0003",
+   "pdb": "4P79",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 2.61 Å, PDB reports 2.4 Å",
+   "fp": "938bb228c615",
+   "first": "2026-10-31"
+  },
+  "4PBU|pdb_obsolete|4Q54": {
+   "k": "G03-S149-P0014-D004",
+   "pdb": "4PBU",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "Related 4Q54: superseded: 4Q54 → 4RVY",
+   "fp": "912ad53fe2b3",
+   "first": "2026-10-31"
+  },
+  "4QKY|citation_differs_from_pdb|": {
+   "k": "G02-S007-P0001",
+   "pdb": "4QKY",
+   "check": "citation_differs_from_pdb",
+   "sev": "w",
+   "msg": "Primary citation 'Structure of the membrane protein FhaC: a member of the Omp85-TpsB transporter superfamily.' differs from the PDB's 'Conserved Omp85 lid-lock structure and substrate recognition in FhaC' (2015)",
+   "fp": "a12cbaa35142",
+   "first": "2026-10-31"
+  },
+  "4QKY|resolution_differs_from_pdb|": {
+   "k": "G02-S007-P0001",
+   "pdb": "4QKY",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 3.15 Å, PDB reports 2.9 Å",
+   "fp": "a12cbaa35142",
+   "first": "2026-10-31"
+  },
+  "4UIS|resolution_differs_from_pdb|": {
+   "k": "G03-S085-P0013",
+   "pdb": "4UIS",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 4.32 Å, PDB reports 4.4 Å",
+   "fp": "d41688086ba3",
+   "first": "2026-10-31"
+  },
+  "4UPC|pdb_obsolete|": {
+   "k": "G03-S085-P0013-D002",
+   "pdb": "4UPC",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "superseded: 4UPC → 5A63",
+   "fp": "8be20c71e23a",
+   "first": "2026-10-31"
+  },
+  "4V3G|unknown_entity|": {
+   "k": "G02-S003-P0029",
+   "pdb": "4V3G",
+   "check": "unknown_entity",
+   "sev": "w",
+   "msg": "description: &alfa; is not an HTML entity (displayed as 'α')",
+   "fp": "c98c906f5666",
+   "first": "2026-10-31"
+  },
+  "4WZ7|resolution_differs_from_pdb|": {
+   "k": "G03-S142-P0009",
+   "pdb": "4WZ7",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 3.8 Å, PDB reports 3.6 Å",
+   "fp": "5673713690a6",
+   "first": "2026-10-31"
+  },
+  "4XTL|self_related|": {
+   "k": "G03-S027-P0024-D003",
+   "pdb": "4XTL",
+   "check": "self_related",
+   "sev": "w",
+   "msg": "Entry lists itself as related",
+   "fp": "625e1a271609",
+   "first": "2026-10-31"
+  },
+  "5A40|pdb_obsolete|5A41": {
+   "k": "G03-S042-P0001",
+   "pdb": "5A40",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "Related 5A41: superseded: 5A41 → 5FXB",
+   "fp": "6de98d1455f3",
+   "first": "2026-10-31"
+  },
+  "5AN8|resolution_differs_from_pdb|": {
+   "k": "G03-S039-P0025",
+   "pdb": "5AN8",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 4.0 Å, PDB reports 3.8 Å",
+   "fp": "10e1cf6e6a92",
+   "first": "2026-10-31"
+  },
+  "5AZO|resolution_differs_from_pdb|": {
+   "k": "G02-S005-P0006",
+   "pdb": "5AZO",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 1.69 Å, PDB reports 2.7 Å",
+   "fp": "2e4e04fe9ce0",
+   "first": "2026-10-31"
+  },
+  "5D91|resolution_differs_from_pdb|": {
+   "k": "G03-S119-P0003",
+   "pdb": "5D91",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 3.6 Å, PDB reports 2.501 Å",
+   "fp": "c6b985109ecb",
+   "first": "2026-10-31"
+  },
+  "5FMW|resolution_differs_from_pdb|": {
+   "k": "G02-S001-P0015",
+   "pdb": "5FMW",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 8.0 Å, PDB reports 6.7 Å",
+   "fp": "1ec6e1a3016a",
+   "first": "2026-10-31"
+  },
+  "5G1J|pdb_obsolete|": {
+   "k": "G03-S003-P0001",
+   "pdb": "5G1J",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "obsolete: 5G1J (no replacement)",
+   "fp": "1d8866bf30ce",
+   "first": "2026-10-31"
+  },
+  "5I1M|missing_field|": {
+   "k": "G03-S130-P0007",
+   "pdb": "5I1M",
+   "check": "missing_field",
+   "sev": "w",
+   "msg": "taxonomicDomain is empty",
+   "fp": "744764423386",
+   "first": "2026-10-31"
+  },
+  "5KLB|unknown_entity|": {
+   "k": "G03-S038-P0001-D001",
+   "pdb": "5KLB",
+   "check": "unknown_entity",
+   "sev": "w",
+   "msg": "description: &Ariing; is not an HTML entity (displayed as 'Å')",
+   "fp": "02362aacb35c",
+   "first": "2026-10-31"
+  },
+  "5LDV|missing_field|": {
+   "k": "G02-S003-P0032",
+   "pdb": "5LDV",
+   "check": "missing_field",
+   "sev": "w",
+   "msg": "taxonomicDomain is empty",
+   "fp": "28d5124dec19",
+   "first": "2026-10-31"
+  },
+  "5LGO|pdb_id_points_elsewhere|": {
+   "k": "G02-S007-P0016-D002",
+   "pdb": "5LGO",
+   "check": "pdb_id_points_elsewhere",
+   "sev": "e",
+   "msg": "PDB 5LGO is 'Trypsin inhibitors for the treatment of pancreatitis - cpd 15' (X-RAY DIFFRACTION), which does not match 'BamABCDE complex of the Bam β-barrel assembly machine'; its citation differs too. Wrong PDB ID?",
+   "fp": "f356b3788c6c",
+   "first": "2026-10-31"
+  },
+  "5LGO|resolution_differs_from_pdb|": {
+   "k": "G02-S007-P0016-D002",
+   "pdb": "5LGO",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 4.9 Å, PDB reports 1.12 Å",
+   "fp": "f356b3788c6c",
+   "first": "2026-10-31"
+  },
+  "5O4C|citation_differs_from_pdb|": {
+   "k": "G03-S153-P0001-D003",
+   "pdb": "5O4C",
+   "check": "citation_differs_from_pdb",
+   "sev": "w",
+   "msg": "Primary citation 'Ultrafast structural changes within a photosynthetic reaction centre.' differs from the PDB's 'From Macrocrystals to Microcrystals: A Strategy for Membrane Protein Serial Crystallography.' (2017)",
+   "fp": "bf893cad6e3d",
+   "first": "2026-10-31"
+  },
+  "5OO6|pdb_id_points_elsewhere|": {
+   "k": "G03-S094-P0001-D020",
+   "pdb": "5OO6",
+   "check": "pdb_id_points_elsewhere",
+   "sev": "e",
+   "msg": "PDB 5OO6 is 'Complex of human nuclear cap-binding complex with ARS2 C-terminal peptide' (X-RAY DIFFRACTION), which does not match 'AcrABZ-TolC tripartite multi drug efflux pump with bound puromycin (asymmetric structure)'; its citation differs too. Wrong PDB ID?",
+   "fp": "f45f00fa689e",
+   "first": "2026-10-31"
+  },
+  "5OO6|resolution_differs_from_pdb|": {
+   "k": "G03-S094-P0001-D020",
+   "pdb": "5OO6",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 5.9 Å, PDB reports 2.8 Å",
+   "fp": "f45f00fa689e",
+   "first": "2026-10-31"
+  },
+  "5TSI|pdb_obsolete|": {
+   "k": "G03-S114-P0043",
+   "pdb": "5TSI",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "superseded: 5TSI → 5UAR",
+   "fp": "6a895b5fabff",
+   "first": "2026-10-31"
+  },
+  "5U73|citation_differs_from_pdb|": {
+   "k": "G03-S124-P0001",
+   "pdb": "5U73",
+   "check": "citation_differs_from_pdb",
+   "sev": "w",
+   "msg": "Primary citation 'Structure of human Niemann-Pick C1 protein.' differs from the PDB's '3.3 angstrom structure of Niemann-Pick C1 protein reveals insights into the function of the C-terminal luminal domain in cholesterol transport.' (2017)",
+   "fp": "9bf12ac77b9b",
+   "first": "2026-10-31"
+  },
+  "5W7L|pdb_obsolete|": {
+   "k": "G01-S015-P0001",
+   "pdb": "5W7L",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "superseded: 5W7L → 8G1N",
+   "fp": "c146899bd362",
+   "first": "2026-10-31"
+  },
+  "5XLS|missing_field|": {
+   "k": "G03-S106-P0001-D001",
+   "pdb": "5XLS",
+   "check": "missing_field",
+   "sev": "w",
+   "msg": "taxonomicDomain is empty",
+   "fp": "4b7576d0521c",
+   "first": "2026-10-31"
+  },
+  "5XTH|bad_pubmed_id|": {
+   "k": "G03-S147-P0017",
+   "pdb": "5XTH",
+   "check": "bad_pubmed_id",
+   "sev": "w",
+   "msg": "primary PubMed ID '5XTH'",
+   "fp": "a37c98c9dc6c",
+   "first": "2026-11-12"
+  },
+  "6AN7|pdb_obsolete|": {
+   "k": "G03-S114-P0036",
+   "pdb": "6AN7",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "superseded: 6AN7 → 6OIH",
+   "fp": "9669136361e0",
+   "first": "2026-10-31"
+  },
+  "6B2Z|self_related|": {
+   "k": "G03-S132-P0005-D004",
+   "pdb": "6B2Z",
+   "check": "self_related",
+   "sev": "w",
+   "msg": "Entry lists itself as related",
+   "fp": "aa4f2aab5319",
+   "first": "2026-10-31"
+  },
+  "6B87|unknown_domain|": {
+   "k": "G03-S002-P0002",
+   "pdb": "6B87",
+   "check": "unknown_domain",
+   "sev": "w",
+   "msg": "taxonomicDomain 'Unclassified'",
+   "fp": "9a833f3bfca6",
+   "first": "2026-10-31"
+  },
+  "6BML|self_related|": {
+   "k": "G03-S077-P0001",
+   "pdb": "6BML",
+   "check": "self_related",
+   "sev": "w",
+   "msg": "Entry lists itself as related",
+   "fp": "01321e02ab70",
+   "first": "2026-10-31"
+  },
+  "6BPN|missing_field|": {
+   "k": "G02-S005-P0042",
+   "pdb": "6BPN",
+   "check": "missing_field",
+   "sev": "w",
+   "msg": "species is empty",
+   "fp": "54adea1e0931",
+   "first": "2026-10-31"
+  },
+  "6C1E|resolution_differs_from_pdb|": {
+   "k": "G03-S037-P0055-D003",
+   "pdb": "6C1E",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 2.52 Å, PDB reports 2.86 Å",
+   "fp": "316a008acd64",
+   "first": "2026-10-31"
+  },
+  "6CSM|citation_differs_from_pdb|": {
+   "k": "G03-S027-P0017",
+   "pdb": "6CSM",
+   "check": "citation_differs_from_pdb",
+   "sev": "w",
+   "msg": "Primary citation 'Crystal structure of the natural anion-conducting channelrhodopsin GtACR1.' differs from the PDB's 'Structural mechanisms of selectivity and gating in anion channelrhodopsins.' (2018)",
+   "fp": "e5429b900366",
+   "first": "2026-10-31"
+  },
+  "6CSN|unknown_domain|": {
+   "k": "G03-S027-P0015",
+   "pdb": "6CSN",
+   "check": "unknown_domain",
+   "sev": "w",
+   "msg": "taxonomicDomain 'Unclassified'",
+   "fp": "f3560d17244e",
+   "first": "2026-10-31"
+  },
+  "6DO7|citation_differs_from_pdb|": {
+   "k": "G03-S039-P0034-D002",
+   "pdb": "6DO7",
+   "check": "citation_differs_from_pdb",
+   "sev": "w",
+   "msg": "Primary citation 'Structural bases of TRP channel TRPV6 allosteric modulation by 2-APB.' differs from the PDB's 'A ligand-induced structural change in fatty acid-binding protein 1 is associated with potentiation of peroxisome proliferator-activated receptor alpha agonists.' (2019)",
+   "fp": "79aa2a17abe2",
+   "first": "2026-10-31"
+  },
+  "6DO7|resolution_vs_method|": {
+   "k": "G03-S039-P0034-D002",
+   "pdb": "6DO7",
+   "check": "resolution_vs_method",
+   "sev": "w",
+   "msg": "mpstruc gives 3.45 Å, but the PDB entry is SOLUTION NMR (no resolution)",
+   "fp": "79aa2a17abe2",
+   "first": "2026-10-31"
+  },
+  "6ETI|described_not_related|": {
+   "k": "G03-S114-P0059-D001",
+   "pdb": "6ETI",
+   "check": "described_not_related",
+   "sev": "w",
+   "msg": "Description cites 6HIJ but its related list does not include it",
+   "fp": "7a1eb52f3f04",
+   "first": "2026-11-12"
+  },
+  "6FFI|unterminated_entity|": {
+   "k": "G03-S054-P0007-D003",
+   "pdb": "6FFI",
+   "check": "unterminated_entity",
+   "sev": "w",
+   "msg": "bibliography[0].authors: '&eacute' is missing its ';'",
+   "fp": "2a1023dacc9b",
+   "first": "2026-10-31"
+  },
+  "6FFV|pdb_obsolete|": {
+   "k": "G03-S113-P0008",
+   "pdb": "6FFV",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "superseded: 6FFV → 8C7P",
+   "fp": "cf77b678a8ba",
+   "first": "2026-10-31"
+  },
+  "6FSU|resolution_differs_from_pdb|": {
+   "k": "G02-S007-P0006-D006",
+   "pdb": "6FSU",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 2.2 Å, PDB reports 2.6 Å",
+   "fp": "d88f2f908638",
+   "first": "2026-10-31"
+  },
+  "6G7H|unterminated_entity|": {
+   "k": "G03-S027-P0001-D018",
+   "pdb": "6G7H",
+   "check": "unterminated_entity",
+   "sev": "w",
+   "msg": "description: '&Aring' is missing its ';'",
+   "fp": "1b93d3efefac",
+   "first": "2026-10-31"
+  },
+  "6GIE|resolution_differs_from_pdb|": {
+   "k": "G02-S005-P0063",
+   "pdb": "6GIE",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 2.2 Å, PDB reports 2.1 Å",
+   "fp": "7b8af725d7c2",
+   "first": "2026-10-31"
+  },
+  "6IJ6|pdb_id_points_elsewhere|": {
+   "k": "G03-S098-P0007",
+   "pdb": "6IJ6",
+   "check": "pdb_id_points_elsewhere",
+   "sev": "e",
+   "msg": "PDB 6IJ6 is 'Crystal structure of PETase S121E, D186H, R280A mutant from Ideonella sakaiensis' (X-RAY DIFFRACTION), which does not match 'KDEL receptor with bound nanobody'; its citation differs too. Wrong PDB ID?",
+   "fp": "ab47021ed627",
+   "first": "2026-10-31"
+  },
+  "6IJ6|resolution_differs_from_pdb|": {
+   "k": "G03-S098-P0007",
+   "pdb": "6IJ6",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 2.23 Å, PDB reports 1.95 Å",
+   "fp": "ab47021ed627",
+   "first": "2026-10-31"
+  },
+  "6IQL|missing_field|": {
+   "k": "G03-S051-P0061-D001",
+   "pdb": "6IQL",
+   "check": "missing_field",
+   "sev": "w",
+   "msg": "species is empty",
+   "fp": "b379326d1ec2",
+   "first": "2026-10-31"
+  },
+  "6JG3|resolution_differs_from_pdb|": {
+   "k": "G03-S038-P0014-D002",
+   "pdb": "6JG3",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 6.3 Å, PDB reports 6.1 Å",
+   "fp": "4f6f908e7e69",
+   "first": "2026-10-31"
+  },
+  "6LZ0|described_not_related|": {
+   "k": "G03-S102-P0042-D001",
+   "pdb": "6LZ0",
+   "check": "described_not_related",
+   "sev": "w",
+   "msg": "Description cites 7CKR, 7CKO, 7DA5 but its related list does not include them (listed elsewhere: 7CKR at G03-S102-P0042-R002; 7CKO at G03-S102-P0042-R003; 7DA5 at G03-S102-P0042-R001)",
+   "fp": "777c190c7d3a",
+   "first": "2026-10-31"
+  },
+  "6MQU|unknown_domain|": {
+   "k": "G03-S002-P0003",
+   "pdb": "6MQU",
+   "check": "unknown_domain",
+   "sev": "w",
+   "msg": "taxonomicDomain 'Unclassified'",
+   "fp": "35f562d8eb66",
+   "first": "2026-10-31"
+  },
+  "6NMP|resolution_differs_from_pdb|": {
+   "k": "G03-S146-P0001-D007",
+   "pdb": "6NMP",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 1.75 Å, PDB reports 2.9 Å",
+   "fp": "9525188272a6",
+   "first": "2026-10-31"
+  },
+  "6QEX|resolution_differs_from_pdb|": {
+   "k": "G03-S114-P0012-D001",
+   "pdb": "6QEX",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 3.5 Å, PDB reports 3.6 Å",
+   "fp": "62d6f7b9d8e2",
+   "first": "2026-10-31"
+  },
+  "6QM9|broken_entity|": {
+   "k": "G03-S033-P0001-D001",
+   "pdb": "6QM9",
+   "check": "broken_entity",
+   "sev": "w",
+   "msg": "description: malformed '& Aring;' (displayed as 'Å')",
+   "fp": "e266bcca38fc",
+   "first": "2026-10-31"
+  },
+  "6REX|pdb_obsolete|6REW": {
+   "k": "G03-S027-P0024-D001",
+   "pdb": "6REX",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "Related 6REW: superseded: 6REW → 6YC3",
+   "fp": "07b94915f471",
+   "first": "2026-10-31"
+  },
+  "6RV2|broken_entity|": {
+   "k": "G03-S037-P0005",
+   "pdb": "6RV2",
+   "check": "broken_entity",
+   "sev": "w",
+   "msg": "bibliography[0].authors: malformed '&uml;' (left as '¨'; probably ü)",
+   "fp": "8ea53fa8d7bc",
+   "first": "2026-10-31"
+  },
+  "6RZ6|described_not_related|": {
+   "k": "G03-S051-P0115",
+   "pdb": "6RZ6",
+   "check": "described_not_related",
+   "sev": "w",
+   "msg": "Description cites 6R7Z but its related list does not include it (listed elsewhere: 6R7Z at G03-S033-P0005-R003)",
+   "fp": "c9fa6089ea32",
+   "first": "2026-10-31"
+  },
+  "6SP7|pdb_id_points_elsewhere|": {
+   "k": "G03-S114-P0037",
+   "pdb": "6SP7",
+   "check": "pdb_id_points_elsewhere",
+   "sev": "e",
+   "msg": "PDB 6SP7 is 'Crystal Structure of the VIM-2 Acquired Metallo-beta-Lactamase in Complex with Taniborbactam (VNRX-5133)' (X-RAY DIFFRACTION), which does not match 'ABCB4 phosphatidylcholine transporter'; its citation differs too. Wrong PDB ID?",
+   "fp": "d4299b69f36c",
+   "first": "2026-10-31"
+  },
+  "6SP7|resolution_differs_from_pdb|": {
+   "k": "G03-S114-P0037",
+   "pdb": "6SP7",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 3.2 Å, PDB reports 1.8 Å",
+   "fp": "d4299b69f36c",
+   "first": "2026-10-31"
+  },
+  "6TIQ|self_related|": {
+   "k": "G02-S008-P0001-D002",
+   "pdb": "6TIQ",
+   "check": "self_related",
+   "sev": "w",
+   "msg": "Entry lists itself as related",
+   "fp": "dd707f9a5863",
+   "first": "2026-10-31"
+  },
+  "6TJ1|unknown_domain|": {
+   "k": "G03-S002-P0004",
+   "pdb": "6TJ1",
+   "check": "unknown_domain",
+   "sev": "w",
+   "msg": "taxonomicDomain 'Unclassified'",
+   "fp": "059beddd7f47",
+   "first": "2026-10-31"
+  },
+  "6U49|unterminated_entity|": {
+   "k": "G02-S001-P0001-D003",
+   "pdb": "6U49",
+   "check": "unterminated_entity",
+   "sev": "w",
+   "msg": "description: '&Aring' is missing its ';'",
+   "fp": "333807ab0707",
+   "first": "2026-10-31"
+  },
+  "6W0A|missing_field|": {
+   "k": "G03-S037-P0001-D017",
+   "pdb": "6W0A",
+   "check": "missing_field",
+   "sev": "w",
+   "msg": "taxonomicDomain is empty",
+   "fp": "35eac05066fd",
+   "first": "2026-10-31"
+  },
+  "6WTI|resolution_differs_from_pdb|": {
+   "k": "G03-S146-P0007-D001",
+   "pdb": "6WTI",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 2.2 Å, PDB reports 2.38 Å",
+   "fp": "44b923cf4c9e",
+   "first": "2026-10-31"
+  },
+  "6WTZ|resolution_differs_from_pdb|": {
+   "k": "G02-S003-P0006-D013",
+   "pdb": "6WTZ",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 2.54 Å, PDB reports 3.15 Å",
+   "fp": "f457a29fb3e5",
+   "first": "2026-10-31"
+  },
+  "6WXR|unknown_entity|": {
+   "k": "G03-S140-P0019",
+   "pdb": "6WXR",
+   "check": "unknown_entity",
+   "sev": "w",
+   "msg": "description: &Ariing; is not an HTML entity (displayed as 'Å')",
+   "fp": "a126a87ff6fc",
+   "first": "2026-10-31"
+  },
+  "6X1K|unknown_domain|": {
+   "k": "G02-S002-P0001",
+   "pdb": "6X1K",
+   "check": "unknown_domain",
+   "sev": "w",
+   "msg": "taxonomicDomain 'Unclassified'",
+   "fp": "fbafbe3d2e15",
+   "first": "2026-10-31"
+  },
+  "6XPD|resolution_differs_from_pdb|": {
+   "k": "G03-S102-P0060",
+   "pdb": "6XPD",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 4.1 Å, PDB reports 3.8 Å",
+   "fp": "43929171f8e6",
+   "first": "2026-10-31"
+  },
+  "6XPD|self_related|": {
+   "k": "G03-S102-P0060",
+   "pdb": "6XPD",
+   "check": "self_related",
+   "sev": "w",
+   "msg": "Entry lists itself as related",
+   "fp": "43929171f8e6",
+   "first": "2026-10-31"
+  },
+  "6XYN|bad_doi|": {
+   "k": "G03-S029-P0006-D001",
+   "pdb": "6XYN",
+   "check": "bad_doi",
+   "sev": "w",
+   "msg": "primary DOI '103390/cryst10030149'",
+   "fp": "5d4b95e2df2b",
+   "first": "2026-10-31"
+  },
+  "7AD3|resolution_differs_from_pdb|": {
+   "k": "G03-S055-P0001",
+   "pdb": "7AD3",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 3.5 Å, PDB reports 3.3 Å",
+   "fp": "f8da3f00158f",
+   "first": "2026-10-31"
+  },
+  "7ARB|unterminated_entity|": {
+   "k": "G03-S142-P0017",
+   "pdb": "7ARB",
+   "check": "unterminated_entity",
+   "sev": "w",
+   "msg": "bibliography[0].authors: '&Ouml' is missing its ';'",
+   "fp": "3ff28f0b13a6",
+   "first": "2026-10-31"
+  },
+  "7ARD|unterminated_entity|": {
+   "k": "G03-S142-P0018",
+   "pdb": "7ARD",
+   "check": "unterminated_entity",
+   "sev": "w",
+   "msg": "bibliography[0].authors: '&Ouml' is missing its ';'",
+   "fp": "eb3cac7c1336",
+   "first": "2026-10-31"
+  },
+  "7B0S|unclosed_link|": {
+   "k": "G03-S039-P0004-D001",
+   "pdb": "7B0S",
+   "check": "unclosed_link",
+   "sev": "w",
+   "msg": "description: 1 <a> vs 0 </a>",
+   "fp": "50c836d4cbab",
+   "first": "2026-10-31"
+  },
+  "7D2K|repeated_in_subgroup|": {
+   "k": "G03-S039-P0034-D003",
+   "pdb": "7D2K",
+   "check": "repeated_in_subgroup",
+   "sev": "w",
+   "msg": "Listed 2 times within subgroup G03-S039: G03-S039-P0034-D003, G03-S039-P0035-D003-R004",
+   "fp": "1273636e5d10",
+   "first": "2026-10-31"
+  },
+  "7D91|pdb_obsolete|7DDG": {
+   "k": "G03-S133-P0006-D006",
+   "pdb": "7D91",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "Related 7DDG: superseded: 7DDG → 7EVX",
+   "fp": "8c996fc41632",
+   "first": "2026-10-31"
+  },
+  "7D91|pdb_obsolete|7DDJ": {
+   "k": "G03-S133-P0006-D006",
+   "pdb": "7D91",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "Related 7DDJ: superseded: 7DDJ → 7WYT",
+   "fp": "8c996fc41632",
+   "first": "2026-10-31"
+  },
+  "7F8U|described_not_related|": {
+   "k": "G03-S051-P0145-D001",
+   "pdb": "7F8U",
+   "check": "described_not_related",
+   "sev": "w",
+   "msg": "Description cites 7F8W but its related list does not include it (listed elsewhere: 7F8W at G03-S051-P0146-R001)",
+   "fp": "722741f8e8a1",
+   "first": "2026-10-31"
+  },
+  "7F8U|repeated_in_subgroup|7F8V": {
+   "k": "G03-S051-P0145-D001",
+   "pdb": "7F8U",
+   "check": "repeated_in_subgroup",
+   "sev": "w",
+   "msg": "Related 7F8V: Listed 2 times within subgroup G03-S051: G03-S051-P0145-D001-R003, G03-S051-P0146",
+   "fp": "722741f8e8a1",
+   "first": "2026-10-31"
+  },
+  "7KY9|unknown_entity|": {
+   "k": "G03-S133-P0021-D002",
+   "pdb": "7KY9",
+   "check": "unknown_entity",
+   "sev": "w",
+   "msg": "description: &Ariing; is not an HTML entity (displayed as 'Å')",
+   "fp": "73c974521573",
+   "first": "2026-10-31"
+  },
+  "7L2P|pdb_unknown|72LR": {
+   "k": "G03-S039-P0022-D004",
+   "pdb": "7L2P",
+   "check": "pdb_unknown",
+   "sev": "e",
+   "msg": "Related 72LR: Not a current, unreleased or removed PDB entry",
+   "fp": "a88060a36b4e",
+   "first": "2026-10-31"
+  },
+  "7NK2|pdb_id_points_elsewhere|": {
+   "k": "G03-S146-P0011",
+   "pdb": "7NK2",
+   "check": "pdb_id_points_elsewhere",
+   "sev": "e",
+   "msg": "PDB 7NK2 is '1918 H1N1 Viral influenza polymerase heterotrimer with Nb8202 core' (ELECTRON MICROSCOPY), which does not match 'Cytochrome bd-type oxidase'; its citation differs too. Wrong PDB ID?",
+   "fp": "8cf42ee679cc",
+   "first": "2026-10-31"
+  },
+  "7NK2|resolution_differs_from_pdb|": {
+   "k": "G03-S146-P0011",
+   "pdb": "7NK2",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 2.5 Å, PDB reports 4.84 Å",
+   "fp": "8cf42ee679cc",
+   "first": "2026-10-31"
+  },
+  "7NNU|resolution_differs_from_pdb|": {
+   "k": "G03-S113-P0005-D001",
+   "pdb": "7NNU",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 2.2 Å, PDB reports 2.7 Å",
+   "fp": "722961f229db",
+   "first": "2026-10-31"
+  },
+  "7PSA|resolution_differs_from_pdb|": {
+   "k": "G03-S142-P0007-D004",
+   "pdb": "7PSA",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 3.04 Å, PDB reports 3.4 Å",
+   "fp": "9316e5995521",
+   "first": "2026-10-31"
+  },
+  "7RPH|pdb_id_case|7RPJ": {
+   "k": "G03-S094-P0030",
+   "pdb": "7RPH",
+   "check": "pdb_id_case",
+   "sev": "w",
+   "msg": "Related 7RPj: '7RPj' should be '7RPJ' (PDB IDs are upper case)",
+   "fp": "0a70e30270f0",
+   "first": "2026-10-31"
+  },
+  "7T6V|resolution_differs_from_pdb|": {
+   "k": "G03-S051-P0057-D003",
+   "pdb": "7T6V",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 2.9 Å, PDB reports 3.1 Å",
+   "fp": "d3e96b10edcc",
+   "first": "2026-10-31"
+  },
+  "7TC0|described_not_related|": {
+   "k": "G03-S114-P0071-D002",
+   "pdb": "7TC0",
+   "check": "described_not_related",
+   "sev": "w",
+   "msg": "Description cites 7TBY, 7TBZ, 7TBW but its related list does not include them",
+   "fp": "978c07fed66d",
+   "first": "2026-11-12"
+  },
+  "7UEB|self_related|": {
+   "k": "G03-S154-P0002",
+   "pdb": "7UEB",
+   "check": "self_related",
+   "sev": "w",
+   "msg": "Entry lists itself as related",
+   "fp": "a1232fd030a6",
+   "first": "2026-10-31"
+  },
+  "7VML|pdb_id_case|7VMS": {
+   "k": "G03-S038-P0015-D001",
+   "pdb": "7VML",
+   "check": "pdb_id_case",
+   "sev": "w",
+   "msg": "Related 7vMS: '7vMS' should be '7VMS' (PDB IDs are upper case)",
+   "fp": "d3dd25b73bd8",
+   "first": "2026-10-31"
+  },
+  "7W0L|described_not_related|": {
+   "k": "G03-S051-P0093-D002",
+   "pdb": "7W0L",
+   "check": "described_not_related",
+   "sev": "w",
+   "msg": "Description cites 7W0N but its related list does not include it",
+   "fp": "240c74b54b73",
+   "first": "2026-10-31"
+  },
+  "7W7T|resolution_differs_from_pdb|": {
+   "k": "G03-S133-P0004-D002",
+   "pdb": "7W7T",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 2.9 Å, PDB reports 3.4 Å",
+   "fp": "f2a9bf22a2ea",
+   "first": "2026-10-31"
+  },
+  "7XKK|resolution_differs_from_pdb|": {
+   "k": "G03-S040-P0002",
+   "pdb": "7XKK",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 2.2 Å, PDB reports 3.2 Å",
+   "fp": "84ed26e70af0",
+   "first": "2026-10-31"
+  },
+  "7XOW|pdb_obsolete|7XOX": {
+   "k": "G03-S051-P0146-D001",
+   "pdb": "7XOW",
+   "check": "pdb_obsolete",
+   "sev": "w",
+   "msg": "Related 7XOX: superseded: 7XOX → 8IA7",
+   "fp": "3043a1de8561",
+   "first": "2026-10-31"
+  },
+  "7Y48|resolution_differs_from_pdb|": {
+   "k": "G03-S114-P0024-D001",
+   "pdb": "7Y48",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 2.58 Å, PDB reports 2.85 Å",
+   "fp": "afa773d2b20c",
+   "first": "2026-10-31"
+  },
+  "8ADG|pdb_id_case|8ADI": {
+   "k": "G02-S007-P0016-D010",
+   "pdb": "8ADG",
+   "check": "pdb_id_case",
+   "sev": "w",
+   "msg": "Related 8ADi: '8ADi' should be '8ADI' (PDB IDs are upper case)",
+   "fp": "d922361eb1bc",
+   "first": "2026-10-31"
+  },
+  "8AFA|resolution_differs_from_pdb|": {
+   "k": "G03-S101-P0004-D003",
+   "pdb": "8AFA",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 3.16 Å, PDB reports 3.25 Å",
+   "fp": "830aedf99514",
+   "first": "2026-10-31"
+  },
+  "8AP8|resolution_differs_from_pdb|": {
+   "k": "G03-S132-P0012-D001",
+   "pdb": "8AP8",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 3.2 Å, PDB reports 3.7 Å",
+   "fp": "03e7abfd4368",
+   "first": "2026-10-31"
+  },
+  "8AT1|pdb_id_points_elsewhere|": {
+   "k": "G03-S025-P0002-D001",
+   "pdb": "8AT1",
+   "check": "pdb_id_points_elsewhere",
+   "sev": "e",
+   "msg": "PDB 8AT1 is 'CRYSTAL STRUCTURES OF ASPARTATE CARBAMOYLTRANSFERASE LIGATED WITH PHOSPHONOACETAMIDE, MALONATE, AND CTP OR ATP AT 2.8-ANGSTROMS RESOLUTION AND NEUTRAL P*H' (X-RAY DIFFRACTION), which does not match 'Toll-like receptor TLR3, transmembrane and cytoplasmic juxtamembrane regions'; its citation differs too. Wrong PDB ID?",
+   "fp": "9344c7a672ae",
+   "first": "2026-10-31"
+  },
+  "8AT1|resolution_vs_method|": {
+   "k": "G03-S025-P0002-D001",
+   "pdb": "8AT1",
+   "check": "resolution_vs_method",
+   "sev": "w",
+   "msg": "mpstruc says 'NMR structure', but the PDB entry is X-RAY DIFFRACTION at 2.8 Å",
+   "fp": "9344c7a672ae",
+   "first": "2026-10-31"
+  },
+  "8CRB|missing_field|": {
+   "k": "G03-S024-P0006",
+   "pdb": "8CRB",
+   "check": "missing_field",
+   "sev": "w",
+   "msg": "taxonomicDomain is empty",
+   "fp": "75e99bbc1111",
+   "first": "2026-11-12"
+  },
+  "8CRB|pdb_id_points_elsewhere|": {
+   "k": "G03-S024-P0006",
+   "pdb": "8CRB",
+   "check": "pdb_id_points_elsewhere",
+   "sev": "e",
+   "msg": "PDB 8CRB is 'Cryo-EM structure of PcrV/Fab(11-E5)' (ELECTRON MICROSCOPY), which does not match 'Cytokine receptor IL-23 complex'; its citation differs too. Wrong PDB ID?",
+   "fp": "75e99bbc1111",
+   "first": "2026-11-12"
+  },
+  "8CRB|resolution_differs_from_pdb|": {
+   "k": "G03-S024-P0006",
+   "pdb": "8CRB",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 2.0 Å, PDB reports 4.6 Å",
+   "fp": "75e99bbc1111",
+   "first": "2026-11-12"
+  },
+  "8EIS|citation_differs_from_pdb|": {
+   "k": "G03-S048-P0018",
+   "pdb": "8EIS",
+   "check": "citation_differs_from_pdb",
+   "sev": "w",
+   "msg": "Primary citation 'Sensory specializations drive octopus and squid behaviour.' differs from the PDB's 'Structural basis of sensory receptor evolution in octopus.' (2023)",
+   "fp": "b3fa4be829ea",
+   "first": "2026-10-31"
+  },
+  "8FL8|pdb_unknown|8L29": {
+   "k": "G03-S132-P0005-D008",
+   "pdb": "8FL8",
+   "check": "pdb_unknown",
+   "sev": "e",
+   "msg": "Related 8L29: Not a current, unreleased or removed PDB entry",
+   "fp": "3560170c36bb",
+   "first": "2026-10-31"
+  },
+  "8FL8|pdb_unknown|8L39": {
+   "k": "G03-S132-P0005-D008",
+   "pdb": "8FL8",
+   "check": "pdb_unknown",
+   "sev": "e",
+   "msg": "Related 8L39: Not a current, unreleased or removed PDB entry",
+   "fp": "3560170c36bb",
+   "first": "2026-10-31"
+  },
+  "8GRO|citation_differs_from_pdb|": {
+   "k": "G03-S036-P0014",
+   "pdb": "8GRO",
+   "check": "citation_differs_from_pdb",
+   "sev": "w",
+   "msg": "Primary citation 'Mechanism underlying delayed rectifying in human voltage-mediated activation Eag2 channel.' differs from the PDB's 'A mechanical-coupling mechanism in OSCA/TMEM63 channel mechanosensitivity.' (2023)",
+   "fp": "d354450556fa",
+   "first": "2026-10-31"
+  },
+  "8HCD|pdb_id_points_elsewhere|": {
+   "k": "G03-S051-P0167",
+   "pdb": "8HCD",
+   "check": "pdb_id_points_elsewhere",
+   "sev": "e",
+   "msg": "PDB 8HCD is 'Crystal structure of mTREX1-DNA product complex (dNMP)' (X-RAY DIFFRACTION), which does not match 'endothelin ETB receptor - Gi complex, with bound IRL1620'; its citation differs too. Wrong PDB ID?",
+   "fp": "cabac4956980",
+   "first": "2026-10-31"
+  },
+  "8HCD|resolution_differs_from_pdb|": {
+   "k": "G03-S051-P0167",
+   "pdb": "8HCD",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 2.99 Å, PDB reports 2.0 Å",
+   "fp": "cabac4956980",
+   "first": "2026-10-31"
+  },
+  "8I97|described_not_related|": {
+   "k": "G03-S051-P0023",
+   "pdb": "8I97",
+   "check": "described_not_related",
+   "sev": "w",
+   "msg": "Description cites 8J6D but its related list does not include it",
+   "fp": "ee7e7337de22",
+   "first": "2026-10-31"
+  },
+  "8INZ|resolution_differs_from_pdb|": {
+   "k": "G03-S037-P0094",
+   "pdb": "8INZ",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 3.19 Å, PDB reports 2.72 Å",
+   "fp": "657df9f84c66",
+   "first": "2026-10-31"
+  },
+  "8J3V|resolution_unparseable|": {
+   "k": "G03-S030-P0011",
+   "pdb": "8J3V",
+   "check": "resolution_unparseable",
+   "sev": "w",
+   "msg": "resolution '-' is neither a number nor a method",
+   "fp": "3bb063b6b561",
+   "first": "2026-10-31"
+  },
+  "8J74|described_not_related|": {
+   "k": "G03-S102-P0077",
+   "pdb": "8J74",
+   "check": "described_not_related",
+   "sev": "w",
+   "msg": "Description cites 8J77 but its related list does not include it",
+   "fp": "0c41b7a01b4e",
+   "first": "2026-10-31"
+  },
+  "8J74|missing_field|": {
+   "k": "G03-S102-P0077",
+   "pdb": "8J74",
+   "check": "missing_field",
+   "sev": "w",
+   "msg": "taxonomicDomain is empty",
+   "fp": "0c41b7a01b4e",
+   "first": "2026-10-31"
+  },
+  "8JMT|resolution_differs_from_pdb|": {
+   "k": "G03-S053-P0005-D002",
+   "pdb": "8JMT",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 3.3 Å, PDB reports 3.36 Å",
+   "fp": "553a32812ef1",
+   "first": "2026-10-31"
+  },
+  "8K9K|described_not_related|": {
+   "k": "G03-S051-P0079-D006",
+   "pdb": "8K9K",
+   "check": "described_not_related",
+   "sev": "w",
+   "msg": "Description cites 8K9L but its related list does not include it",
+   "fp": "5fe82654332f",
+   "first": "2026-11-19"
+  },
+  "8OMZ|self_related|": {
+   "k": "G03-S106-P0001-D002",
+   "pdb": "8OMZ",
+   "check": "self_related",
+   "sev": "w",
+   "msg": "Entry lists itself as related",
+   "fp": "6cd29516d706",
+   "first": "2026-10-31"
+  },
+  "8ON8|described_not_related|": {
+   "k": "G03-S037-P0112",
+   "pdb": "8ON8",
+   "check": "described_not_related",
+   "sev": "w",
+   "msg": "Description cites 8ON7 but its related list does not include it (listed elsewhere: 8ON7 at G03-S039-P0024-D001-R001)",
+   "fp": "c72d816ce7dd",
+   "first": "2026-10-31"
+  },
+  "8QQM|resolution_differs_from_pdb|": {
+   "k": "G03-S048-P0002-D005",
+   "pdb": "8QQM",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 2.9 Å, PDB reports 4.7 Å",
+   "fp": "72b0c151959a",
+   "first": "2026-10-31"
+  },
+  "8SD3|resolution_unparseable|": {
+   "k": "G03-S037-P0018-D004",
+   "pdb": "8SD3",
+   "check": "resolution_unparseable",
+   "sev": "w",
+   "msg": "resolution 'HEK293 cells' is neither a number nor a method",
+   "fp": "d0e9a9a8882d",
+   "first": "2026-10-31"
+  },
+  "8SI2|pdb_id_case|8SI3": {
+   "k": "G03-S039-P0014-D001",
+   "pdb": "8SI2",
+   "check": "pdb_id_case",
+   "sev": "w",
+   "msg": "Related 8Si3: '8Si3' should be '8SI3' (PDB IDs are upper case)",
+   "fp": "85c2b9ad1973",
+   "first": "2026-10-31"
+  },
+  "8SI2|pdb_id_case|8SI4": {
+   "k": "G03-S039-P0014-D001",
+   "pdb": "8SI2",
+   "check": "pdb_id_case",
+   "sev": "w",
+   "msg": "Related 8Si4: '8Si4' should be '8SI4' (PDB IDs are upper case)",
+   "fp": "85c2b9ad1973",
+   "first": "2026-10-31"
+  },
+  "8T7H|citation_preprint|": {
+   "k": "G03-S054-P0007-D005",
+   "pdb": "8T7H",
+   "check": "citation_preprint",
+   "sev": "w",
+   "msg": "mpstruc cites the preprint; the published version is Nature 2024 (DOI 10.1038/s41586-024-07327-x, PMID 38632403)",
+   "fp": "1c834ff2122b",
+   "first": "2026-10-31"
+  },
+  "8TB0|described_not_related|": {
+   "k": "G03-S051-P0012-D002",
+   "pdb": "8TB0",
+   "check": "described_not_related",
+   "sev": "w",
+   "msg": "Description cites 8TB7 but its related list does not include it",
+   "fp": "6c735735b7a5",
+   "first": "2026-11-19"
+  },
+  "8TEO|resolution_differs_from_pdb|": {
+   "k": "G03-S037-P0016-D001",
+   "pdb": "8TEO",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 3.0 Å, PDB reports 2.39 Å",
+   "fp": "29780c881a56",
+   "first": "2026-10-31"
+  },
+  "8TK8|malformed_markup|": {
+   "k": "G03-S038-P0017-D003",
+   "pdb": "8TK8",
+   "check": "malformed_markup",
+   "sev": "w",
+   "msg": "description: unexpected tag(s) <ahref>",
+   "fp": "e814ef06401e",
+   "first": "2026-10-31"
+  },
+  "8TK8|resolution_differs_from_pdb|": {
+   "k": "G03-S038-P0017-D003",
+   "pdb": "8TK8",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 3.49 Å, PDB reports 2.7 Å",
+   "fp": "e814ef06401e",
+   "first": "2026-10-31"
+  },
+  "8UCD|resolution_differs_from_pdb|": {
+   "k": "G03-S140-P0017-D001",
+   "pdb": "8UCD",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 2.0 Å, PDB reports 3.0 Å",
+   "fp": "6f74518c323a",
+   "first": "2026-10-31"
+  },
+  "8UGY|citation_preprint|": {
+   "k": "G03-S051-P0097-D001",
+   "pdb": "8UGY",
+   "check": "citation_preprint",
+   "sev": "w",
+   "msg": "mpstruc cites the preprint; the published version is Sci Adv 2024 (DOI 10.1126/sciadv.adk4855, PMID 38630816)",
+   "fp": "6c67e49ecfba",
+   "first": "2026-10-31"
+  },
+  "8W1Z|missing_field|": {
+   "k": "G03-S051-P0208",
+   "pdb": "8W1Z",
+   "check": "missing_field",
+   "sev": "w",
+   "msg": "species is empty",
+   "fp": "a19d6d4918fc",
+   "first": "2026-10-31"
+  },
+  "8XDG|resolution_differs_from_pdb|": {
+   "k": "G03-S045-P0006",
+   "pdb": "8XDG",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 2.4 Å, PDB reports 3.1 Å",
+   "fp": "06a332f48f87",
+   "first": "2026-10-31"
+  },
+  "8XFT|self_related|": {
+   "k": "G03-S051-P0195",
+   "pdb": "8XFT",
+   "check": "self_related",
+   "sev": "w",
+   "msg": "Entry lists itself as related",
+   "fp": "8166917742a9",
+   "first": "2026-10-31"
+  },
+  "8XLR|citation_differs_from_pdb|": {
+   "k": "G03-S033-P0002-D006",
+   "pdb": "8XLR",
+   "check": "citation_differs_from_pdb",
+   "sev": "w",
+   "msg": "Primary citation 'Structural mechanism of voltage-gated sodium channel slow inactivation.' differs from the PDB's 'Tamsulosin ameliorates bone loss by inhibiting the release of Cl - through wedging into an allosteric site of TMEM16A.' (2025)",
+   "fp": "e78a104a7141",
+   "first": "2026-10-31"
+  },
+  "8XOG|missing_field|": {
+   "k": "G03-S051-P0182",
+   "pdb": "8XOG",
+   "check": "missing_field",
+   "sev": "w",
+   "msg": "taxonomicDomain is empty",
+   "fp": "32dbf8a89e23",
+   "first": "2026-10-31"
+  },
+  "8YPU|citation_differs_from_pdb|": {
+   "k": "G02-S005-P0074",
+   "pdb": "8YPU",
+   "check": "citation_differs_from_pdb",
+   "sev": "w",
+   "msg": "Primary citation 'Gastric mucous neck cell and intestinal goblet cell phenotypes in gastric adenocarcinoma.' differs from the PDB's 'A highly conserved SusCD transporter determines the import and species-specific antagonism of Bacteroides ubiquitin homologues.' (2024)",
+   "fp": "8c7af4367a88",
+   "first": "2026-10-31"
+  },
+  "8ZBW|resolution_differs_from_pdb|": {
+   "k": "G03-S051-P0057-D004",
+   "pdb": "8ZBW",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 3.17 Å, PDB reports 2.58 Å",
+   "fp": "0e0fbbcc4432",
+   "first": "2026-10-31"
+  },
+  "8ZQR|resolution_differs_from_pdb|": {
+   "k": "G03-S102-P0077-D001",
+   "pdb": "8ZQR",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 2.6 Å, PDB reports 3.6 Å",
+   "fp": "b13a49444a5c",
+   "first": "2026-10-31"
+  },
+  "8ZX4|resolution_differs_from_pdb|": {
+   "k": "G03-S051-P0190-D001",
+   "pdb": "8ZX4",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 3.03 Å, PDB reports 2.85 Å",
+   "fp": "78c3a2947f86",
+   "first": "2026-10-31"
+  },
+  "9B5Z|described_not_related|": {
+   "k": "G03-S041-P0001-D020",
+   "pdb": "9B5Z",
+   "check": "described_not_related",
+   "sev": "w",
+   "msg": "Description cites 8QOJ, 8R7Q, 8R7R but its related list does not include them (listed elsewhere: 8QOJ at G03-S040-P0002-D002-R003; 8R7Q at G03-S040-P0002-D002-R001; 8R7R at G03-S040-P0002-D002-R002)",
+   "fp": "ff9c710678d2",
+   "first": "2026-10-31"
+  },
+  "9B5Z|resolution_differs_from_pdb|": {
+   "k": "G03-S041-P0001-D020",
+   "pdb": "9B5Z",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 2.53 Å, PDB reports 2.71 Å",
+   "fp": "ff9c710678d2",
+   "first": "2026-10-31"
+  },
+  "9CQ4|resolution_differs_from_pdb|": {
+   "k": "G03-S030-P0001-D004",
+   "pdb": "9CQ4",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 3.7 Å, PDB reports 3.27 Å",
+   "fp": "b2c87a3a09ad",
+   "first": "2026-10-31"
+  },
+  "9EGT|described_not_related|": {
+   "k": "G03-S041-P0047-D002",
+   "pdb": "9EGT",
+   "check": "described_not_related",
+   "sev": "w",
+   "msg": "Description cites 9EGS but its related list does not include it",
+   "fp": "5e434ad2f4ba",
+   "first": "2026-10-31"
+  },
+  "9ETZ|citation_differs_from_pdb|": {
+   "k": "G03-S147-P0004-D007",
+   "pdb": "9ETZ",
+   "check": "citation_differs_from_pdb",
+   "sev": "w",
+   "msg": "Primary citation 'Cryo-EM structure of the yeast respiratory supercomplex.' differs from the PDB's 'Electron transfer in the respiratory chain at low salinity.' (2024)",
+   "fp": "3a54a04fc02e",
+   "first": "2026-11-06"
+  },
+  "9GIV|self_related|": {
+   "k": "G03-S109-P0016-D001",
+   "pdb": "9GIV",
+   "check": "self_related",
+   "sev": "w",
+   "msg": "Entry lists itself as related",
+   "fp": "be410202e319",
+   "first": "2026-10-31"
+  },
+  "9GS2|described_not_related|": {
+   "k": "G03-S061-P0001-D002",
+   "pdb": "9GS2",
+   "check": "described_not_related",
+   "sev": "w",
+   "msg": "Description cites 9GSN but its related list does not include it (listed elsewhere: 9GSN at G03-S061-P0001-D001-R001)",
+   "fp": "8b4b81a54d59",
+   "first": "2026-10-31"
+  },
+  "9I5L|resolution_differs_from_pdb|": {
+   "k": "G03-S067-P0002",
+   "pdb": "9I5L",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 3.2 Å, PDB reports 3.4 Å",
+   "fp": "251e9a8d1036",
+   "first": "2026-10-31"
+  },
+  "9IJZ|resolution_differs_from_pdb|": {
+   "k": "G03-S102-P0091-D001",
+   "pdb": "9IJZ",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 3.79 Å, PDB reports 2.91 Å",
+   "fp": "2374ec676af7",
+   "first": "2026-10-31"
+  },
+  "9J7D|citation_differs_from_pdb|": {
+   "k": "G03-S045-P0007",
+   "pdb": "9J7D",
+   "check": "citation_differs_from_pdb",
+   "sev": "w",
+   "msg": "Primary citation 'Molecular basis of pyruvate transport and inhibition of the human mitochondrial pyruvate carrier.' differs from the PDB's 'Structural basis of urea transport by Arabidopsis thaliana DUR3.' (2025)",
+   "fp": "3c28e14a4b43",
+   "first": "2026-10-31"
+  },
+  "9L0I|self_related|": {
+   "k": "G03-S082-P0003",
+   "pdb": "9L0I",
+   "check": "self_related",
+   "sev": "w",
+   "msg": "Entry lists itself as related",
+   "fp": "39f1bcdd1b75",
+   "first": "2026-10-31"
+  },
+  "9M88|resolution_differs_from_pdb|": {
+   "k": "G03-S051-P0191-D003",
+   "pdb": "9M88",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 3.83 Å, PDB reports 3.1 Å",
+   "fp": "1cf6f94f99b2",
+   "first": "2026-10-31"
+  },
+  "9P6B|citation_differs_from_pdb|": {
+   "k": "G03-S039-P0024-D001",
+   "pdb": "9P6B",
+   "check": "citation_differs_from_pdb",
+   "sev": "w",
+   "msg": "Primary citation 'Structural basis for excitatory neuropeptide signaling.' differs from the PDB's 'Structural basis of the inhibition of TRPV1 by analgesic sesquiterpenes.' (2025)",
+   "fp": "06a7b80cebff",
+   "first": "2026-10-31"
+  },
+  "9PJK|missing_field|": {
+   "k": "G03-S051-P0094-D004",
+   "pdb": "9PJK",
+   "check": "missing_field",
+   "sev": "w",
+   "msg": "taxonomicDomain is empty",
+   "fp": "87716c4a11e6",
+   "first": "2026-10-31"
+  },
+  "9PYM|missing_field|": {
+   "k": "G03-S115-P0003",
+   "pdb": "9PYM",
+   "check": "missing_field",
+   "sev": "w",
+   "msg": "species is empty",
+   "fp": "37a82c3b8c92",
+   "first": "2026-10-31"
+  },
+  "9QZQ|missing_field|": {
+   "k": "G03-S112-P0003-D004",
+   "pdb": "9QZQ",
+   "check": "missing_field",
+   "sev": "w",
+   "msg": "taxonomicDomain is empty",
+   "fp": "90b3ba7793d8",
+   "first": "2026-10-31"
+  },
+  "9SIE|described_not_related|": {
+   "k": "G03-S131-P0008",
+   "pdb": "9SIE",
+   "check": "described_not_related",
+   "sev": "w",
+   "msg": "Description cites 9XB9 but its related list does not include it (listed elsewhere: 9XB9 at G03-S037-P0098-D003-R003)",
+   "fp": "f50474b05d9d",
+   "first": "2026-10-31"
+  },
+  "9T7P|described_not_related|": {
+   "k": "G03-S051-P0060-D004",
+   "pdb": "9T7P",
+   "check": "described_not_related",
+   "sev": "w",
+   "msg": "Description cites 32FD but its related list does not include it",
+   "fp": "f54a9bd8a7c2",
+   "first": "2026-11-06"
+  },
+  "9T9P|resolution_differs_from_pdb|": {
+   "k": "G03-S051-P0038-D031",
+   "pdb": "9T9P",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 2.6 Å, PDB reports 3.0 Å",
+   "fp": "4ba744e54d83",
+   "first": "2026-10-31"
+  },
+  "9UOT|described_not_related|": {
+   "k": "G03-S051-P0116-D001",
+   "pdb": "9UOT",
+   "check": "described_not_related",
+   "sev": "w",
+   "msg": "Description cites 9UVQ, 9UTP, 9UTO but its related list does not include them",
+   "fp": "52722dd9256e",
+   "first": "2026-11-12"
+  },
+  "9UPY|described_not_related|": {
+   "k": "G03-S051-P0013-D002",
+   "pdb": "9UPY",
+   "check": "described_not_related",
+   "sev": "w",
+   "msg": "Description cites 9V6T but its related list does not include it",
+   "fp": "57f71c643fdd",
+   "first": "2026-11-19"
+  },
+  "9VDJ|resolution_differs_from_pdb|": {
+   "k": "G03-S146-P0005-D001",
+   "pdb": "9VDJ",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 2.36 Å, PDB reports 2.3 Å",
+   "fp": "5287c54aa71c",
+   "first": "2026-10-31"
+  },
+  "9W4L|missing_field|": {
+   "k": "G03-S045-P0004-D002",
+   "pdb": "9W4L",
+   "check": "missing_field",
+   "sev": "w",
+   "msg": "species is empty",
+   "fp": "e56106920b9e",
+   "first": "2026-10-31"
+  },
+  "9W7D|described_not_related|": {
+   "k": "G03-S149-P0014-D013",
+   "pdb": "9W7D",
+   "check": "described_not_related",
+   "sev": "w",
+   "msg": "Description cites 9WFZ, 9W5B but its related list does not include them",
+   "fp": "ded71d30ff53",
+   "first": "2026-11-19"
+  },
+  "9WDI|described_not_related|": {
+   "k": "G03-S051-P0027",
+   "pdb": "9WDI",
+   "check": "described_not_related",
+   "sev": "w",
+   "msg": "Description cites 25IF but its related list does not include it",
+   "fp": "5ea581f7bc09",
+   "first": "2026-10-31"
+  },
+  "9WE7|resolution_differs_from_pdb|": {
+   "k": "G03-S062-P0002",
+   "pdb": "9WE7",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 3.27 Å, PDB reports 3.05 Å",
+   "fp": "2250599c45f4",
+   "first": "2026-10-31"
+  },
+  "9WFO|described_not_related|": {
+   "k": "G03-S157-P0001-D003",
+   "pdb": "9WFO",
+   "check": "described_not_related",
+   "sev": "w",
+   "msg": "Description cites 9WF3, 9WF9, 9WFL, 9WF2, 9WFC, 9WFN but its related list does not include them",
+   "fp": "c2194667e9e3",
+   "first": "2026-11-19"
+  },
+  "9XFI|resolution_differs_from_pdb|": {
+   "k": "G03-S051-P0120-D002",
+   "pdb": "9XFI",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 2.64 Å, PDB reports 2.99 Å",
+   "fp": "455e136d9509",
+   "first": "2026-10-31"
+  },
+  "9Y2A|citation_differs_from_pdb|": {
+   "k": "G03-S039-P0012-D004",
+   "pdb": "9Y2A",
+   "check": "citation_differs_from_pdb",
+   "sev": "w",
+   "msg": "Primary citation 'Shape-shifting conotoxins reveal divergent pore-targeting mechanisms in nicotinic receptors.' differs from the PDB's 'Noncanonical calcium-independent TRPM4 activation governs intestinal fluid homeostasis.' (2026)",
+   "fp": "ef104d7f74eb",
+   "first": "2026-10-31"
+  },
+  "9YKK|malformed_markup|": {
+   "k": "G03-S038-P0017-D004",
+   "pdb": "9YKK",
+   "check": "malformed_markup",
+   "sev": "w",
+   "msg": "description: unexpected tag(s) <super>",
+   "fp": "0746b565d746",
+   "first": "2026-10-31"
+  },
+  "9YWV|described_not_related|": {
+   "k": "G03-S116-P0050-D001",
+   "pdb": "9YWV",
+   "check": "described_not_related",
+   "sev": "w",
+   "msg": "Description cites 9YWU but its related list does not include it",
+   "fp": "2320d3af9b84",
+   "first": "2026-11-19"
+  }
+ },
+ "resolved": []
+}

@@ -41,6 +41,8 @@ python3 -m mpstruc.naming build            # naming conventions counted on offic
 python3 -m mpstruc.naming refresh [--guard]  # the same; a rule (or the case share) switches only if the guard's names are not worse
                                              # (weekly, --guard); daily without the guard: switches stay pending
 python3 -m mpstruc.naming score            # re-draft the learning pairs (train split) and compare names with mpstruc
+python3 -m mpstruc.issues refresh          # recheck every structure's data issues (daily); a fixed one disappears
+python3 -m mpstruc.issues init             # start ../data/issues_resolved.json (first-seen dates from git history)
 python3 -m mpstruc.field_rules build       # bibliography (PubMed vs PDB) and host-kind conventions -> field_rules.json
 python3 -m mpstruc.field_rules refresh     # the same; a decision changes only if the guard is not worse (daily; weekly with --listing-guard)
 python3 -m mpstruc.field_rules score --split train|heldout|guard   # draft bibliographies vs official ones
@@ -87,6 +89,7 @@ that file with `python3 -m mpstruc.web` whenever the XML snapshot changes. Previ
 | `mpstruc/rcsb.py` | Cached RCSB client (holdings, entry summaries) |
 | `mpstruc/report.py` | Writes `reports/validation.md`, `integrity.md`, and the JSON versions |
 | `mpstruc/web.py` | Exports `../data/mpstruc.json` for the website (sanitised HTML, PDB details, data-issue flags) |
+| `mpstruc/issues.py` | Daily data-issue recheck: rewrites only the flags in `../data/mpstruc.json`, records fixed issues in `../data/issues_resolved.json` |
 | `mpstruc/pubmed.py` | Cached PubMed client used by the citation checks |
 | `mpstruc/placement.py` | Measures how curators split parent / daughter / related (UniProt, organism, paper) |
 | `mpstruc/automation.py` | Finds new PDB releases, scores how likely mpstruc lists them, proposes placements; backtest |
@@ -140,6 +143,9 @@ is checked every day (`../.github/workflows/mpstruc-daily.yml`, 11:23 UTC, also 
 4. `python -m mpstruc.learnlog record` and `summary`, `python -m mpstruc.learnset build`, then
    `python -m mpstruc.autoreject push --daily`, which commits only those data files (never
    `../data/curation.json`) with the weekly job's rebase-and-retry helper.
+   Every day, changed or not, `python -m mpstruc.issues refresh` rechecks the data issues of every
+   structure first (see "Daily data-issue recheck" below); on an unchanged day its result is committed
+   alone with `push --daily --issues-only`, and only when the issues changed.
 5. Only after that commit: `python -m mpstruc.naming refresh` (no guard: a rule that would switch is
    marked pending for the weekly run) and `python -m mpstruc.field_rules refresh`, committed apart with
    `push --daily --rules-only`. A slow or failed refresh cannot hold back the day's mpstruc data.
@@ -153,6 +159,23 @@ data commit.
 The PDB search and drafting (about 20 minutes) stay weekly. The weekly job also runs steps 3 and 4
 after its own rebuild (only with a fresh download). Both workflows share the `mpstruc-data`
 concurrency group, so they never run at the same time.
+
+### Daily data-issue recheck
+
+The "N issues for curators" notes on the site come from `mpstruc/integrity.py` (checks on the export,
+plus RCSB holdings / GraphQL and PubMed). `python -m mpstruc.issues refresh` reruns them every day on
+the day's export with fresh PDB and PubMed facts (the Actions cache starts empty; about 80 s) and
+rewrites only each entry's `flags` and `meta.flagCounts` in `../data/mpstruc.json`, so an issue that was
+fixed (mpstruc corrected a resolution, the PDB updated a citation) disappears the next day, even when
+mpstruc itself did not change. It refuses a `../data/mpstruc.json` built from another export. A lookup
+that fails (network error, an RCSB or PubMed error reply, or more than half of a check's issues gone at
+once) never clears issues: that check's previous issues are kept, and the commit message says so.
+
+`../data/issues_resolved.json` records the open issues (with the day each was first seen) and the
+issues fixed in the last 90 days: when, and whether mpstruc's entry changed (`by: "mpstruc"`), only
+the PDB / PubMed record (`"pdb"`), or the entry left mpstruc (`"removed"`). The site shows a
+"Fixed in mpstruc on <date>" note on the entry for 7 days and a "Recently fixed" list on the
+data-issues page (`#/search/*issues`). Both files are written only when something changed.
 
 **Learning log** (`../data/learning/pairs.jsonl`, one JSON object per line, sorted keys; append-only,
 deduplicated by type + PDB + snapshot). For each change between the committed and the new snapshot:

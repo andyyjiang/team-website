@@ -17,6 +17,13 @@
 # those two tables in a second commit, so a slow or failed refresh never holds
 # back the day's mpstruc update. A naming rule never switches on or off here (no
 # listing_eval guard: it would not fit); the weekly run decides pending switches.
+# Every day, whether or not mpstruc changed, it also rechecks every structure's
+# data issues against that export and fresh PDB / PubMed facts
+# (python -m mpstruc.issues refresh): an issue that was fixed (say mpstruc
+# corrected a resolution) disappears from the site, and data/issues_resolved.json
+# records when. On a day mpstruc did not change that commit holds only the flags
+# in data/mpstruc.json and that record, and is made only when they changed; a
+# failed PDB / PubMed lookup keeps the previous issues instead of clearing them.
 # The PDB search and
 # drafting stay in the weekly run (mpstruc-weekly.yml); both share one
 # concurrency group, so they never run at the same time. data/curation.json is
@@ -38,9 +45,9 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    # Above the sum of the step limits below (download ~20 worst case, rebuild 15, anchors 10,
-    # status / log / dataset ~15, two commits ~6, naming 10, bibliography 15).
-    timeout-minutes: 95
+    # Above the sum of the step limits below (download ~20 worst case, rebuild 15, issue recheck 15,
+    # anchors 10, status / log / dataset ~15, three commits ~9, naming 10, bibliography 15).
+    timeout-minutes: 115
     steps:
       - uses: actions/checkout@v4
         with:
@@ -96,6 +103,18 @@ jobs:
         timeout-minutes: 15
         run: python -m mpstruc.web
 
+      # Every day: the data issues of every structure, rechecked against today's export and fresh
+      # PDB / PubMed facts (about 80 s; the cache starts empty here). Only the flags change; a failed
+      # lookup keeps the previous issues. On a changed day it runs after the rebuild above (whose new
+      # flags it records in data/issues_resolved.json); on failure the files stay as they were.
+      - name: Recheck the data issues of every structure (keeps the saved issues if this fails)
+        id: issues
+        if: ${{ steps.xml.outputs.ok == 'true' && steps.changed.outcome == 'success' }}
+        working-directory: mpstruc
+        continue-on-error: true
+        timeout-minutes: 15
+        run: python -m mpstruc.issues refresh
+
       - name: Refresh the links to official mpstruc listings (keeps the saved file if this fails)
         if: ${{ steps.changed.outputs.yes == 'true' }}
         working-directory: mpstruc
@@ -133,6 +152,17 @@ jobs:
           git config user.name "mpstruc-bot"
           git config user.email "mpstruc-bot@users.noreply.github.com"
           python -m mpstruc.autoreject push --daily --branch "${GITHUB_REF_NAME}" --attempts 3
+
+      # A day mpstruc did not change: commit the rechecked data issues alone, only if they changed
+      # (the same safe push; never data/curation.json).
+      - name: Commit the rechecked data issues
+        if: ${{ !cancelled() && steps.changed.outputs.yes == 'false' && steps.issues.outcome == 'success' }}
+        working-directory: mpstruc
+        timeout-minutes: 3
+        run: |
+          git config user.name "mpstruc-bot"
+          git config user.email "mpstruc-bot@users.noreply.github.com"
+          python -m mpstruc.autoreject push --daily --issues-only --branch "${GITHUB_REF_NAME}" --attempts 3
 
       # Naming conventions re-counted on the new official copy and the rolling split
       # (mpstruc/naming_rules.json). No guard here: the counts are written, and a rule (or the

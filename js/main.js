@@ -273,11 +273,19 @@ links.addEventListener("click", (event) => {
         if (e.isIntersecting) { previewIo.unobserve(e.target); startPreview(e.target); }
       }), { rootMargin: "300px 0px" })
     : null;
+  // A small preview still worth fetching when its turn in the (3-at-a-time) download
+  // queue comes: on the page and within about a screen of the viewport. One scrolled
+  // far past is skipped and waits for the observer to bring it back.
+  const nearView = (fig) => {
+    if (!fig.isConnected) return false;
+    const r = fig.getBoundingClientRect(), h = window.innerHeight || 800;
+    return r.bottom > -h && r.top < 2 * h;
+  };
   function startPreview(fig) {
     const id = fig.dataset.preview, lg = fig.dataset.size === "lg";
     const canvas = fig.querySelector("canvas"), msg = fig.querySelector(".mp-preview-msg");
     if (!window.mpMol) { failPreview(fig); return; }
-    window.mpMol.load(id).then((model) => {
+    window.mpMol.load(id, lg ? {} : { near: () => nearView(fig) }).then((model) => {
       if (!canvas.isConnected) return;
       fig.classList.remove("loading");
       msg.hidden = true;
@@ -291,11 +299,18 @@ links.addEventListener("click", (event) => {
         const sw = fig.querySelector(".mol-sw-helix");
         if (sw) { sw.classList.toggle("mol-sw-cyl", !!m.helixAxis); sw.parentNode.lastChild.textContent = m.helixAxis ? "helix (cylinder)" : "helix"; }
       };
+      // Small previews in long lists: a viewer far off screen may be disposed (mpMol.sweep
+      // keeps at most a few dozen alive); it is drawn again when it comes near.
+      const onEvict = lg ? undefined : () => { delete fig.dataset.ready; if (previewIo && fig.isConnected) previewIo.observe(fig); };
       window.mpMol.mount(canvas, model, { autoRotate: lg, key: `${id}:${fig.dataset.size}`, tiltKeys: true,
-                                          tilt: lg ? model.tilt : undefined, onModel: label });
+                                          tilt: lg ? model.tilt : undefined, onModel: label, onEvict });
       label(model);
       fig.dataset.ready = "1";
-    }).catch(() => { if (fig.isConnected) failPreview(fig); });
+    }).catch((err) => {
+      if (!fig.isConnected) return;
+      if (err && err.skipped && previewIo) previewIo.observe(fig);  // scrolled past before its turn
+      else failPreview(fig);
+    });
   }
   function failPreview(fig) {
     fig.classList.remove("loading");
@@ -307,24 +322,68 @@ links.addEventListener("click", (event) => {
     btn.insertAdjacentHTML("afterend", '<p class="mp-preview-note">3D model unavailable</p>');
     btn.remove();
   }
-  function mountPreviews() {
-    if (window.mpMol) window.mpMol.sweep();
-    if (previewIo) previewIo.disconnect();
-    app.querySelectorAll("figure[data-preview]").forEach((fig) => {
-      const btn = fig.querySelector(".mp-preview-toggle"), stage = fig.querySelector(".mp-preview-stage"),
-            pic = fig.querySelector(".mp-preview-pic"), id = fig.dataset.preview;
-      btn.addEventListener("click", () => {
-        const showPic = pic.hidden;
-        pic.hidden = !showPic; stage.hidden = showPic;
-        fig.querySelectorAll(".mol-key").forEach((k) => { k.hidden = showPic || (k.classList.contains("mol-chains") && !k.innerHTML); });
-        btn.textContent = showPic ? "3D model" : "Picture";
-        btn.setAttribute("aria-label", showPic ? `Show the 3D model of ${id}` : `Show the PDB picture of ${id}`);
-      });
-      const cached = window.mpMol && window.mpMol.peek(id);
-      if (cached || fig.dataset.size === "lg" || !previewIo) startPreview(fig);
-      else previewIo.observe(fig);
+  function wirePreview(fig) {
+    if (fig.dataset.wired) return;
+    fig.dataset.wired = "1";
+    const btn = fig.querySelector(".mp-preview-toggle"), stage = fig.querySelector(".mp-preview-stage"),
+          pic = fig.querySelector(".mp-preview-pic"), id = fig.dataset.preview;
+    btn.addEventListener("click", () => {
+      const showPic = pic.hidden;
+      pic.hidden = !showPic; stage.hidden = showPic;
+      fig.querySelectorAll(".mol-key").forEach((k) => { k.hidden = showPic || (k.classList.contains("mol-chains") && !k.innerHTML); });
+      btn.textContent = showPic ? "3D model" : "Picture";
+      btn.setAttribute("aria-label", showPic ? `Show the 3D model of ${id}` : `Show the PDB picture of ${id}`);
     });
+    const cached = window.mpMol && window.mpMol.peek(id);
+    if (cached || fig.dataset.size === "lg" || !previewIo) startPreview(fig);
+    else previewIo.observe(fig);
   }
+  function mountPreviews(root = app) {
+    if (window.mpMol) window.mpMol.sweep();
+    if (previewIo && root === app) previewIo.disconnect();
+    root.querySelectorAll("figure[data-preview]").forEach(wirePreview);
+  }
+
+  // ---- 3D on demand: related lines and compact rows stay one line; a small "3D"
+  // button opens the model inline below them (and closes it again). Which ones are
+  // open is remembered (open3d, "<place>|<PDB ID>"), so a re-render keeps them open.
+  const open3d = new Set();
+  const model3dBtn = (id, place) => {
+    const ID = String(id ?? "").trim().toUpperCase();
+    if (!isPdbId(ID)) return "";
+    const on = open3d.has(`${place}|${ID}`);
+    return `<button type="button" class="mp-3d-btn" data-3d="${esc(ID)}" data-3d-place="${esc(place)}" aria-expanded="${on}"`
+      + ` aria-label="${on ? "Hide" : "Show"} the 3D model of ${esc(ID)}" title="${on ? "Hide" : "Show"} the 3D model of ${esc(ID)}">3D</button>`;
+  };
+  const model3dSlot = (id, place) => {
+    const ID = String(id ?? "").trim().toUpperCase();
+    return `<div class="mp-3d-slot" data-3d-for="${esc(`${place}|${ID}`)}">${preview(ID, "sm", "mp-preview-pop")}</div>`;
+  };
+  // The open models of one place, in the order of ids.
+  const model3dSlots = (ids, place) => ids.map((id) => String(id).toUpperCase())
+    .filter((ID) => open3d.has(`${place}|${ID}`)).map((ID) => model3dSlot(ID, place)).join("");
+  app.addEventListener("click", (ev) => {
+    const btn = ev.target instanceof Element ? ev.target.closest("[data-3d]") : null;
+    if (!btn) return;
+    ev.preventDefault();
+    const ID = btn.dataset["3d"], place = btn.dataset["3dPlace"], k = `${place}|${ID}`;
+    const host = btn.closest("[data-3d-host]");
+    if (!host) return;
+    const slots = host.querySelector(".mp-3d-slots") || host;
+    const open = slots.querySelector(`[data-3d-for="${CSS.escape(k)}"]`);
+    const on = !open;
+    if (open) { open.remove(); open3d.delete(k); }
+    else {
+      open3d.add(k);
+      slots.insertAdjacentHTML("beforeend", model3dSlot(ID, place));
+      mountPreviews(slots.lastElementChild);
+    }
+    host.querySelectorAll(`[data-3d="${CSS.escape(ID)}"][data-3d-place="${CSS.escape(place)}"]`).forEach((b) => {
+      b.setAttribute("aria-expanded", String(on));
+      b.setAttribute("aria-label", `${on ? "Hide" : "Show"} the 3D model of ${ID}`);
+      b.title = `${on ? "Hide" : "Show"} the 3D model of ${ID}`;
+    });
+  });
 
   // ---- data loading and indexes -------------------------------------------
   // The shared curation record (data/curation.json) and the weekly job's run
@@ -342,6 +401,7 @@ links.addEventListener("click", (event) => {
       window.addEventListener("hashchange", route);
       route();
       resumeSession();
+      loadFixed();
     })
     .catch((err) => { app.innerHTML = `<p class="mp-empty">Could not load the database (${esc(err.message)}).</p>`; });
 
@@ -682,6 +742,61 @@ links.addEventListener("click", (event) => {
       ${e.flags.length === 1 ? "issue" : "issues"} for curators</summary><ul>${items}</ul></details>`;
   }
 
+  // ---- data issues that went away (data/issues_resolved.json, written every day by
+  // python -m mpstruc.issues refresh when it rechecks every structure against mpstruc,
+  // the PDB and PubMed). An entry shows "Fixed in mpstruc on <date>" for a week; the
+  // data-issues page lists the last 30 days. Loaded after the database (not needed to
+  // draw it); everything in it is checked before use and escaped.
+  const fixedLog = { list: [], loaded: false };
+  const FIXED_NOTE_DAYS = 7, FIXED_LIST_DAYS = 30;
+  const DAY_RE = /^\d{4}-\d\d-\d\d$/;
+  const daysAgo = (day) => (Date.now() - Date.parse(`${day}T12:00:00Z`)) / 864e5;
+  function loadFixed() {
+    optionalJson("data/issues_resolved.json").then((d) => {
+      const list = isObj(d) && Array.isArray(d.resolved) ? d.resolved : [];
+      fixedLog.list = list.filter((r) => isObj(r) && isPdbId(r.pdb) && DAY_RE.test(String(r.fixed || ""))
+          && ["mpstruc", "pdb", "removed"].includes(r.by) && /^[a-z_]{1,60}$/.test(String(r.check || "")))
+        .map((r) => ({ pdb: String(r.pdb).toUpperCase(), k: typeof r.k === "string" ? r.k : "", check: r.check,
+                       sev: r.sev === "e" ? "e" : "w", msg: typeof r.msg === "string" ? r.msg.slice(0, 500) : "",
+                       first: DAY_RE.test(String(r.first || "")) ? r.first : "", fixed: r.fixed, by: r.by }))
+        .sort((a, b) => (a.fixed < b.fixed ? 1 : a.fixed > b.fixed ? -1 : 0)).slice(0, 1000);
+      fixedLog.loaded = true;
+      const dbView = /^(|sg\/.*|entry\/.*|search\/.*|find\/.*|pdb\/.*)$/.test(lastRoute);
+      if (dbView && (fixedLog.list.some((r) => daysAgo(r.fixed) <= FIXED_NOTE_DAYS) || lastRoute === "" || /^search\/\*issues/.test(lastRoute))) rerender();
+    });
+  }
+  const fixedHow = (r) => (r.by === "mpstruc" ? `Fixed in mpstruc on ${dayText(r.fixed)}`
+    : r.by === "pdb" ? `Resolved on ${dayText(r.fixed)} (the PDB or PubMed record was updated)`
+    : `Gone on ${dayText(r.fixed)} (the entry is no longer in mpstruc)`);
+  // On an entry: the issues fixed in the last week that it no longer has.
+  function fixedNote(e) {
+    if (!fixedLog.list.length || !isPdbId(e.pdb)) return "";
+    const ID = String(e.pdb).toUpperCase(), still = new Set((e.flags || []).map((f) => f[1]));
+    const recent = fixedLog.list.filter((r) => r.pdb === ID && r.by !== "removed" && daysAgo(r.fixed) <= FIXED_NOTE_DAYS && !still.has(r.check));
+    if (!recent.length) return "";
+    return `<div class="mp-fixed" role="note"><ul>${recent.map((r) => `<li><span class="mp-fixed-mark" aria-hidden="true">✓</span>
+      <b>${esc(fixedHow(r))}:</b> <span class="mp-fixed-was">${esc(r.msg)}</span></li>`).join("")}</ul></div>`;
+  }
+  const fixedRecent = () => fixedLog.list.filter((r) => daysAgo(r.fixed) <= FIXED_LIST_DAYS);
+  // The data-issues page: what went away, and why.
+  function recentlyFixed() {
+    if (!fixedLog.loaded) return "";
+    const list = fixedRecent();
+    const item = (r) => {
+      const e = state.byKey.get(r.k);
+      const at = e && String(e.pdb).toUpperCase() === r.pdb ? atHash(e) : `#/pdb/${r.pdb}`;
+      return `<li><time datetime="${esc(r.fixed)}">${esc(dayText(r.fixed))}</time>
+        <a href="${esc(at)}">${esc(r.pdb)}</a> <span class="mp-fixed-by mp-fixed-by-${esc(r.by)}">${r.by === "mpstruc" ? "fixed in mpstruc" : r.by === "pdb" ? "PDB / PubMed updated" : "entry removed"}</span>
+        <span class="mp-fixed-was">${r.sev === "e" ? "Error" : "Warning"}: ${esc(r.msg)}</span>${r.first ? ` <span class="mp-of">(flagged since ${esc(dayText(r.first))})</span>` : ""}</li>`;
+    };
+    const how = "Every structure's data issues are rechecked each day against mpstruc, the PDB and PubMed; a fixed issue disappears from its entry and is listed here.";
+    return `<section class="mp-fixed-list" aria-labelledby="mp-fixed-h">
+      <details${list.length && list.length <= 8 ? " open" : ""}><summary><h3 id="mp-fixed-h">Recently fixed <span class="mp-of">(${list.length} in the last ${FIXED_LIST_DAYS} days)</span></h3></summary>
+        <p class="mp-summary">${how}</p>
+        ${list.length ? `<ul>${list.slice(0, 200).map(item).join("")}</ul>` : '<p class="mp-empty">Nothing was fixed in the last 30 days.</p>'}
+      </details></section>`;
+  }
+
   function relatedChips(e) {
     if (!e.rel || !e.rel.length) return "";
     const chip = (id) => {
@@ -689,19 +804,20 @@ links.addEventListener("click", (event) => {
       const tip = x ? `From PDB: ${x.method || ""}${x.res ? `, ${fmtRes(x.res)}` : ""}. ${x.title || ""}` : "Not found in the PDB";
       const fresh = state.newRel.get(id.toUpperCase());
       const hit = isFocusLine(id) ? " mp-hit-chip" : "";
-      const emdb = emdbLinks(id);
+      const emdb = emdbLinks(id), btn = model3dBtn(id, e.k);
       let link = pdbOut(id, { cls: `mp-chip${fresh ? " new" : ""}${hit}`, extra: fresh ? " (new)" : "",
                               title: fresh ? `New · added ${fmtDate(fresh.at)} by ${fresh.byName || fresh.by}. ${tip}` : tip });
       // The related line a search or PDB link asked for: named so to screen readers.
       if (hit) link = `<span class="mp-hit-line" aria-current="true"><span class="mp-visually-hidden">The structure you asked for: </span>${link}</span>`;
-      return emdb ? `<span class="mp-chipset">${link}${emdb}</span>` : link;
+      return `<span class="mp-chipset">${link}${emdb}${btn}</span>`;
     };
     // Grouped by whether the line is in the official mpstruc, each group with its marker.
     const groups = { in: [], out: [], sent: [] };
     e.rel.forEach((id) => groups[relMark(e, id)].push(id));
     const html = ["in", "out", "sent"].filter((k) => groups[k].length)
       .map((k) => `<span class="mp-chipgroup">${mpMark(k)}${groups[k].map(chip).join("")}</span>`).join("");
-    return `<div class="mp-chips"><span class="mp-badge related">Related</span>${html}</div>`;
+    // Related lines stay one compact row; each one's 3D model opens below on demand.
+    return `<div class="mp-chips" data-3d-host><span class="mp-badge related">Related</span>${html}<div class="mp-3d-slots">${model3dSlots(e.rel, e.k)}</div></div>`;
   }
   // A related line: in mpstruc, or (added by curators) not yet / submitted. A
   // related ID with its own pushed record has its own submitted mark; one only
@@ -767,7 +883,8 @@ links.addEventListener("click", (event) => {
       ${e.desc ? `<div class="mp-desc">${descOut(!opts.noThumb && (e.rel || []).some(isFocusLine) ? markFocusLine(e.desc) : e.desc)}</div>` : ""}
       ${citation((e.bib || [])[0], false)}
       ${relatedChips(e)}
-      ${flagsBlock(e)}`;
+      ${flagsBlock(e)}
+      ${fixedNote(e)}`;
     let daughters = "";
     if (!isD && e.d && e.d.length && !opts.noDaughters) {
       const ds = opts.filter ? e.d.filter(opts.filter) : e.d;
@@ -783,7 +900,9 @@ links.addEventListener("click", (event) => {
           <summary>${label}</summary>${ds.map((d) => entryCard(d, { h: dh })).join("")}</details>`;
       }
     }
-    const pic = opts.noThumb ? "" : thumb(e.pdb);
+    // Every listing box shows the structure's 3D model (drawn when scrolled near; the PDB
+    // picture one click away, and the fallback when the model cannot be loaded).
+    const pic = opts.noThumb || !isPdbId(e.pdb) ? "" : preview(e.pdb, "sm");
     // The box a search or PDB link asked for; the box holding a related line it asked for.
     const hit = hitMe ? " mp-hit" : !opts.noThumb && (e.rel || []).some(isFocusLine) ? " mp-hit-owner" : "";
     return `<article class="mp-entry${isD ? " daughter" : ""}${pic ? " has-thumb" : ""}${hit}" id="e-${e.k}"${hitMe ? ' aria-current="true"' : ""}>${pic}${body}${daughters}</article>`;
@@ -898,7 +1017,9 @@ links.addEventListener("click", (event) => {
       <h3>Data quality</h3>
       <p>Automatic checks against the PDB and PubMed found <b>${fc.error}</b> errors and <b>${fc.warning}</b> warnings.
         Entries with issues carry a highlighted note; use the
-        <i>Data issues</i> filter in any list to see them. Nothing in the data has been changed.</p>
+        <i>Data issues</i> filter in any list to see them. Nothing in the data has been changed. The checks run again
+        every day against mpstruc, the PDB and PubMed, so a fixed issue disappears${fixedLog.loaded && fixedRecent().length
+          ? `: <a href="#/search/${encodeURIComponent("*issues")}">${fixedRecent().length} fixed in the last ${FIXED_LIST_DAYS} days</a>` : ""}.</p>
       <p><a class="mp-btn" href="#/search/${encodeURIComponent("*issues")}">Show all entries with issues</a></p>
     </div>`;
   }
@@ -1000,7 +1121,8 @@ links.addEventListener("click", (event) => {
     }
     const title = q === "*issues" ? "Entries with data issues" : q === "*new" ? "Added by curators" : `Search: “${esc(q)}”`;
     return { pool, filename: "mpstruc_search",
-             html: listView(title, '<a href="#/">Database</a>', `${pool.length} matching structures`, pool, null, false) };
+             html: listView(title, '<a href="#/">Database</a>', `${pool.length} matching structures`, pool, null, false,
+                            q === "*issues" ? recentlyFixed() : "") };
   }
 
   function viewPdb(id) {
@@ -1148,8 +1270,8 @@ links.addEventListener("click", (event) => {
       .filter((r) => r.type !== "mentioned" && !(r.entry === e && r.type !== "related"));
     const relRows = (e.rel || []).map((id) => {
       const x = state.data.relPdb[id.toUpperCase()];
-      return `<tr id="rel-${esc(id.toUpperCase())}"><td class="mp-td-thumb">${thumb(id, "mp-thumb-sm")}</td><td class="mp-td-ids">${pdbOut(id, { cls: "mp-chip" })}${emdbLinks(id)}</td>
-        <td><a href="#/pdb/${esc(id.toUpperCase())}/about" title="This site's page about ${esc(id.toUpperCase())}">${x && x.title ? esc(x.title) : "PDB details"}</a>${x ? "" : ' <span class="mp-frompdb">Not found in the PDB</span>'}</td>
+      return `<tr id="rel-${esc(id.toUpperCase())}" data-3d-host><td class="mp-td-thumb">${thumb(id, "mp-thumb-sm")}</td><td class="mp-td-ids">${pdbOut(id, { cls: "mp-chip" })}${emdbLinks(id)}${model3dBtn(id, `t-${e.k}`)}</td>
+        <td><a href="#/pdb/${esc(id.toUpperCase())}/about" title="This site's page about ${esc(id.toUpperCase())}">${x && x.title ? esc(x.title) : "PDB details"}</a>${x ? "" : ' <span class="mp-frompdb">Not found in the PDB</span>'}<div class="mp-3d-slots">${model3dSlots([id], `t-${e.k}`)}</div></td>
         <td>${x ? esc(x.method || "") : ""}</td><td>${x && x.res ? fmtRes(x.res) : ""}</td><td>${mpMark(relMark(e, id), id)}</td></tr>`;
     }).join("");
     const daughters = e.kind === "p" && e.d && e.d.length
@@ -2474,9 +2596,9 @@ links.addEventListener("click", (event) => {
     const who = d && (d.byName || d.by) ? ` <span class="mp-of">by ${esc(d.byName || d.by)}</span>` : "";
     const kids = node.kids.map((n) => relRow(n, hit, depth + 1)).join("");
     return `<li class="mp-relnode">
-      <div class="mp-relitem${miss ? " dim" : ""}${d ? ` decided ${d.status}` : ""}" id="${open ? "rr" : "c"}-${id}">
+      <div class="mp-relitem${miss ? " dim" : ""}${d ? ` decided ${d.status}` : ""}" id="${open ? "rr" : "c"}-${id}" data-3d-host>
         <div class="mp-relitem-head">
-          <h5 class="mp-relitem-id">${pdbOut(c.pdb)}</h5>${emdbLinks(c.pdb, c.emdb)}
+          <h5 class="mp-relitem-id">${pdbOut(c.pdb)}</h5>${emdbLinks(c.pdb, c.emdb)}${model3dBtn(c.pdb, "rr")}
           ${copyBtn(c.pdb, true)}
           ${status}${who}${saving ? '<span class="mp-saving">Saving…</span>' : ""}
           ${c.awaiting ? '<span class="mp-badge related">Awaiting paper</span>' : ""}
@@ -2488,6 +2610,7 @@ links.addEventListener("click", (event) => {
           <span>released ${esc(c.released || "")}</span>${why ? `<span class="mp-relitem-why">${esc(why)}</span>` : ""}
           ${ap && !saving ? (isEditing(ap) ? `<span>Being edited in Decisions › Editing${signedIn() ? `: <a href="#/editing/${id}">edit and approve ${id} there</a>` : ""}</span>`
             : `<span>Approved; it can be corrected in Decisions › Approved${signedIn() ? `: <a href="#/approved/edit/${id}">edit ${id} there</a>` : ""}</span>`) : ""}</p>
+        <div class="mp-3d-slots">${model3dSlots([c.pdb], "rr")}</div>
         ${c.sibling && !open ? siblingNote(c) : ""}
         ${open ? "" : fbBlock(c.pdb)}
         <div class="mp-relitem-acts">
@@ -2627,10 +2750,11 @@ links.addEventListener("click", (event) => {
   }
   function alreadyRow(r) {
     const id = esc(r.pdb), title = pdbTitle(r.pdb);
-    return `<li class="mp-inmp-row" id="im-${id}">
-      <span class="mp-inmp-id"><a class="mp-pdb" href="#/pdb/${id}">${id}</a>${mpMark("in", r.pdb)}</span>
+    return `<li class="mp-inmp-row" id="im-${id}" data-3d-host>
+      <span class="mp-inmp-id"><a class="mp-pdb" href="#/pdb/${id}">${id}</a>${mpMark("in", r.pdb)}${model3dBtn(r.pdb, "im")}</span>
       <span class="mp-inmp-where">${alreadyWhere(r)}${r.late ? ' <span class="mp-of">(listed since this week\'s suggestions were made)</span>' : ""}</span>
       ${title ? `<span class="mp-inmp-title">${esc(title)}</span>` : ""}
+      <div class="mp-3d-slots">${model3dSlots([r.pdb], "im")}</div>
     </li>`;
   }
 
@@ -6401,6 +6525,7 @@ links.addEventListener("click", (event) => {
     return `<article class="mp-rej-row mp-appr-row${conf ? " mp-cur" : ""}${checked ? " selected" : ""}${saving ? " saving" : ""}${r.pushed ? " pushed" : ""}" id="c-${id}" aria-labelledby="ap-h-${id}"${conf ? ` style="${curatorVars(conf.login)}" data-curator="${esc(conf.login)}"` : ""}>
       <input type="checkbox" class="mp-rej-check mp-appr-check" id="ap-sel-${id}" data-pdb="${id}"${checked ? " checked" : ""}${off} aria-label="Select ${id}">
       <div class="mp-rej-main">
+        ${isPdbId(r.pdb) ? preview(r.pdb, "sm", "mp-row-preview") : ""}
         <div class="mp-rej-head">
           ${pdbOut(r.pdb, { labelId: `ap-h-${r.pdb}` })}${emdbLinks(r.pdb)}
           <a class="mp-of" href="#/pdb/${id}">PDB details</a>
@@ -6867,6 +6992,7 @@ links.addEventListener("click", (event) => {
     const conf = r.conf;
     return `<article class="mp-rej-row mp-edit-row${conf ? " mp-cur" : ""}${saving ? " saving" : ""}" id="c-${id}" aria-labelledby="ed-h-${id}"${conf ? ` style="${curatorVars(conf.login)}" data-curator="${esc(conf.login)}"` : ""}>
       <div class="mp-rej-main">
+        ${isPdbId(r.pdb) ? preview(r.pdb, "sm", "mp-row-preview") : ""}
         <div class="mp-rej-head">
           ${pdbOut(r.pdb, { labelId: `ed-h-${r.pdb}` })}${emdbLinks(r.pdb)}
           ${conf ? curatorChip(conf.login, conf.name, { label: "Confirmed as a membrane protein by", cls: "mp-cur-head" }) : ""}
@@ -8028,6 +8154,7 @@ links.addEventListener("click", (event) => {
     return `<article class="mp-rej-row mp-appr-row mp-ready-row${conf ? " mp-cur" : ""}${checked ? " selected" : ""}${saving ? " saving" : ""}" id="c-${id}" aria-labelledby="up-h-${id}"${conf ? ` style="${curatorVars(conf.login)}" data-curator="${esc(conf.login)}"` : ""}>
       <input type="checkbox" class="mp-rej-check mp-up-check" id="up-sel-${id}" data-pdb="${id}"${checked ? " checked" : ""}${off} aria-label="Select ${id}">
       <div class="mp-rej-main">
+        ${isPdbId(r.pdb) ? preview(r.pdb, "sm", "mp-row-preview") : ""}
         <div class="mp-rej-head">
           ${pdbOut(r.pdb, { labelId: `up-h-${r.pdb}` })}${emdbLinks(r.pdb)}
           <a class="mp-of" href="${listing ? esc(listing) : `#/pdb/${id}/about`}">${listing ? "View listing" : "PDB details"}</a>
@@ -10384,6 +10511,7 @@ links.addEventListener("click", (event) => {
     const v = byCanvas.get(e.target);
     if (!v) return;
     v.onScreen = e.isIntersecting;
+    v.seen = performance.now();
     if (v.onScreen && v.stale) refresh(v, 0);
     v.wake();
   }));
@@ -10920,18 +11048,35 @@ links.addEventListener("click", (event) => {
     return ssCache.get(id);
   }
 
+  // Models by PDB ID (promises), least recently used first. At most MODEL_CAP are
+  // kept; the oldest ones no open viewer shows are dropped (a long list scrolled
+  // end to end would otherwise keep every model it ever drew).
   const cache = new Map();
+  const MODEL_CAP = 120;
+  const trimCache = () => {
+    if (cache.size <= MODEL_CAP) return;
+    const shown = new Set([...live].map((v) => v.model));
+    for (const [k, p] of cache) {
+      if (cache.size <= MODEL_CAP) break;
+      if (p.model && !shown.has(p.model)) cache.delete(k);
+    }
+  };
+  // At most 3 downloads at a time, newest request first (when scrolling, the
+  // structures now on screen); a request whose near() says it scrolled far away by
+  // its turn is skipped (rejected with .skipped) instead of fetched.
   let active = 0;
   const queue = [];
   const pump = () => {
     while (active < 3 && queue.length) {
-      const [fn, ok, fail] = queue.shift();
+      const [fn, ok, fail, near] = queue.pop();
+      if (near && !near()) { const e = new Error("Scrolled away"); e.skipped = true; fail(e); continue; }
       active++;
       fn().then(ok, fail).finally(() => { active--; pump(); });
     }
   };
-  const limited = (fn) => new Promise((ok, fail) => { queue.push([fn, ok, fail]); pump(); });
-  function load(pdb) {
+  const limited = (fn, near) => new Promise((ok, fail) => { queue.push([fn, ok, fail, near]); pump(); });
+  // opts.near: () => false when the preview asking no longer needs it (see pump).
+  function load(pdb, opts = {}) {
     const id = String(pdb || "").trim().toLowerCase();
     if (!/^[a-z0-9_]{4,12}$/.test(id)) return Promise.reject(new Error("Not a PDB ID"));
     if (!cache.has(id)) {
@@ -10939,14 +11084,18 @@ links.addEventListener("click", (event) => {
       const p = limited(() => Promise.all([
         fetch(url).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.text(); }),
         loadSS(id),
-      ])).then(([t, ss]) => {
+      ]), opts.near).then(([t, ss]) => {
         const m = fromCa(parseCif(t), id.toUpperCase(), ss);
         if (!ss) { m.ssFailed = true; p.text = t; }  // estimated because the request failed
         return m;
       });
-      p.then((m) => { p.model = m; }, () => cache.delete(id));
+      p.then((m) => { p.model = m; trimCache(); }, () => { if (cache.get(id) === p) cache.delete(id); });
       cache.set(id, p);
-    } else retrySS(id);
+    } else {
+      const p = cache.get(id);
+      cache.delete(id); cache.set(id, p);  // most recently used
+      retrySS(id);
+    }
     return cache.get(id);
   }
   // A model whose secondary-structure request failed is drawn from the
@@ -11154,7 +11303,7 @@ links.addEventListener("click", (event) => {
     const css = (name, fallback) => getComputedStyle(canvas).getPropertyValue(name).trim() || fallback;
     const saved = opts.key && views.get(opts.key);
     const angle0 = opts.angle ?? 0.6, tilt0 = opts.tilt ?? 0.18;
-    const v = { canvas, model, onScreen: true, raf: 0, last: 0, dragging: null, theme: null,
+    const v = { canvas, model, onScreen: true, raf: 0, last: 0, dragging: null, theme: null, seen: performance.now(), evict: opts.onEvict || null,
                 angle: saved ? saved.angle : angle0, tilt: saved ? saved.tilt : tilt0, zoom: saved ? saved.zoom || 1 : 1 };
     const auto = !!opts.autoRotate, speed = opts.speed || 0.00022;
     const visible = () => v.onScreen && !document.hidden && canvas.isConnected;
@@ -11300,7 +11449,26 @@ links.addEventListener("click", (event) => {
     return v;
   }
 
-  function sweep() { live.forEach((v) => { if (!v.canvas.isConnected) v.destroy(); }); }
+  // Drop viewers whose canvas left the page; and with more than LIVE_CAP viewers,
+  // dispose the ones that may be (small previews, opts.onEvict) and are far off screen,
+  // least recently seen first: their canvas memory is freed and onEvict lets the page
+  // draw them again when they come back near.
+  const LIVE_CAP = 24;
+  function sweep() {
+    live.forEach((v) => { if (!v.canvas.isConnected) v.destroy(); });
+    if (live.size <= LIVE_CAP) return;
+    const h = window.innerHeight || 800;
+    const far = [...live].filter((v) => v.evict && !v.onScreen).filter((v) => {
+      const r = v.canvas.getBoundingClientRect();
+      return r.bottom < -1.5 * h || r.top > 2.5 * h;
+    }).sort((a, b) => a.seen - b.seen);
+    for (const v of far) {
+      if (live.size <= LIVE_CAP) break;
+      v.destroy();
+      v.canvas.width = 0; v.canvas.height = 0;
+      v.evict();
+    }
+  }
 
   // One frame: project every point, then paint primitives back to front
   // (painter's algorithm) in thin depth layers; inside a layer, primitives of
