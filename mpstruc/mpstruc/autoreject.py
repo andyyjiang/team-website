@@ -145,7 +145,9 @@ def unpublished_rejections(curation: dict | None) -> dict[str, dict]:
 def decided_ids(curation: dict | None) -> set[str]:
     """Structures the run must not suggest or score: everything in
     data/curation.json (in Editing, approved, rejected, deleted, or any status
-    a later site version writes) except rejections waiting for a paper, which
+    a later site version writes; also structures a curator added by hand on the
+    site, marked "manual": true, which have no suggestion behind them) except
+    rejections waiting for a paper, which
     are still checked every week so they can come back when it is out."""
     ents = (curation or {}).get("entries") or {}
     if not isinstance(ents, dict):
@@ -182,7 +184,9 @@ def track_unpublished(rec: dict, curation: dict | None, today: str) -> tuple[dic
 
 
 def snapshot(c: dict) -> dict:
-    """The suggestion as saved with a decision (same fields as the site's snapshot())."""
+    """The suggestion as saved with a decision (same fields as the site's snapshot()).
+    Structures added by hand on the site store these fields too, except the suggested*
+    fields and membrane (there is no suggestion), plus "manual": true and "added"."""
     return {"title": c.get("title"), "released": c.get("released"), "organism": (c.get("organisms") or [""])[0] or "",
             "res": c.get("res"), "method": c.get("method"), "pmid": c.get("pmid"), "doi": c.get("doi"),
             "mp": c.get("mp"), "suggested": c.get("placement"), "suggestedSubgroup": c.get("subgroup"),

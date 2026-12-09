@@ -87,7 +87,7 @@ links.addEventListener("click", (event) => {
   heroMode(location.hash.replace(/^#\/?/, "").split("/")[0]);
   const state = { data: null, byKey: new Map(), byPdb: new Map(), all: [], sgOf: new Map(),
                   filters: { domain: "", method: "", host: "", resMax: "", yearFrom: "", yearTo: "", issues: "", mpstruc: "" },
-                  newRel: new Map(), nNew: 0, unplaced: [], merged: [], focusPdb: "", scrollHit: false };
+                  newRel: new Map(), nNew: 0, unplaced: [], merged: [], focusPdb: "", focusIsBox: false, scrollHit: false };
 
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -95,6 +95,57 @@ links.addEventListener("click", (event) => {
   // is not safe HTML. Rule: never put strip() output into markup directly; use
   // asText() (strip, then escape) instead, or textContent.
   const strip = (h) => String(h ?? "").replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+  // ---- 'expressed in' the source species itself --------------------------------
+  // mpstruc says '(expressed in X)' only when X is another organism: a protein made in
+  // its own species leaves it blank (as the PDB does). Same rules as
+  // mpstruc/template_rules.py same_species(): strains, substrains and serovars aside
+  // ('Escherichia coli K-12' = 'E. coli BL21(DE3)' = 'E.coli'), a cell line counts as its
+  // organism ('HEK293 cells' = 'Homo sapiens'), though shownHost() keeps a cell line as the host;
+  // two species of one genus differ, and so do
+  // two 'sp.' strains with different names. Saved data is never rewritten: only what is
+  // shown, copied or exported leaves the redundant host out.
+  const HOST_CELL_LINES = [["hek293", "homo sapiens"], ["hek 293", "homo sapiens"], ["hek-293", "homo sapiens"], ["hek", "homo sapiens"],
+    ["expi293f", "homo sapiens"], ["expi293", "homo sapiens"], ["expi 293", "homo sapiens"], ["293t", "homo sapiens"], ["293f", "homo sapiens"],
+    ["293s", "homo sapiens"], ["293", "homo sapiens"], ["hela", "homo sapiens"], ["sf9", "spodoptera frugiperda"], ["sf21", "spodoptera frugiperda"],
+    ["high five", "trichoplusia ni"], ["hi5", "trichoplusia ni"], ["cho", "cricetulus griseus"], ["tni", "trichoplusia ni"]];
+  const HOST_COMMON = { human: "homo sapiens", mouse: "mus musculus", rat: "rattus norvegicus", yeast: "saccharomyces cerevisiae",
+    "baker's yeast": "saccharomyces cerevisiae", bovine: "bos taurus", cattle: "bos taurus", pig: "sus scrofa", chicken: "gallus gallus",
+    zebrafish: "danio rerio", "fruit fly": "drosophila melanogaster" };
+  function orgWords(name) {
+    let p = strip(name).replace(/&nbsp;|\u00a0/g, " ").replace(/&#39;|&apos;/g, "'").toLowerCase()
+      .replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim().replace(/^[\s,;:.]+|[\s,;:]+$/g, "");
+    for (const [cl, org] of HOST_CELL_LINES) if (p.startsWith(cl) && !/[a-z]/.test(p.charAt(cl.length))) { p = org; break; }
+    p = p.replace(/\s+cells?$/, "").trim();
+    if (Object.hasOwn(HOST_COMMON, p)) p = HOST_COMMON[p];
+    return p.match(/[a-z0-9][a-z0-9'-]*\.?/g) || [];
+  }
+  function sameSpecies(a, b) {
+    const wa = orgWords(a), wb = orgWords(b);
+    if (!wa.length || !wb.length) return false;
+    const bare = (w) => w.replace(/\.$/, "");
+    if (wa.length < 2 || wb.length < 2) return wa.map(bare).join(" ") === wb.map(bare).join(" ");
+    const genusSame = (x, y) => {
+      const x0 = bare(x), y0 = bare(y);
+      if (x0 === y0) return true;
+      const [short, long, raw] = x0.length < y0.length ? [x0, y0, x] : [y0, x0, y];
+      return (short.length === 1 || raw.endsWith(".")) && long.startsWith(short);
+    };
+    if (!genusSame(wa[0], wb[0])) return false;
+    const ea = bare(wa[1]), eb = bare(wb[1]);
+    if (["sp", "spp"].includes(ea) || ["sp", "spp"].includes(eb)) return wa.slice(1).map(bare).join(" ") === wb.slice(1).map(bare).join(" ");
+    return ea === eb;
+  }
+  // A cell line as the host ('HEK293 cells', 'Expi293F cells', 'Homo sapiens (HEK293)'):
+  // mpstruc writes '(expressed in HEK293 cells)' even for human proteins, so it is kept.
+  // Same rules as mpstruc/template_rules.py is_cell_line().
+  function isCellLine(name) {
+    const p = strip(name).replace(/&nbsp;|\u00a0/g, " ").toLowerCase().replace(/\s+/g, " ").trim();
+    const parts = [p, ...[...p.matchAll(/\(([^)]*)\)/g)].map((m) => m[1].trim())];
+    return parts.some((x) => HOST_CELL_LINES.some(([cl]) => x.startsWith(cl) && !/[a-z]/.test(x.charAt(cl.length))));
+  }
+  // The host to show, copy or export: "" when it is the listing's own species (any strain
+  // or abbreviation of it); a cell line of that species is still shown.
+  const shownHost = (species, host) => (host && (!sameSpecies(host, species) || isCellLine(host)) ? host : "");
   const asText = (h) => esc(strip(h));
   const rcsb = (id) => `https://www.rcsb.org/structure/${encodeURIComponent(id)}`;
   // The PDB's own picture of a structure (as on rcsb.org). Falls back to the
@@ -393,8 +444,8 @@ links.addEventListener("click", (event) => {
   function officialHash(id) {
     const k = String(id || "").toUpperCase();
     if (inOfficial(k)) {
-      const to = listingHash(k);
-      return to && !/^#\/entry\/NEW-/.test(to) ? to : `#/pdb/${k}/about`;
+      const r = listingRef(k), owner = r && (r.type === "daughter" ? r.entry.parent : r.entry);
+      return r && !owner.isNew ? atHash(r.entry, k) : `#/pdb/${k}/about`;
     }
     return base.mentioned.has(k) ? `#/pdb/${k}/about` : null;
   }
@@ -474,7 +525,77 @@ links.addEventListener("click", (event) => {
            <span>${sg.name}</span><span class="mp-count">${sg.n}</span></a></li>`).join("");
       return `<details class="mp-group"${open ? " open" : ""}><summary>${esc(g.topology)} (${g.subgroups.length})</summary><ul>${items}</ul></details>`;
     }).join("");
-    return `<aside class="mp-side" aria-label="Families and subfamilies"><details open><summary>Browse families</summary>${groups}</details></aside>`;
+    return `<aside class="mp-side" id="mp-side" aria-label="Families and subfamilies"><details open><summary>Browse families</summary>${groups}</details></aside>`;
+  }
+
+  // 'Hide families' / 'Show families': the left panel of the Database tab, hidden or shown,
+  // remembered in this browser. Hidden, the entries take the full width. (On phones the
+  // panel is the 'Browse families' drop-down above the list, and the button is not shown.)
+  const SIDE_KEY = "mpstruc.sideHidden";
+  const sidePref = {
+    get() { try { return localStorage.getItem(SIDE_KEY) === "1"; } catch { return false; } },
+    set(v) { try { if (v) localStorage.setItem(SIDE_KEY, "1"); else localStorage.removeItem(SIDE_KEY); } catch { /* storage blocked: this page only */ } },
+  };
+  let sideHidden = sidePref.get();
+  function sideToggle() {
+    return `<button type="button" class="mp-btn secondary mp-side-toggle" id="mp-side-toggle" aria-controls="mp-side"
+      aria-expanded="${sideHidden ? "false" : "true"}">${sideHidden ? "Show families" : "Hide families"}</button>`;
+  }
+  function wireSideToggle() {
+    const btn = document.getElementById("mp-side-toggle"), layout = app.querySelector(".mp-layout");
+    if (!btn || !layout) return;
+    btn.addEventListener("click", () => {
+      sideHidden = !sideHidden;
+      sidePref.set(sideHidden);
+      layout.classList.toggle("mp-side-off", sideHidden);
+      btn.setAttribute("aria-expanded", sideHidden ? "false" : "true");
+      btn.textContent = sideHidden ? "Show families" : "Hide families";
+      const st = document.getElementById("mp-status");
+      if (st) st.textContent = sideHidden ? "Families panel hidden" : "Families panel shown";
+    });
+  }
+
+  // The box a link asked for (.mp-hit, or the box holding the related line .mp-hit-line),
+  // brought to the middle of the window below the sticky header and tab bar. A box taller
+  // than the room left centres the line itself. Smooth only over a short way (a long list
+  // jumps), and instant under reduced motion. Corrected
+  // once if the page moves while loading, unless the reader has scrolled meanwhile.
+  // While that runs (centring.active), a re-render (rerender(), e.g. when the curators'
+  // rules arrive) centres again instead of restoring a scroll position taken mid-animation.
+  const centring = { pending: false, timer: 0, active: false };
+  // The target looked up afresh each time: a re-render replaces the elements.
+  function hitTarget() {
+    // A related structure: its line in the description (else its chip) inside the owner's box.
+    const line = app.querySelector(".mp-entry.mp-hit") || app.querySelector(".mp-hit-desc, .mp-hit-line");
+    if (!line) return null;
+    return { line, box: line.classList.contains("mp-hit") ? line : line.closest(".mp-entry") || line };
+  }
+  function centreHit() {
+    if (!hitTarget()) return false;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const go = () => {
+      const t = hitTarget();
+      if (!t) return;
+      const { line, box } = t;
+      const stuck = (el) => (el && /sticky|fixed/.test(getComputedStyle(el).position) ? el.offsetHeight : 0);
+      const cover = stuck(document.querySelector(".site-header")) + stuck(document.querySelector(".mp-tabs"));
+      const room = window.innerHeight - cover;
+      let r = box.getBoundingClientRect();
+      if (r.height > room - 24 && box !== line) r = line.getBoundingClientRect();
+      const top = Math.max(0, Math.round(window.scrollY + r.top - cover - Math.max(12, (room - r.height) / 2)));
+      const far = Math.abs(top - window.scrollY) > 1.5 * window.innerHeight;
+      window.scrollTo({ top, behavior: reduce || far ? "instant" : "smooth" });
+    };
+    // The reader scrolling (or pressing a key) ends the centring: nothing moves them back.
+    if (!centring.active) {
+      const stop = () => { centring.active = false; clearTimeout(centring.timer); };
+      ["wheel", "touchstart", "keydown", "pointerdown"].forEach((t) => window.addEventListener(t, stop, { once: true, passive: true }));
+    }
+    centring.active = true;
+    requestAnimationFrame(() => { if (centring.active) go(); });
+    clearTimeout(centring.timer);
+    centring.timer = setTimeout(() => { if (centring.active) go(); centring.active = false; }, 700);
+    return true;
   }
 
   function searchBox(q) {
@@ -506,12 +627,18 @@ links.addEventListener("click", (event) => {
   // daughter on its parent's page (scrolled to and highlighted); a related entry
   // on the page of the entry it is listed under (its line highlighted). The ID
   // after the key marks what to highlight. null when it is not listed.
-  function listingHash(id) {
+  // It opens the whole subfamily list (#/sg/<key>/<ID>): the box it is in is highlighted and
+  // scrolled to the middle of the screen, with its neighbours above and below.
+  function listingRef(id) {
     const refs = (state.byPdb.get(id) || []).filter((r) => r.type !== "mentioned");
-    const r = refs.find((x) => x.type === "parent") || refs.find((x) => x.type === "daughter") || refs[0];
-    if (!r) return null;
-    return `#/entry/${r.type === "daughter" ? r.entry.parent.k : r.entry.k}/${id}`;
+    return refs.find((x) => x.type === "parent") || refs.find((x) => x.type === "daughter") || refs[0] || null;
   }
+  function listingHash(id) {
+    const r = listingRef(id);
+    return r ? atHash(r.entry, id) : null;
+  }
+  // The subfamily list of entry e, opened at PDB ID `id` (default: e's own).
+  const atHash = (e, id = e.pdb) => `#/sg/${e.sg.k}/${String(id).toUpperCase()}`;
 
   // Where the official mpstruc file lists a PDB ID (curators' additions left out):
   // [{ placement, subgroup, owner }].
@@ -550,10 +677,12 @@ links.addEventListener("click", (event) => {
       const x = state.data.relPdb[id.toUpperCase()];
       const tip = x ? `From PDB: ${x.method || ""}${x.res ? `, ${fmtRes(x.res)}` : ""}. ${x.title || ""}` : "Not found in the PDB";
       const fresh = state.newRel.get(id.toUpperCase());
-      const hit = state.focusPdb === id.toUpperCase() ? " mp-hit-chip" : "";
+      const hit = isFocusLine(id) ? " mp-hit-chip" : "";
       const emdb = emdbLinks(id);
-      const link = pdbOut(id, { cls: `mp-chip${fresh ? " new" : ""}${hit}`, extra: fresh ? " (new)" : "",
-                                title: fresh ? `New · added ${fmtDate(fresh.at)} by ${fresh.byName || fresh.by}. ${tip}` : tip });
+      let link = pdbOut(id, { cls: `mp-chip${fresh ? " new" : ""}${hit}`, extra: fresh ? " (new)" : "",
+                              title: fresh ? `New · added ${fmtDate(fresh.at)} by ${fresh.byName || fresh.by}. ${tip}` : tip });
+      // The related line a search or PDB link asked for: named so to screen readers.
+      if (hit) link = `<span class="mp-hit-line" aria-current="true"><span class="mp-visually-hidden">The structure you asked for: </span>${link}</span>`;
       return emdb ? `<span class="mp-chipset">${link}${emdb}</span>` : link;
     };
     // Grouped by whether the line is in the official mpstruc, each group with its marker.
@@ -579,24 +708,52 @@ links.addEventListener("click", (event) => {
     return curated + fromPdb;
   }
 
+  // The PDB ID a link asked for (state.focusPdb) is this entry, or one of its daughters
+  // or related lines (its own or its daughters').
+  const isFocus = (id) => Boolean(state.focusPdb) && String(id).toUpperCase() === state.focusPdb;
+  // A related line is marked only when the PDB ID has no box of its own in the list (an ID
+  // listed both as a daughter and as a related line is marked once, on its box).
+  const isFocusLine = (id) => isFocus(id) && !state.focusIsBox;
+  const holdsFocus = (e) => isFocus(e.pdb) || (e.rel || []).some(isFocus) || (e.d || []).some(holdsFocus);
+  // The description line of the related structure a link asked for ('with bound CNO, 2.79 Å: 8E9Y'), highlighted.
+  function markFocusLine(desc) {
+    const href = `href="#/pdb/${state.focusPdb}"`;
+    let done = false;
+    return String(desc).split(/(<br\s*\/?>)/i).map((part) => {
+      if (done || /^<br/i.test(part) || !part.includes(href)) return part;
+      done = true;
+      return `<span class="mp-hit-desc">${part}</span>`;
+    }).join("");
+  }
   function entryCard(e, opts = {}) {
     const isD = e.kind === "d";
+    // Heading level: h3 by default; under the family and subfamily headings of a subfamily
+    // list, h4 (and h5 for the daughters inside a parent's box).
+    const H = opts.h || "h3";
+    // The box a search or PDB link asked for: outlined, and named so to screen readers.
+    const hitMe = !opts.noThumb && isFocus(e.pdb);
     const body = `
       <div class="mp-entry-head">
+        ${hitMe ? `<span class="mp-hit-tag">The structure you asked for</span>` : ""}
         <span class="mp-badge${isD ? " daughter" : ""}">${isD ? "Daughter" : "Parent"}</span>
         ${newBadge(e)}
         ${mpMark(markOf(e), e.pdb)}
         ${pdbOut(e.pdb)}${emdbLinks(e.pdb)}
-        ${isD && opts.showParent ? `<span class="mp-of">daughter of <a href="#/entry/${esc(e.parent.k)}">${esc(e.parent.pdb)}</a>${pdbSide(e.parent.pdb)}</span>` : ""}
-        <h3>${opts.self ? e.name || esc(e.pdb)
-          : `<a class="mp-entry-link" href="#/entry/${esc(e.k)}" title="Open the listing of ${esc(e.pdb)}">${e.name || esc(e.pdb)}</a>`}</h3>
+        ${isD && opts.showParent ? `<span class="mp-of">daughter of <a href="${esc(atHash(e.parent))}">${esc(e.parent.pdb)}</a>${pdbSide(e.parent.pdb)}</span>` : ""}
+        <${H}>${opts.self ? e.name || esc(e.pdb)
+          : `<a class="mp-entry-link" href="#/entry/${esc(e.k)}" title="Open the full record of ${esc(e.pdb)}">${e.name || esc(e.pdb)}</a>`}</${H}>
       </div>
       <dl class="mp-meta">
         <dt>Species</dt><dd>${e.species || "—"}${e.domain ? ` <span class="mp-frompdb">(${esc(e.domain)})</span>` : ""}</dd>
-        <dt>Expressed in</dt><dd>${e.host ? esc(e.host) : "Not stated"}</dd>
+        ${e.isNew
+          // A curator-added (composed) entry leaves out a host that is its own species; an
+          // official mpstruc entry shows its host as mpstruc publishes it (matching the
+          // Expression host filter and the CSV).
+          ? e.host ? `<dt>Expressed in</dt><dd>${esc(e.host)}</dd>` : ""
+          : `<dt>Expressed in</dt><dd>${e.host ? esc(e.host) : "Not stated"}</dd>`}
         <dt>Resolution</dt><dd>${resolutionCell(e)}</dd>
       </dl>
-      ${e.desc ? `<div class="mp-desc">${descOut(e.desc)}</div>` : ""}
+      ${e.desc ? `<div class="mp-desc">${descOut(!opts.noThumb && (e.rel || []).some(isFocusLine) ? markFocusLine(e.desc) : e.desc)}</div>` : ""}
       ${citation((e.bib || [])[0], false)}
       ${relatedChips(e)}
       ${flagsBlock(e)}`;
@@ -610,14 +767,15 @@ links.addEventListener("click", (event) => {
         const label = ds.length === e.d.length
           ? `${total} daughter ${total === 1 ? "structure" : "structures"} of ${esc(e.pdb)}${nRel ? ` (${e.d.length} described in full, ${nRel} related)` : ""}`
           : `${ds.length} of the ${e.d.length} fully described daughter structures of ${esc(e.pdb)} match the filters`;
-        daughters = `<details class="mp-daughters"${ds.length <= 4 || opts.openDaughters ? " open" : ""}>
-          <summary>${label}</summary>${ds.map((d) => entryCard(d)).join("")}</details>`;
+        const dh = H === "h4" ? "h5" : H === "h3" ? "h4" : H;
+        daughters = `<details class="mp-daughters"${ds.length <= 4 || opts.openDaughters || ds.some(holdsFocus) ? " open" : ""}>
+          <summary>${label}</summary>${ds.map((d) => entryCard(d, { h: dh })).join("")}</details>`;
       }
     }
     const pic = opts.noThumb ? "" : thumb(e.pdb);
-    // The daughter a search or PDB link asked for, on its parent's page.
-    const hit = isD && !opts.noThumb && state.focusPdb && state.focusPdb === e.pdb.toUpperCase() ? " mp-hit" : "";
-    return `<article class="mp-entry${isD ? " daughter" : ""}${pic ? " has-thumb" : ""}${hit}" id="e-${e.k}">${pic}${body}${daughters}</article>`;
+    // The box a search or PDB link asked for; the box holding a related line it asked for.
+    const hit = hitMe ? " mp-hit" : !opts.noThumb && (e.rel || []).some(isFocusLine) ? " mp-hit-owner" : "";
+    return `<article class="mp-entry${isD ? " daughter" : ""}${pic ? " has-thumb" : ""}${hit}" id="e-${e.k}"${hitMe ? ' aria-current="true"' : ""}>${pic}${body}${daughters}</article>`;
   }
 
   // Entries curators approved on the Automation tab (built by applyCuration).
@@ -713,6 +871,7 @@ links.addEventListener("click", (event) => {
       <p class="mp-summary mp-legend">Every entry is marked ${mpMark("in")} (listed in the official mpstruc), ${mpMark("out")} (added by curators here)
         or ${mpMark("sent")} (sent to the mpstruc maintainers, waiting for the daily check).
         ${nReady ? `<a class="mp-upload-link" href="#/notinmpstruc">Ready to upload to mpstruc (${nReady})</a>` : "Everything curators added is in mpstruc."}</p>
+      ${addLink("database")}
       <div class="mp-stats">
         <div class="mp-stat"><b>${c.parents.toLocaleString()}</b><span>parent proteins</span></div>
         <div class="mp-stat"><b>${c.daughters.toLocaleString()}</b><span>daughter structures
@@ -733,22 +892,35 @@ links.addEventListener("click", (event) => {
     </div>`;
   }
 
-  function listView(title, crumbs, summary, pool, filename, groupParents, note = "") {
+  // band: { group, sg } for a subfamily list, drawn under mpstruc-style family and
+  // subfamily headings with the entries nested beneath.
+  function listView(title, crumbs, summary, pool, filename, groupParents, note = "", band = null) {
+    state.focusIsBox = Boolean(state.focusPdb) && pool.some((e) => isFocus(e.pdb));
     const shown = pool.filter(matches);
+    // The box a link asked for (state.focusPdb) is always on the page, filters or not,
+    // with a few neighbours after it.
     const toRender = groupParents
-      ? pool.filter((e) => e.kind === "p" && (matches(e) || (e.d || []).some(matches)))
+      ? pool.filter((e) => e.kind === "p" && (matches(e) || (e.d || []).some(matches) || holdsFocus(e)))
       : shown;
+    const at = state.focusPdb ? toRender.findIndex(holdsFocus) : -1;
+    if (at >= 0 && at + 4 > state.limit) state.limit = Math.ceil((at + 4) / PAGE) * PAGE;
     const limit = state.limit;
+    const keep = (d) => matches(d) || holdsFocus(d);
+    const h = band ? "h4" : "h3";
     const cards = toRender.slice(0, limit).map((e) => groupParents
-      ? entryCard(e, { filter: filtersActive() ? matches : null, openDaughters: filtersActive() })
-      : entryCard(e, { showParent: true, noDaughters: true })).join("");
+      ? entryCard(e, { filter: filtersActive() ? keep : null, openDaughters: filtersActive(), h })
+      : entryCard(e, { showParent: true, noDaughters: true, h })).join("");
+    const heads = band ? `<div class="mp-bands">
+        <h2 class="mp-band-group"><span class="mp-visually-hidden">Family: </span>${esc(band.group)}</h2>
+        <h3 class="mp-band-sub"><span class="mp-visually-hidden">Subfamily: </span>${title}</h3>
+      </div>` : `<h2>${title}</h2>`;
     return `<div class="mp-view">
       ${crumbs ? `<p class="mp-crumbs">${crumbs}</p>` : ""}
-      <h2>${title}</h2>
+      ${heads}
       ${note}
       ${filterBar(pool)}
       <div class="mp-toolbar"><p class="mp-summary">${summary}${filtersActive() ? ` · ${shown.length} of ${pool.length} structures match the filters` : ""}</p>${csvButton()}</div>
-      ${cards || '<p class="mp-empty">No entries match.</p>'}
+      ${band ? `<div class="mp-nest">${cards || '<p class="mp-empty">No entries match.</p>'}</div>` : cards || '<p class="mp-empty">No entries match.</p>'}
       ${more(Math.min(limit, toRender.length), toRender.length)}
     </div>`;
   }
@@ -782,7 +954,7 @@ links.addEventListener("click", (event) => {
     const items = odd.map((c) => {
       const e = state.byKey.get(String(c.key || ""));
       const fits = c.fits && state.sgOf.has(c.fits) ? `; that fits <a href="#/sg/${esc(c.fits)}">${safeMarkup(state.sgOf.get(c.fits).name)}</a>` : "";
-      return `<li>${e ? `<a href="#/entry/${esc(e.k)}">${esc(c.pdb)}</a>` : esc(c.pdb)} <span class="mp-rule-name">${e ? safeMarkup(e.name || "") : esc(plain(c.name))}</span>:
+      return `<li>${e ? `<a href="${esc(atHash(e))}">${esc(c.pdb)}</a>` : esc(c.pdb)} <span class="mp-rule-name">${e ? safeMarkup(e.name || "") : esc(plain(c.name))}</span>:
         ${c.closed === false ? "at least " : ""}${c.count} strands counted${c.closed === false ? " (seam open)" : ""}${fits}</li>`;
     }).join("");
     return `<aside class="mp-rule" aria-label="Curators’ rule for this subfamily">
@@ -793,7 +965,9 @@ links.addEventListener("click", (event) => {
     </aside>`;
   }
 
-  function viewSubgroup(sg) {
+  // extra: notes above the list (for a PDB-targeted list, where that PDB ID is placed and,
+  // for curators, whether it was rejected or is approved but not yet pushed).
+  function viewSubgroup(sg, extra = "") {
     const pool = sg.parents.flatMap((p) => [p, ...(p.d || [])]);
     const related = pool.reduce((s, e) => s + (e.rel || []).length, 0);
     return {
@@ -801,7 +975,7 @@ links.addEventListener("click", (event) => {
       html: listView(sg.name, `<a href="#/">Database</a> › ${esc(sg.group.topology)}`,
         `${sg.parents.length} parents · ${pool.length - sg.parents.length + related} daughter structures `
           + `(${pool.length - sg.parents.length} described in full, ${related} listed as related)`,
-        pool, null, true, sgRuleNote(sg)),
+        pool, null, true, `${extra}${sgRuleNote(sg)}`, { group: sg.group.topology }),
     };
   }
 
@@ -826,8 +1000,8 @@ links.addEventListener("click", (event) => {
     const rows = refs.map((r) => {
       const e = r.entry;
       const where = `${esc(e.sg.group.topology)} › <a href="#/sg/${e.sg.k}">${e.sg.name}</a>`;
-      const role = r.type === "related" ? `Related entry of <a href="#/entry/${e.k}">${esc(e.pdb)}</a>${pdbSide(e.pdb)} (${e.kind === "p" ? "parent" : "daughter"})`
-        : `<a href="#/entry/${e.k}">${r.type === "parent" ? "Parent" : "Daughter"}</a>${e.parent ? ` of <a href="#/entry/${e.parent.k}">${esc(e.parent.pdb)}</a>${pdbSide(e.parent.pdb)}` : ""}`;
+      const role = r.type === "related" ? `<a href="${esc(atHash(e, id))}">Related entry</a> of <a href="${esc(atHash(e))}">${esc(e.pdb)}</a>${pdbSide(e.pdb)} (${e.kind === "p" ? "parent" : "daughter"})`
+        : `<a href="${esc(atHash(e, id))}">${r.type === "parent" ? "Parent" : "Daughter"}</a>${e.parent ? ` of <a href="${esc(atHash(e.parent))}">${esc(e.parent.pdb)}</a>${pdbSide(e.parent.pdb)}` : ""}`;
       return `<tr><td>${role} ${mpMark(r.type === "related" ? relMark(e, id) : markOf(e), id)}</td><td>${where}</td><td><code>${esc(r.type === "related" ? `${e.k}-R${String(r.n).padStart(3, "0")}` : e.k)}</code></td></tr>`;
     }).join("");
     // One of this week's suggestions: how likely it is a membrane protein, and which of its proteins to check.
@@ -857,7 +1031,7 @@ links.addEventListener("click", (event) => {
         <div class="mp-table-wrap"><table class="mp-table"><thead><tr><th>Listed as</th><th>Where</th><th>Record key</th></tr></thead><tbody>${rows}</tbody></table></div>`
         : '<p class="mp-empty">This PDB ID is not listed in mpstruc.</p>'}
       ${mentions.length ? `<p>Cited in the description of ${mentions.map((r) =>
-          `<a href="#/entry/${r.entry.k}">${esc(r.entry.pdb)}</a>${pdbSide(r.entry.pdb)}`).join(", ")}${refs.length ? "" : ", but not listed as an entry or related entry there (possibly a typo in the description)"}.</p>` : ""}
+          `<a href="${esc(atHash(r.entry))}">${esc(r.entry.pdb)}</a>${pdbSide(r.entry.pdb)}`).join(", ")}${refs.length ? "" : ", but not listed as an entry or related entry there (possibly a typo in the description)"}.</p>` : ""}
       ${!refs.length && !mentions.length && !x ? `<p><a href="#/search/${encodeURIComponent(id)}">Search the text of the database for “${esc(id)}”</a></p>` : ""}
     </div>`;
   }
@@ -896,7 +1070,7 @@ links.addEventListener("click", (event) => {
         <a href="#/automation/vercel">Compared with the Vercel demo</a></p>`
       : v === null ? '<p class="mp-find-vc">The Vercel demo does not list it either.</p>'
       : vc.loading || vc.snapLoading ? '<p class="mp-find-vc mp-of">Checking the Vercel demo…</p>' : "";
-    const decided = d && !signedIn() ? `<p class="mp-newnote">A curator ${d.status === "approved" ? "approved it" : isEditing(d) ? "confirmed it as a membrane protein (its listing is being edited)" : d.status === "deleted" ? "deleted it from the suggestions" : `rejected it (${esc(reasonLabel(d))})`}${d.at ? ` on ${esc(fmtDate(plain(d.at)))}` : ""}.
+    const decided = d && !signedIn() ? `<p class="mp-newnote">A curator ${d.status === "approved" ? "approved it" : isEditing(d) ? `${isManual(d) ? "added it by hand" : "confirmed it as a membrane protein"} (its listing is being edited)` : d.status === "deleted" ? "deleted it from the suggestions" : `rejected it (${esc(reasonLabel(d))})`}${d.at ? ` on ${esc(fmtDate(plain(d.at)))}` : ""}.
         <a href="#/curators">Sign in</a> to see it in Decisions.</p>` : "";
     return `<div class="mp-view mp-find">
       <p class="mp-crumbs"><a href="#/">Database</a> › PDB</p>
@@ -904,6 +1078,7 @@ links.addEventListener("click", (event) => {
       ${loading ? `<p class="mp-loading">Checking this week's suggestions for ${esc(id)}…</p>`
         : `<p class="mp-empty">${esc(id)} is not in the database or in this week's suggestions${auto.error ? " (they could not be loaded)" : ""}.</p>`}
       ${decided}
+      ${!loading && !d && PDB_RE.test(id) && !inMpNow(id) ? addLink("find", id) : ""}
       ${vcLine}
       <p class="mp-links"><a href="${rcsb(id)}" rel="noopener">RCSB PDB ↗</a>
         <a href="https://www.ebi.ac.uk/pdbe/entry/pdb/${esc(id.toLowerCase())}" rel="noopener">PDBe ↗</a></p>
@@ -941,15 +1116,15 @@ links.addEventListener("click", (event) => {
   }
 
   // Where a PDB ID asked for by a search or a PDB link is placed, at the top of
-  // the listing it was taken to (focus: that PDB ID).
-  function placedLine(e, focus) {
+  // the subfamily list it was taken to (focus: that PDB ID).
+  function placedLine(focus) {
     const refs = (state.byPdb.get(focus) || []).filter((r) => r.type !== "mentioned");
     if (!refs.length) return "";
     const one = (r) => {
       const x = r.entry, sg = `${esc(x.sg.group.topology)} › <a href="#/sg/${x.sg.k}">${x.sg.name}</a>`;
       const what = r.type === "parent" ? "a parent"
-        : r.type === "daughter" ? `a daughter of <a href="#/entry/${x.parent.k}">${esc(x.parent.pdb)}</a>${pdbSide(x.parent.pdb)}`
-        : `a related entry of <a href="#/entry/${x.k}">${esc(x.pdb)}</a>${pdbSide(x.pdb)}${x.parent ? ` (a daughter of ${esc(x.parent.pdb)})` : ""}`;
+        : r.type === "daughter" ? `a daughter of <a href="${esc(atHash(x.parent))}">${esc(x.parent.pdb)}</a>${pdbSide(x.parent.pdb)}`
+        : `a related entry of <a href="${esc(atHash(x))}">${esc(x.pdb)}</a>${pdbSide(x.pdb)}${x.parent ? ` (a daughter of ${esc(x.parent.pdb)})` : ""}`;
       return `${what} in ${sg} ${mpMark(r.type === "related" ? relMark(x, focus) : markOf(x), r.type === "related" ? focus : x.pdb)}`;
     };
     return `<nav class="mp-placed" aria-label="Where ${esc(focus)} is placed"><span class="mp-of">Where it is placed:</span>
@@ -957,13 +1132,12 @@ links.addEventListener("click", (event) => {
       <a class="mp-of" href="#/pdb/${esc(focus)}/about">PDB details</a></nav>`;
   }
 
-  function viewEntry(e, focus = "") {
+  function viewEntry(e) {
     const others = (state.byPdb.get(e.pdb.toUpperCase()) || [])
       .filter((r) => r.type !== "mentioned" && !(r.entry === e && r.type !== "related"));
     const relRows = (e.rel || []).map((id) => {
       const x = state.data.relPdb[id.toUpperCase()];
-      const hit = focus === id.toUpperCase() ? ' class="mp-hit"' : "";
-      return `<tr id="rel-${esc(id.toUpperCase())}"${hit}><td class="mp-td-thumb">${thumb(id, "mp-thumb-sm")}</td><td class="mp-td-ids">${pdbOut(id, { cls: "mp-chip" })}${emdbLinks(id)}</td>
+      return `<tr id="rel-${esc(id.toUpperCase())}"><td class="mp-td-thumb">${thumb(id, "mp-thumb-sm")}</td><td class="mp-td-ids">${pdbOut(id, { cls: "mp-chip" })}${emdbLinks(id)}</td>
         <td><a href="#/pdb/${esc(id.toUpperCase())}/about" title="This site's page about ${esc(id.toUpperCase())}">${x && x.title ? esc(x.title) : "PDB details"}</a>${x ? "" : ' <span class="mp-frompdb">Not found in the PDB</span>'}</td>
         <td>${x ? esc(x.method || "") : ""}</td><td>${x && x.res ? fmtRes(x.res) : ""}</td><td>${mpMark(relMark(e, id), id)}</td></tr>`;
     }).join("");
@@ -972,9 +1146,7 @@ links.addEventListener("click", (event) => {
     const lower = e.pdb.toLowerCase();
     return `<div class="mp-view">
       <p class="mp-crumbs"><a href="#/">Database</a> › ${esc(e.sg.group.topology)} › <a href="#/sg/${e.sg.k}">${e.sg.name}</a>
-        ${e.parent ? ` › <a href="#/entry/${e.parent.k}">${esc(e.parent.pdb)}</a>` : ""}</p>
-      ${focus ? placedLine(e, focus) : ""}
-      ${focus && focus !== e.pdb.toUpperCase() ? `${rejectedNote(focus)}${stagedNote(focus)}` : ""}
+        ${e.parent ? ` › <a href="${esc(atHash(e.parent))}">${esc(e.parent.pdb)}</a>` : ""}</p>
       <h2 class="mp-visually-hidden">${esc(e.pdb)}: ${asText(e.name)}</h2>
       <div class="mp-entry-top">
         ${entryCard(e, { showParent: true, noDaughters: true, noThumb: true, self: true })}
@@ -996,7 +1168,7 @@ links.addEventListener("click", (event) => {
       ${(e.bib || []).length ? `<h3>Bibliography</h3>${e.bib.map((b, i) => `<div>${i ? "<b>Secondary</b>" : "<b>Primary</b>"}${citation(b, true)}</div>`).join("")}` : ""}
       ${relRows ? `<h3>Related entries (${e.rel.length})</h3><p class="mp-frompdb">Details below come from the PDB; mpstruc records only the IDs.</p>
         <div class="mp-table-wrap"><table class="mp-table"><thead><tr><th><span class="mp-visually-hidden">Picture</span></th><th>PDB</th><th>Title</th><th>Method</th><th>Resolution</th><th>In mpstruc?</th></tr></thead><tbody>${relRows}</tbody></table></div>` : ""}
-      ${others.length ? `<h3>Also listed</h3><ul>${others.map((r) => `<li>${r.type === "related" ? `As a related entry of <a href="#/entry/${r.entry.k}">${esc(r.entry.pdb)}</a>` : `As a ${r.type} in <a href="#/entry/${r.entry.k}">${esc(r.entry.k)}</a>`} · <a href="#/sg/${r.entry.sg.k}">${r.entry.sg.name}</a></li>`).join("")}</ul>` : ""}
+      ${others.length ? `<h3>Also listed</h3><ul>${others.map((r) => `<li>${r.type === "related" ? `As a related entry of <a href="${esc(atHash(r.entry, e.pdb))}">${esc(r.entry.pdb)}</a>` : `As a ${r.type} in <a href="${esc(atHash(r.entry))}">${esc(r.entry.k)}</a>`} · <a href="#/sg/${r.entry.sg.k}">${r.entry.sg.name}</a></li>`).join("")}</ul>` : ""}
       ${daughters}
     </div>`;
   }
@@ -1079,7 +1251,7 @@ links.addEventListener("click", (event) => {
         rgApplyDrafts();
       })
       .catch((err) => { auto.error = err.message; })
-      .finally(() => { auto.loading = false; if (/^(automation|feedback|rejected|approved|notinmpstruc|find|pdb\/)/.test(lastRoute)) rerender(); });
+      .finally(() => { auto.loading = false; if (/^(automation|feedback|rejected|approved|notinmpstruc|find|pdb\/|editing\/add)/.test(lastRoute)) rerender(); });
   }
 
   const PLACEMENT_LABEL = { parent: "New parent", daughter: "Daughter", related: "Related entry", review: "Needs a decision" };
@@ -1090,17 +1262,58 @@ links.addEventListener("click", (event) => {
   function suggestion(c) {
     const where = c.subgroup ? `${esc(sgName(c.subgroup))} <span class="mp-of">(${esc(groupOf(c.subgroup))})</span>` : "no subfamily found";
     if (c.placement === "parent") return `New parent in ${where}`;
-    if (c.placement === "daughter") return `Daughter of <a href="#/pdb/${esc(c.ownerPdb)}">${esc(c.ownerPdb)}</a> in ${where}`;
-    if (c.placement === "related") return `Related entry of <a href="#/pdb/${esc(c.ownerPdb)}">${esc(c.ownerPdb)}</a>${c.ownerKey ? ` in ${where}` : " (also a new structure, not yet in mpstruc)"}`;
+    if (c.placement === "daughter") return `Daughter of <a href="${esc(listingHash(String(c.ownerPdb).toUpperCase()) || `#/pdb/${c.ownerPdb}`)}">${esc(c.ownerPdb)}</a> in ${where}`;
+    if (c.placement === "related") return `Related entry of <a href="${esc(listingHash(String(c.ownerPdb).toUpperCase()) || `#/pdb/${c.ownerPdb}`)}">${esc(c.ownerPdb)}</a>${c.ownerKey ? ` in ${where}` : " (also a new structure, not yet in mpstruc)"}`;
     // Sent to review by a curators' rule (mpstruc/automation.py apply_rules): moved to the
     // subfamily its barrel fits, next to the closest entry of the same family there, or
     // held back because no barrel is resolved in it.
     const chk = isObj(c.ruleCheck) ? c.ruleCheck : null;
-    if (chk && chk.closest === "family" && c.ownerPdb) return `Closest entry: <a href="#/pdb/${esc(c.ownerPdb)}">${esc(c.ownerPdb)}</a> in ${where} (same protein family): choose new parent, daughter or related.`;
+    if (chk && chk.closest === "family" && c.ownerPdb) return `Closest entry: <a href="${esc(listingHash(String(c.ownerPdb).toUpperCase()) || `#/pdb/${c.ownerPdb}`)}">${esc(c.ownerPdb)}</a> in ${where} (same protein family): choose new parent, daughter or related.`;
     if (chk && chk.status === "no-barrel" && !c.ownerPdb) return c.subgroup ? `Possibly ${where}, but no membrane barrel is resolved in it: choose whether and where it belongs.`
       : "No membrane barrel is resolved in it and no subfamily fits: choose where it belongs.";
-    return c.ownerPdb ? `Shares a protein with <a href="#/pdb/${esc(c.ownerPdb)}">${esc(c.ownerPdb)}</a> in ${where}, but not exactly: choose parent, daughter or related.`
+    return c.ownerPdb ? `Shares a protein with <a href="${esc(listingHash(String(c.ownerPdb).toUpperCase()) || `#/pdb/${c.ownerPdb}`)}">${esc(c.ownerPdb)}</a> in ${where}, but not exactly: choose parent, daughter or related.`
                       : "No strong link to any subfamily: choose where it belongs.";
+  }
+
+  // ---- Where it goes, as a band under the card's title -------------------------
+  // The placement (new parent, daughter or related entry), the family › subfamily in
+  // mpstruc's heading colours, and the parent (master) protein for a daughter or the entry
+  // a related one goes under, linked to its place in the database list (centred there).
+  // A curator's placement (in Editing or approved) is shown instead of the suggestion.
+  function ownerLink(id) {
+    const ID = String(id || "").toUpperCase();
+    if (!ID) return '<span class="mp-of">(not chosen)</span>';
+    const to = listingHash(ID) || (auto.cands && candIndex().has(ID) ? `#/automation/card/${ID}` : `#/pdb/${ID}`);
+    return `<a class="mp-place-master" href="${esc(to)}" title="${esc(listingHash(ID) ? `Open ${ID} in the database list` : `Open ${ID}`)}">${esc(ID)}</a>`;
+  }
+  function placePath(k) {
+    const sg = k && state.sgOf.get(k);
+    if (!sg) return k ? `<span class="mp-place-sub">${esc(k)}</span>` : '<span class="mp-of">No subfamily found yet</span>';
+    return `<span class="mp-visually-hidden">Family: </span><span class="mp-place-fam">${esc(sg.group.topology)}</span><span class="mp-place-sep" aria-hidden="true">›</span>`
+      + `<span class="mp-visually-hidden">subfamily: </span><span class="mp-place-sub"><a href="#/sg/${esc(sg.k)}">${sg.name}</a></span>`;
+  }
+  function placeWhat(placement, owner, newOwner) {
+    if (placement === "parent") return "New parent";
+    if (placement === "daughter") return `Daughter of ${ownerLink(owner)} <span class="mp-of">(its master protein)</span>`;
+    if (placement === "related") return `Related entry of ${ownerLink(owner)}${newOwner ? ' <span class="mp-of">(also a new structure, not yet in mpstruc)</span>' : ""}`;
+    return "";
+  }
+  function placeBand(c, ap) {
+    const byCurator = Boolean(ap && ["parent", "daughter", "related"].includes(ap.placement));
+    const lowConf = c.confidence < 0.7;
+    const alts = (c.alternatives || []).filter(isObj).map((a) => `<li>${esc(a.name)} <span class="mp-count">${pct(a.score)}</span></li>`).join("");
+    const conf = !byCurator && c.placement !== "review" && !c.regenPlaced && Number.isFinite(c.confidence)
+      ? ` <span class="mp-conf${lowConf ? " low" : ""}">right ${pct(c.confidence)} of the time in testing</span>` : "";
+    const what = byCurator ? placeWhat(ap.placement, ap.owner, false)
+      : c.placement === "review" ? suggestion(c) : placeWhat(c.placement, c.ownerPdb, c.placement === "related" && !c.ownerKey);
+    const sgk = byCurator ? ap.subgroup : c.subgroup;
+    const differs = byCurator && (ap.placement !== c.placement || ap.subgroup !== c.subgroup || String(ap.owner || "").toUpperCase() !== String(c.ownerPdb || "").toUpperCase());
+    return `<section class="mp-place-band" aria-label="Where ${esc(c.pdb)} goes in mpstruc">
+      <p class="mp-place-what"><span class="mp-place-label">${byCurator ? "Placement" : "Suggestion"}</span> <b>${what}</b>${conf}</p>
+      ${c.placement === "review" && !byCurator ? "" : `<p class="mp-place-path">${placePath(sgk)}</p>`}
+      ${differs ? `<p class="mp-place-path mp-of">The weekly job suggested: ${suggestion(c)}</p>` : ""}
+      ${alts && !byCurator ? `<details class="mp-place-alts"><summary>Other subfamilies considered (${(c.alternatives || []).length})</summary><ol>${alts}</ol></details>` : ""}
+    </section>`;
   }
 
   // 'Barrel: 16 strands counted (chain A)' on a suggestion (c.barrelStrands, from
@@ -1271,7 +1484,7 @@ links.addEventListener("click", (event) => {
     return `<div class="mp-draft">
       <dl class="mp-meta">
         <dt>Species</dt><dd>${m.species || "—"}${m.taxonomicDomain ? ` <span class="mp-frompdb">(${m.taxonomicDomain})</span>` : ""}</dd>
-        <dt>Expressed in</dt><dd>${m.expressedInSpecies || "Not stated"}</dd>
+        ${shownHost(m.species, m.expressedInSpecies) ? `<dt>Expressed in</dt><dd>${m.expressedInSpecies}</dd>` : ""}
         <dt>Resolution</dt><dd>${m.resolution ? `${m.resolution} Å` : "—"}</dd>
       </dl>
       ${desc ? `<div class="mp-desc">${desc}</div>` : ""}
@@ -1547,7 +1760,7 @@ links.addEventListener("click", (event) => {
         aria-label="Remove ${r} from the related PDB entries">×</button></li>`).join("");
     return `<form class="mp-ed" id="${id("form")}" data-pdb="${P}" novalidate aria-labelledby="${id("title")}">
       <h4 class="mp-ed-title" id="${id("title")}">${isEditing(d) ? "Check and edit" : "Edit"} the mpstruc entry for ${P}</h4>
-      <p class="mp-ed-intro">${isEditing(d) ? "Every field below starts from the weekly suggestion. <b>Approve</b> saves them with the approval in one step and moves it to Decisions › Approved, where it waits to be pushed to the database."
+      <p class="mp-ed-intro">${isEditing(d) ? (isManual(d) ? "This structure was added by hand: every field below starts from what was entered then." : "Every field below starts from the weekly suggestion.") + " <b>Approve</b> saves them with the approval in one step and moves it to Decisions › Approved, where it waits to be pushed to the database."
         : `Every field below is saved with the approval${isPushed(d) ? ", and the database shows the change straight away" : ""}.`} The text fields use mpstruc's own markup:
         select text and use the buttons to make it subscript or superscript, or type tags such as <code>&lt;sub&gt;2&lt;/sub&gt;</code>
         and entities such as <code>&amp;Aring;</code>. A new line in the description becomes a line break.</p>
@@ -1632,7 +1845,7 @@ links.addEventListener("click", (event) => {
         <button class="mp-btn secondary" type="button" data-ed="cancel" title="Throw away the changes typed here since the last save">Discard changes</button>`
         : `<button class="mp-btn" type="submit">Save changes</button>
         <button class="mp-btn secondary" type="button" data-ed="cancel">Cancel</button>`}
-        <button class="mp-btn secondary" type="button" data-ed="reset">Reset to suggestion</button>
+        <button class="mp-btn secondary" type="button" data-ed="reset">${isManual(d) ? "Reset to the version added" : "Reset to suggestion"}</button>
       </div>
       ${isEditing(d) ? `<p class="mp-ed-hint mp-ed-drafthint">What you type is kept in this browser until you approve or discard it, also after a reload.</p>` : ""}
     </form>`;
@@ -1753,7 +1966,8 @@ links.addEventListener("click", (event) => {
         afterAction(pdb, `#${edId(pdb, "name")}`);
         const msg = document.getElementById(edId(pdb, "note-msg"));
         if (msg) {
-          msg.textContent = (keep ? "The listing fields are back to the weekly suggestion. Where it goes is unchanged: the suggestion left that for a curator to choose. Your note is kept."
+          msg.textContent = isManual(decisionOf(c)) ? "Every field is back to what was entered when it was added by hand (your note is kept). Nothing is saved until you press Save."
+            : (keep ? "The listing fields are back to the weekly suggestion. Where it goes is unchanged: the suggestion left that for a curator to choose. Your note is kept."
             : "Every field is back to the weekly suggestion (your note is kept).") + " Nothing is saved until you press Save.";
           msg.classList.add("ok");
         }
@@ -1857,7 +2071,7 @@ links.addEventListener("click", (event) => {
     const who = d && (d.byName || d.by) ? ` <span class="mp-of">by ${esc(d.byName || d.by)}${d.at ? `, ${esc(fmtDate(d.at))}` : ""}</span>` : "";
     const finalText = d && d.status === "approved"
       ? `<p class="mp-final"><b>Decision:</b> ${esc(PLACEMENT_LABEL[d.placement] || d.placement)}${d.owner ? ` of ${esc(d.owner)}` : ""} in ${esc(sgName(d.subgroup))}${d.edited ? ` (${isObj(d.mpEdited) ? "entry edited" : "changed"} by curator)` : ""}${who}
-          ${saving ? "" : isPushed(d) ? (d.placement !== "related" && state.byKey.has(`NEW-${c.pdb}`) ? ` · <a href="#/entry/NEW-${esc(c.pdb)}">View in the database</a>`
+          ${saving ? "" : isPushed(d) ? (d.placement !== "related" && state.byKey.has(`NEW-${c.pdb}`) ? ` · <a href="#/pdb/${esc(c.pdb)}">View in the database</a>`
             : d.placement === "related" && !state.unplaced.includes(c.pdb) ? ` · <a href="#/pdb/${esc(c.pdb)}">In the database</a>` : "")
             : ` · <span class="mp-badge staged">Not yet pushed</span> <a href="#/approved">Push it from Decisions › Approved</a>`}</p>
         ${saving ? "" : `<p class="mp-final mp-edit-where">Approved entries can still be corrected in Decisions › Approved${signedIn() ? `: <a href="#/approved/edit/${esc(c.pdb)}">edit ${esc(c.pdb)} there</a>` : ""}.</p>`}
@@ -1882,8 +2096,6 @@ links.addEventListener("click", (event) => {
         <div class="mp-actions"><button class="mp-btn" type="submit">Reject</button>
           <button class="mp-btn secondary" type="button" data-act="cancel">Cancel</button></div>
       </form>` : "";
-    const lowConf = c.confidence < 0.7;
-    const alts = (c.alternatives || []).map((a) => `<li>${esc(a.name)} <span class="mp-count">${pct(a.score)}</span></li>`).join("");
     return `<article class="mp-entry mp-cand has-thumb${d ? ` decided ${d.status}` : ""}" id="c-${esc(c.pdb)}">${preview(c.pdb, "sm")}
       <div class="mp-entry-head">
         <span class="mp-badge${c.placement === "daughter" ? " daughter" : c.placement === "related" ? " related" : ""}">${esc(PLACEMENT_LABEL[c.placement])}</span>
@@ -1897,6 +2109,7 @@ links.addEventListener("click", (event) => {
         <span class="mp-of">released ${esc(c.released || "")}</span>
         <h3>${shownMp && shownMp.name ? safeMarkup(shownMp.name) : esc(c.title || c.pdb)}</h3>
       </div>
+      ${placeBand(c, ap)}
       ${c.awaiting ? awaitingNote(c) : ""}
       ${c.sibling ? siblingNote(c) : ""}
       ${mpListing(c, shownMp, shownRel)}
@@ -1907,13 +2120,10 @@ links.addEventListener("click", (event) => {
       ${c.membraneWhy && c.membraneWhy.length ? `<p class="mp-memwhy">${esc(whySentence(c.membraneWhy))}</p>` : ""}
       ${tmEvidence(c)}
       ${barrelLine(c)}
-      <p class="mp-suggest"><b>Suggestion:</b> ${suggestion(c)}
-        ${c.placement !== "review" && !c.regenPlaced ? `<span class="mp-conf${lowConf ? " low" : ""}">right ${pct(c.confidence)} of the time in testing</span>` : ""}</p>
       <details class="mp-why"><summary>All chains in the structure</summary><p>${esc((c.entities || []).filter(Boolean).join("; ") || "—")}</p></details>
       <details class="mp-why"><summary>Why</summary>
         <ul>${(c.evidence || []).map((e) => `<li>${esc(e)}</li>`).join("")}
 </ul>
-        ${alts ? `<p class="mp-summary">Subfamily candidates:</p><ol>${alts}</ol>` : ""}
       </details>
       ${fbBlock(c.pdb)}
       ${finalText}
@@ -2160,9 +2370,9 @@ links.addEventListener("click", (event) => {
     if ((c.placement === "daughter" || c.placement === "review") && c.ownerPdb) {
       const e = (c.ownerKey && state.byKey.get(c.ownerKey)) || ((state.byPdb.get(c.ownerPdb) || []).find((r) => r.type === "parent") || {}).entry;
       const tail = c.placement === "review" ? ' <span class="mp-of">(closest match)</span>' : "";
-      parts.push(e ? `<a href="#/entry/${esc(e.k)}">${esc(e.pdb)}</a> <span class="mp-crumb-name">${safeMarkup(e.name || "")}</span>${tail}`
+      parts.push(e ? `<a href="${esc(atHash(e))}">${esc(e.pdb)}</a> <span class="mp-crumb-name">${safeMarkup(e.name || "")}</span>${tail}`
         : candIndex().has(c.ownerPdb) ? `${esc(c.ownerPdb)} <span class="mp-of">(new this week)</span>${tail}`
-        : `<a href="#/pdb/${esc(c.ownerPdb)}">${esc(c.ownerPdb)}</a>${tail}`);
+        : `<a href="${esc(listingHash(String(c.ownerPdb).toUpperCase()) || `#/pdb/${c.ownerPdb}`)}">${esc(c.ownerPdb)}</a>${tail}`);
     } else if (c.placement === "parent") {
       parts.push('<span class="mp-of">new parent</span>');
     }
@@ -2290,8 +2500,8 @@ links.addEventListener("click", (event) => {
       const e = (s.ext.key && state.byKey.get(s.ext.key)) || ((state.byPdb.get(s.ext.pdb) || []).find((r) => r.type !== "related") || {}).entry;
       const sg = e && e.sg;
       return `<div class="mp-study-head" id="sh-${esc(s.key)}">
-        ${sg ? `<nav class="mp-study-crumbs" aria-label="Where these go in mpstruc"><ol><li>${esc(sg.group.topology)}</li><li><a href="#/sg/${esc(sg.k)}">${safeMarkup(sg.name)}</a></li>${e.parent ? `<li><a href="#/entry/${esc(e.parent.k)}">${esc(e.parent.pdb)}</a></li>` : ""}<li><b aria-current="location">${esc(s.ext.pdb)}</b></li></ol></nav>` : ""}
-        <h3 class="mp-study-title" id="gt-${esc(s.key)}">Related to ${e ? `<a href="#/entry/${esc(e.k)}">${esc(s.ext.pdb)}</a> – ${safeMarkup(e.name || "")}` : `<a href="#/pdb/${esc(s.ext.pdb)}">${esc(s.ext.pdb)}</a>`}
+        ${sg ? `<nav class="mp-study-crumbs" aria-label="Where these go in mpstruc"><ol><li>${esc(sg.group.topology)}</li><li><a href="#/sg/${esc(sg.k)}">${safeMarkup(sg.name)}</a></li>${e.parent ? `<li><a href="${esc(atHash(e.parent))}">${esc(e.parent.pdb)}</a></li>` : ""}<li><b aria-current="location">${esc(s.ext.pdb)}</b></li></ol></nav>` : ""}
+        <h3 class="mp-study-title" id="gt-${esc(s.key)}">Related to ${e ? `<a href="${esc(atHash(e, s.ext.pdb))}">${esc(s.ext.pdb)}</a> – ${safeMarkup(e.name || "")}` : `<a href="#/pdb/${esc(s.ext.pdb)}">${esc(s.ext.pdb)}</a>`}
           <span class="mp-badge in-db">Already in mpstruc</span></h3>
         <p class="mp-study-note">These would be added as related lines to ${esc(s.ext.pdb)}'s entry in mpstruc.</p>
         <div class="mp-actions">${studyActions(s)}</div>${studyRejectForm(s)}
@@ -2376,7 +2586,7 @@ links.addEventListener("click", (event) => {
     const e = r.key ? state.byKey.get(r.key) : null;
     const sg = (r.subgroup && state.sgOf.get(r.subgroup)) || (e && e.sg);
     const inSg = sg ? ` in <a href="#/sg/${esc(sg.k)}">${safeMarkup(sg.name)}</a>` : r.subgroupName ? ` in ${esc(r.subgroupName)}` : "";
-    const ent = (pdb, k) => (k && state.byKey.has(k) ? `<a href="#/entry/${esc(k)}">${esc(pdb)}</a>` : pdb ? `<a href="#/pdb/${esc(pdb)}">${esc(pdb)}</a>` : "");
+    const ent = (pdb, k) => (k && state.byKey.has(k) ? `<a href="${esc(atHash(state.byKey.get(k), pdb))}">${esc(pdb)}</a>` : pdb ? `<a href="#/pdb/${esc(pdb)}">${esc(pdb)}</a>` : "");
     if (r.as === "parent") return `parent entry${inSg}`;
     if (r.as === "daughter") {
       const p = e && e.parent;
@@ -2575,6 +2785,7 @@ links.addEventListener("click", (event) => {
       <p class="mp-summary mp-auto-links"><a href="#/automation/vercel">Compared with the Vercel demo</a>: membrane proteins another group's demo site
         missed, and structures it lists that are not membrane proteins.</p>
       ${fbHeaderLink()}
+      ${addLink("automation")}
       <p class="mp-summary">PDB releases from ${esc(c.window[0])} to ${esc(c.window[1])} not yet in mpstruc · checked ${esc(c.generated.slice(0, 10))} ·
         ${c.stats.released.toLocaleString()} released, ${c.candidates.length.toLocaleString()} at least 10% likely to be membrane proteins${
           c.candidates.some((x) => x.sibling) ? ` (${c.candidates.filter((x) => x.sibling).length.toLocaleString()} of them released outside the window, in the same paper as one of the others)` : ""}</p>
@@ -2757,7 +2968,7 @@ links.addEventListener("click", (event) => {
     // and names, owners and subfamilies come from curation.json and GitHub profiles.
     const cm = (v) => xmlEsc(v).replace(/-{2,}/g, "-").replace(/-$/, "- ");
     const by = (d) => (d.byName || d.by ? `, approved by ${cm(d.byName || d.by)}` : "");
-    const edited = (d) => (isObj(d.mpEdited) ? ", entry edited by the curator" : "");
+    const edited = (d) => (isObj(d.mpEdited) ? ", entry edited by the curator" : "") + (isManual(d) ? ", added by hand (not suggested by the automation)" : "");
     const chosen = Object.entries(decisions).filter(([p, d]) => d.status === "approved" && (!only || only.has(p)));
     // Structures the official mpstruc file already lists are not sent again as new entries.
     const official = chosen.filter(([p]) => inOfficial(p)).map(([p]) => p).sort();
@@ -2788,7 +2999,7 @@ links.addEventListener("click", (event) => {
       const fields = [`<pdbCode>${xmlEsc(pdb)}</pdbCode>`];
       if (d.placement === "daughter") fields.push(`<masterProteinPdbCode>${xmlEsc(d.owner)}</masterProteinPdbCode>`);
       fields.push(leaf("name", m.name || esc(live ? live.title : d.title)), leaf("species", m.species),
-                  leaf("taxonomicDomain", m.taxonomicDomain), leaf("expressedInSpecies", m.expressedInSpecies),
+                  leaf("taxonomicDomain", m.taxonomicDomain), leaf("expressedInSpecies", shownHost(m.species, m.expressedInSpecies)),
                   leaf("resolution", m.resolution), leaf("description", m.description),
                   "<bibliography>", leaf("pubMedId", b.pubMedId), leaf("authors", b.authors), leaf("year", b.year),
                   leaf("title", b.title), leaf("journal", b.journal), leaf("volume", b.volume),
@@ -2816,16 +3027,16 @@ links.addEventListener("click", (event) => {
                   // The mpstruc entry (mpstruc markup), as the curator edited it when they did.
                   "Entry edited by curator", "Name", "Species", "Taxonomic domain", "Expressed in", "Resolution (Å)", "Description",
                   "Line for the owner's entry", "Authors", "Year", "Paper title", "Journal", "Volume", "Issue", "Pages", "PubMed ID", "DOI",
-                  "Related PDB IDs", "Curator note"];
+                  "Related PDB IDs", "Curator note", "Added by hand"];
     const rows = Object.entries(decisions).map(([pdb, d]) => {
       const c = auto.cands.candidates.find((x) => x.pdb === pdb) || {};
       const m = safeMp(effectiveMp(d, c)), b = m.bibliography || {};
       return [pdb, c.title ?? d.title, c.released ?? d.released, d.status, d.placement || "", sgName(d.subgroup), groupOf(d.subgroup), d.owner || "",
               d.edited ? "yes" : "", d.reason || "", c.placement ?? d.suggested, sgName(c.subgroup ?? d.suggestedSubgroup), c.ownerPdb ?? d.suggestedOwner ?? "",
-              Math.round(100 * (c.membrane ?? d.membrane ?? 0)), d.at, d.byName ? `${d.byName} (${d.by})` : d.by || "",
-              d.status === "approved" && isObj(d.mpEdited) ? "yes" : "", m.name, m.species, m.taxonomicDomain, m.expressedInSpecies, m.resolution, m.description,
+              isManual(d) ? "" : Math.round(100 * (c.membrane ?? d.membrane ?? 0)), d.at, d.byName ? `${d.byName} (${d.by})` : d.by || "",
+              d.status === "approved" && isObj(d.mpEdited) ? "yes" : "", m.name, m.species, m.taxonomicDomain, shownHost(m.species, m.expressedInSpecies), m.resolution, m.description,
               m.relatedLine, b.authors, b.year, b.title, b.journal, b.volume, b.issue, b.pages, b.pubMedId, b.doi,
-              (m.related || []).join(" "), d.note].map(q).join(",");
+              (m.related || []).join(" "), d.note, isManual(d) ? "yes" : ""].map(q).join(",");
     });
     return "﻿" + [cols.map(q).join(","), ...rows].join("\r\n");
   }
@@ -3123,7 +3334,9 @@ links.addEventListener("click", (event) => {
       let e = d;
       if (e.mpEdited !== undefined) {
         const { mpEdited, ...rest } = e, m = cleanMpEdited(mpEdited);
-        e = m ? { ...rest, mpEdited: m } : rest;
+        // (In place: a changed key order would make the copy differ from the file, and
+        // mutate() would then take the entry for one another curator changed meanwhile.)
+        e = m ? { ...e, mpEdited: m } : rest;
       }
       // A push record must say who and when; anything else counts as not pushed.
       if (e.pushed !== undefined && !(isObj(e.pushed) && typeof e.pushed.at === "string" && (typeof e.pushed.by === "string" || typeof e.pushed.byName === "string"))) {
@@ -3209,6 +3422,9 @@ links.addEventListener("click", (event) => {
   //   <name> : <species> <E|B|A|V> (expressed in <host>), 3.10 Å
   //   cryo-EM structure
   //   <what differs>, 3.10 Å: 9ABC        (one line per related structure)
+  //   Family: <family> › Subfamily: <subfamily>
+  //   Master protein: <parent PDB ID>      (daughters and related entries)
+  //   PubMed ID: <PMID>                    (when known)
   // in two flavours: plain text, and HTML in a document font (Arial 10pt, highlighted
   // light green, not underlined; name bold, species italic, real sub/superscripts) for Word, Google Docs and email.
   // The fields are untrusted mpstruc markup: everything goes through safeMarkup().
@@ -3304,13 +3520,15 @@ links.addEventListener("click", (event) => {
     const name = plain(raw.name).trim() ? raw.name : esc(c.title || pdb);
     // f: a field as text for this flavour; t: plain text (the resolution) made safe for it.
     const first = (f, t, b, i) => {
-      const sp = f(raw.species), host = f(raw.expressedInSpecies);
+      const sp = f(raw.species), host = f(shownHost(raw.species, raw.expressedInSpecies));
       const src = [sp && i(sp), dom].filter(Boolean).join(" ") + (host ? `${sp || dom ? " " : ""}(expressed in ${i(host)})` : "");
       return `${b(f(name))}${src ? ` : ${src}` : ""}${res ? `, ${t(res)} Å` : ""}`;
     };
     const same = (x) => x;
     const seen = new Set();
     const rest = [method, ...lines].filter((l) => l && !seen.has(copyPlain(l)) && seen.add(copyPlain(l)));
+    // Then where it goes and the paper's PubMed ID, as labelled lines (not part of the mpstruc entry itself).
+    rest.push(...copyPlaceLines(c, d, raw));
     // After the method and related lines: the paper's other structures, when the curators list them.
     const others = samePaperIds(c);
     if (others.length && !relatedOnly) rest.push(`${SAME_PAPER}: ${samePaperList(others, esc)}`);
@@ -3318,6 +3536,52 @@ links.addEventListener("click", (event) => {
       plain: [first(copyPlain, same, same, same), ...rest.map(copyPlain)].join("\n"),
       html: wrap([first(copyHtml, esc, (x) => `<b>${x}</b>`, copyItalic), ...rest.map(copyHtml)]),
     };
+  }
+  // The labelled lines a copy ends with (markup, sanitised by copyPlain/copyHtml):
+  //   Family: TRANSMEMBRANE PROTEINS: ALPHA-HELICAL › Subfamily: Histidine Kinase Receptors
+  //   Master protein: 6GRJ          (a daughter or related entry: the entry it goes under)
+  //   PubMed ID: 12345678           (when known)
+  // Placement: the curators' approved one when there is one (as the XML export uses), else the suggestion.
+  function copyPlaceLines(c, d, raw) {
+    const conf = isConfirmed(d) && ["parent", "daughter", "related"].includes(d.placement);
+    const placement = conf ? d.placement : c.placement;
+    const sg = state.sgOf.get(conf && d.subgroup ? d.subgroup : c.subgroup);
+    const owner = String((conf ? d.owner : c.ownerPdb) || "").toUpperCase();
+    const b = isObj(raw.bibliography) ? raw.bibliography : {};
+    // The PubMed ID of the text being copied, as the XML export writes it: a curator who
+    // removed it from their edit gets none; only an unedited draft falls back to the candidate's.
+    const edited = isConfirmed(d) && isObj(d.mpEdited);
+    const pmid = [b.pubMedId, ...(edited ? [] : [c.pmid])].map((v) => strip(String(v ?? "")).trim()).find((v) => /^\d{1,9}$/.test(v)) || "";
+    const out = [];
+    if (sg) out.push(`Family: ${sg.group.name} &rsaquo; Subfamily: ${sg.name}`);
+    if (isPdbId(owner) && owner !== c.pdb) {
+      if (placement === "daughter") out.push(`Master protein: ${owner}`);
+      else if (placement === "related") {
+        // Only a parent is a master protein (as in the XML export's masterProteinPdbCode):
+        // a related entry listed under a daughter names both the daughter and its parent.
+        const m = ownerMaster(owner);
+        if (m === "") out.push(`Master protein: ${owner}`);
+        else out.push(`Listed under: ${owner}`, ...(isPdbId(m) && m !== owner ? [`Master protein: ${m}`] : []));
+      }
+    }
+    if (pmid) out.push(`PubMed ID: ${pmid}`);
+    return out;
+  }
+  // Whether an owner PDB is itself a master: "" when it is a parent, its parent's PDB when it
+  // is a daughter (in mpstruc, or as approved/suggested here), null when it is not known.
+  function ownerMaster(owner) {
+    const refs = state.byPdb.get(owner) || [];
+    const dau = refs.find((r) => r.type === "daughter" && r.entry.parent && String(r.entry.pdb).toUpperCase() === owner);
+    if (dau) return String(dau.entry.parent.pdb).toUpperCase();
+    if (refs.some((r) => r.type === "parent" && String(r.entry.pdb).toUpperCase() === owner)) return "";
+    const oc = candOf(owner);
+    if (!oc) return null;
+    const od = decisionOf(oc);
+    const conf = isConfirmed(od) && ["parent", "daughter", "related"].includes(od.placement);
+    const pl = conf ? od.placement : oc.placement;
+    if (pl === "parent") return "";
+    if (pl === "daughter") return String((conf ? od.owner : oc.ownerPdb) || "").toUpperCase() || null;
+    return null;
   }
   // Resolution with two decimals, as mpstruc lists it ("3.1" is 3.10).
   function copyRes(v) {
@@ -3710,7 +3974,9 @@ links.addEventListener("click", (event) => {
   function newEntry(pdb, d, kind) {
     // The curator's edited copy of the entry (mpEdited) when there is one.
     const m = safeMp(isObj(d.mpEdited) ? d.mpEdited : d.mp), b = m.bibliography || {};
-    const host = strip(m.expressedInSpecies || "");
+    // A host that is the entry's own species is left out (as the PDB does), on the
+    // box, in the CSV and in the Expression host filter alike.
+    const rawHost = strip(m.expressedInSpecies || ""), host = strip(shownHost(m.species, rawHost));
     const resText = plain(m.resolution) || (d.res != null ? String(d.res) : "");
     const method = METHOD[String(d.method || "").toUpperCase()] || plain(d.method);
     return {
@@ -3718,7 +3984,7 @@ links.addEventListener("click", (event) => {
       // "New · added <date> by <curator>": the push, which is when it entered the database.
       newBy: plain(isObj(d.pushed) ? d.pushed.byName || d.pushed.by : d.byName || d.by), newAt: isObj(d.pushed) ? d.pushed.at : d.at,
       name: m.name || esc(d.title || pdb), species: m.species || "", domain: strip(m.taxonomicDomain || ""),
-      host, hostN: host || "Not stated", res: strip(resText), resV: Number.parseFloat(strip(resText)) || null,
+      host, hostN: host || (rawHost ? "Same as source organism" : "Not stated"), res: strip(resText), resV: Number.parseFloat(strip(resText)) || null,
       year: Number(strip(b.year || "")) || Number(String(d.released || "").slice(0, 4)) || null,
       desc: m.description || "",
       bib: b.title || b.authors ? [{ authors: strip(b.authors || ""), year: strip(b.year || ""), title: b.title || "", journal: strip(b.journal || ""),
@@ -3838,7 +4104,7 @@ links.addEventListener("click", (event) => {
     const who = mine ? "you (in another tab or window)" : now && (now.byName || now.by || "another curator");
     return new GhError(-1, now && before && before.status === "approved" && now.status === "approved"
       ? `${pdb} was just edited by ${who}; the list now shows their version.`
-      : now ? `${pdb} was just ${isEditing(now) ? "moved to Editing" : now.status} by ${who}; the list now shows their decision.`
+      : now ? `${pdb} was just ${isEditing(now) ? (isManual(now) ? "added by hand" : "moved to Editing") : now.status} by ${who}; the list now shows their decision.`
       : `${pdb} was just undone by another curator; the list now shows that.`, { code: "stale" });
   }
 
@@ -3906,7 +4172,10 @@ links.addEventListener("click", (event) => {
   function rerender() {
     const y = window.scrollY;
     render();
-    if (!pendingScroll.apply()) window.scrollTo({ top: y, behavior: "instant" });
+    if (pendingScroll.apply()) return;
+    // Still bringing a linked box to the middle: centre it again in the new page.
+    if (centring.active && centreHit()) return;
+    window.scrollTo({ top: y, behavior: "instant" });
   }
 
   function stamp() { return { by: cur.user.login, byName: cur.user.name, at: new Date().toISOString() }; }
@@ -3935,15 +4204,16 @@ links.addEventListener("click", (event) => {
     const note = edit ? edit.note : plain(prevConf && prevConf.note);
     const sugg = prevConf ? { placement: prevConf.suggested ?? c.placement, subgroup: prevConf.suggestedSubgroup ?? c.subgroup, owner: prevConf.suggestedOwner ?? c.ownerPdb ?? "" }
       : { placement: c.placement, subgroup: c.subgroup, owner: c.ownerPdb || "" };
-    const moved = choice.placement !== sugg.placement || choice.subgroup !== sugg.subgroup
-      || (choice.placement !== "parent" && choice.owner !== (sugg.owner || ""));
-    const entry = { status, placement: choice.placement, subgroup: choice.subgroup || "", owner: choice.owner || "",
+    const moved = !isManual(prevConf) && (choice.placement !== sugg.placement || choice.subgroup !== sugg.subgroup
+      || (choice.placement !== "parent" && choice.owner !== (sugg.owner || "")));
+    // A structure added by hand keeps manual and added, and gets no suggested placement (manualKeep).
+    const entry = manualKeep({ status, placement: choice.placement, subgroup: choice.subgroup || "", owner: choice.owner || "",
                     ...((moved && status === "approved") || fromBase.length ? { edited: true } : {}), ...stamp(), ...snapshot(c),
                     ...(prevConf ? { mp: prevConf.mp ?? c.mp, suggested: sugg.placement, suggestedSubgroup: sugg.subgroup, suggestedOwner: sugg.owner || "" } : {}),
                     ...(prevConf && prevConf.confirmed ? { confirmed: prevConf.confirmed } : prevEd ? { confirmed: { by: prevEd.by, byName: prevEd.byName, at: prevEd.at } } : {}),
                     ...(fromBase.length ? { mpEdited: mpNew } : {}), ...(note ? { note } : {}),
                     // Editing a structure already pushed keeps it in the database.
-                    ...(prevAp && isObj(prevAp.pushed) ? { pushed: prevAp.pushed, ...(isObj(prevAp.submitted) ? { submitted: prevAp.submitted } : {}) } : {}) };
+                    ...(prevAp && isObj(prevAp.pushed) ? { pushed: prevAp.pushed, ...(isObj(prevAp.submitted) ? { submitted: prevAp.submitted } : {}) } : {}) }, prevConf);
     // What changed, for the log: against the saved entry when editing one, else against the suggestion.
     const before = prevConf || { placement: c.placement, subgroup: c.subgroup, owner: c.ownerPdb || "" };
     const changed = [
@@ -3963,7 +4233,7 @@ links.addEventListener("click", (event) => {
       : moved && !prevEd ? ` (suggested: ${c.placement === "review" ? "curator to decide" : where({ placement: c.placement, subgroup: c.subgroup, owner: c.ownerPdb }).replace(/^as /, "")})` : "";
     if (edit) { drafts.hide(c.pdb); auto.editing = null; }
     const detail = prevAp ? `Edited ${c.pdb} ${where(entry)}${was}: changed ${fields}`
-      : prevEd && status === "approved" ? `Approved ${c.pdb} ${where(entry)} after editing${fields ? `; changed ${fields}` : ""}`
+      : prevEd && status === "approved" ? `Approved ${c.pdb} ${where(entry)} after editing${isManual(prevEd) ? " (added by hand)" : ""}${fields ? `; changed ${fields}` : ""}`
       : prevEd ? `Edited ${c.pdb} in Editing${fields ? `: changed ${fields}` : ""}`
       : `Confirmed ${c.pdb} as a membrane protein for mpstruc${placed ? ` (suggested ${where(entry).replace(/^as /, "")})` : " (where it goes is still to be chosen)"}${was}; it moves to Editing`;
     decide({
@@ -3978,7 +4248,7 @@ links.addEventListener("click", (event) => {
         const saved = curation.entries[c.pdb] || entry;
         if (prevAp) {
           const inDb = isPushed(saved) && !state.unplaced.includes(c.pdb) && !state.merged.includes(c.pdb);
-          const view = inDb ? [{ label: "View", run: () => { location.hash = entry.placement === "related" ? `#/pdb/${c.pdb}` : `#/entry/NEW-${c.pdb}`; } }] : [];
+          const view = inDb ? [{ label: "View", run: () => { location.hash = `#/pdb/${c.pdb}`; } }] : [];
           const t = toast(`Saved your changes to ${c.pdb} (${fields}).${isPushed(saved) ? " The database shows them now." : " It is still waiting to be pushed to the database."} Alt+Z undoes them.`, {
             kind: "success", actions: [...view, { label: "Undo", keys: "Alt+Z", run: () => undoEdit(c.pdb, prevAp) }] });
           noteDecision(c.pdb, entry, t, () => undoEdit(c.pdb, prevAp));
@@ -4176,6 +4446,7 @@ links.addEventListener("click", (event) => {
   function undoDecision(pdb, deps = []) {
     const prev = curation.entries[pdb];
     if (!prev) return;
+    if (isManual(prev)) { removeManual(pdb, deps); return; } // added by hand: nothing to go back to
     if (!signedIn()) { toast("Sign in on the Curators tab to decide.", { kind: "error" }); return; }
     if (lastDecision && lastDecision.pdb === pdb) lastDecision = null;
     // Approved entries hung off this one (a new parent or daughter) lose their
@@ -5365,7 +5636,8 @@ links.addEventListener("click", (event) => {
   const LOG_ACT = { approve: "APPROVE", reject: "REJECT", undo: "UNDO", change: "CHANGE", edit: "EDIT", reason: "REASON",
                     unarchive: "UNARCHIVE", delete: "DELETE", restore: "RESTORE", "auto-reject": "AUTO-REJECT", "auto-unreject": "AUTO-UNREJECT",
                     push: "PUSH", unpush: "UNPUSH", submit: "SUBMIT", unsubmit: "UNSUBMIT", "in-mpstruc": "IN-MPSTRUC",
-                    regenerate: "REGENERATE", "revert-draft": "REVERT-DRAFT", confirm: "CONFIRM", unapprove: "TO-EDITING", color: "COLOUR" };
+                    regenerate: "REGENERATE", "revert-draft": "REVERT-DRAFT", confirm: "CONFIRM", unapprove: "TO-EDITING", color: "COLOUR",
+                    add: "ADD", remove: "REMOVE" };
   const LOG_SAY = { approve: "Approved", reject: "Rejected", undo: "Undid the last decision on", change: "Changed the decision on",
                     edit: "Edited the mpstruc entry for", reason: "Changed the reject reason of", unarchive: "Moved back to To decide:",
                     delete: "Deleted permanently (never suggested again):", restore: "Restored from Deleted to To decide:",
@@ -5373,7 +5645,8 @@ links.addEventListener("click", (event) => {
                     push: "Pushed to the database:", unpush: "Removed from the database (still approved):",
                     submit: "Marked as submitted to mpstruc:", unsubmit: "Marked as not submitted to mpstruc:", "in-mpstruc": "Now in the official mpstruc:",
                     regenerate: "Re-generated the draft with the AI for", "revert-draft": "Went back to the original draft of",
-                    confirm: "Confirmed as a membrane protein (to Editing):", unapprove: "Moved back to Editing:", color: "Chose their curator colour" };
+                    confirm: "Confirmed as a membrane protein (to Editing):", unapprove: "Moved back to Editing:", color: "Chose their curator colour",
+                    add: "Added manually (to Editing):", remove: "Removed (had been added manually):" };
   const isAuto = (x) => x && x.by === AUTO_BY;
   function logLines() {
     const lines = curation.log.map((x) => {
@@ -6041,9 +6314,9 @@ links.addEventListener("click", (event) => {
   }
   function apprWhere(d) {
     const sg = state.sgOf.get(d.subgroup), o = esc(String(d.owner || "").toUpperCase());
-    const head = sg ? `${esc(sg.group.topology)} › <a href="#/sg/${esc(sg.k)}">${sg.name}</a>` : esc(d.subgroup);
-    const what = d.placement === "parent" ? "new parent"
-      : `${d.placement === "daughter" ? "daughter" : "related entry"} of <a href="#/pdb/${o}">${o}</a>`;
+    const head = sg ? placePath(sg.k) : esc(d.subgroup);
+    const what = d.placement === "parent" ? "<b>new parent</b>"
+      : `<b>${d.placement === "daughter" ? "daughter" : "related entry"} of ${ownerLink(o)}</b>`;
     const os = ownerState(d);
     const note = os === "staged" ? ` <span class="mp-appr-warn">(${o} is approved but not yet in the database: pushing this one pushes ${o} too)</span>`
       : os === "missing" ? ` <span class="mp-appr-warn">(${o} is not in the database${d.placement === "daughter" ? " as a parent" : ""})</span>` : "";
@@ -6098,7 +6371,7 @@ links.addEventListener("click", (event) => {
           <dd><del>${x.before || '<span class="mp-of">(empty)</span>'}</del><span class="mp-diff-arrow" aria-hidden="true">→</span><span class="mp-visually-hidden">changed to</span>
           <ins>${x.after || '<span class="mp-of">(empty)</span>'}</ins></dd></div>`).join("")}</dl></details>` : "";
     const dbLink = r.pushed && !r.unplaced && !r.official
-      ? `<a class="mp-btn secondary" href="${d.placement === "related" ? `#/pdb/${id}` : `#/entry/NEW-${id}`}">View in the database</a>`
+      ? `<a class="mp-btn secondary" href="#/pdb/${id}">View in the database</a>`
       : r.pushed && r.official ? `<a class="mp-btn secondary" href="#/pdb/${id}">View the official entry</a>` : "";
     // Edit comes first: this list is where approved entries are edited, before or after the push.
     const actions = `<div class="mp-actions">
@@ -6110,7 +6383,8 @@ links.addEventListener("click", (event) => {
         ${dbLink}
         ${r.pushed ? "" : `<button class="mp-btn secondary" type="button" id="ap-toedit-${id}" data-act="toedit" data-pdb="${id}"${off}
           title="Move it back to Decisions › Editing, keeping its edits">Back to Editing</button>`}
-        <button class="mp-btn secondary danger" type="button" id="ap-undo-${id}" data-act="undo" data-pdb="${id}"${off}>Undo approval</button>
+        <button class="mp-btn secondary danger" type="button" id="ap-undo-${id}" data-act="undo" data-pdb="${id}"${off}${isManual(d)
+          ? ' title="Added by hand: there is no suggestion to go back to, so it is removed">Remove' : ">Undo approval"}</button>
       </div>`;
     const conf = confirmerOf(d);
     return `<article class="mp-rej-row mp-appr-row${conf ? " mp-cur" : ""}${checked ? " selected" : ""}${saving ? " saving" : ""}${r.pushed ? " pushed" : ""}" id="c-${id}" aria-labelledby="ap-h-${id}"${conf ? ` style="${curatorVars(conf.login)}" data-curator="${esc(conf.login)}"` : ""}>
@@ -6124,11 +6398,12 @@ links.addEventListener("click", (event) => {
           ${r.pushed ? '<span class="mp-badge in-db">In the database</span>' : '<span class="mp-badge staged">Not yet pushed</span>'}
           ${r.official ? mpMark("in", r.pdb) : r.pushed ? mpMark(isObj(d.submitted) ? "sent" : "out") : ""}
           ${r.edited ? '<span class="mp-badge edited">Edited</span>' : ""}
+          ${isManual(d) ? '<span class="mp-badge manual">Added by hand</span>' : ""}
           ${saving ? '<span class="mp-saving">Saving…</span>' : ""}
         </div>
         <p class="mp-rej-name">${r.name || esc(r.title || r.pdb)}</p>
         ${stageLine(r.pdb, d)}
-        <p class="mp-appr-where"><span class="mp-of">Goes to:</span> ${apprWhere(d)}</p>
+        <p class="mp-appr-where mp-place-band"><span class="mp-place-label">Goes to:</span> ${apprWhere(d)}</p>
         ${r.official ? `<p class="mp-rej-wait mp-appr-info">${r.pushed ? `Now in mpstruc: the official mpstruc snapshot of ${esc(snapDate())} lists ${id}, so the database shows the official entry and not this pushed copy.`
           : `The official mpstruc file already lists ${id}: pushing it would not change the database.`}</p>` : ""}
         ${r.official ? differentNote(r.pdb, d) : ""}
@@ -6136,13 +6411,13 @@ links.addEventListener("click", (event) => {
         ${d.note ? `<p class="mp-rej-note"><span class="mp-of">Curator note:</span> ${esc(plain(d.note))}</p>` : ""}
         ${diff}
         <dl class="mp-rej-facts">
-          ${conf ? `<div><dt>Confirmed by</dt><dd>${curatorChip(conf.login, conf.name, { label: "Confirmed as a membrane protein by" })}</dd></div>` : ""}
+          ${conf ? `<div><dt>${isManual(d) ? "Added by hand by" : "Confirmed by"}</dt><dd>${curatorChip(conf.login, conf.name, { label: isManual(d) ? "Added by hand by" : "Confirmed as a membrane protein by" })}</dd></div>` : ""}
           <div><dt>Approved by</dt><dd>${esc(r.who || "unknown")}</dd></div>
           <div><dt>Approved on</dt><dd><time datetime="${esc(r.at)}">${esc(fmtDate(r.at) || "—")}</time></dd></div>
           <div><dt>In the database</dt><dd>${r.pushed ? `Pushed by ${esc(r.pushedBy || "a curator")}, <time datetime="${esc(r.pushedAt)}">${esc(fmtDate(r.pushedAt))}</time>` : "Not yet"}</dd></div>
           <div><dt>Released</dt><dd>${esc(dayText(r.released) || "—")}</dd></div>
         </dl>
-        <details class="mp-appr-listing"><summary>Full listing as drafted</summary>
+        <details class="mp-appr-listing"><summary>${isManual(d) ? "Full listing as entered" : "Full listing as drafted"}</summary>
           <div class="mp-appr-preview"><h3 class="mp-ed-prevname">${r.name || esc(r.title || r.pdb)}</h3>
           ${c ? mpListing(c, effectiveMp(d, r.c) || {}, { placement: d.placement, owner: d.owner }) : ""}</div></details>
         ${fbBlock(r.pdb)}
@@ -6356,7 +6631,7 @@ links.addEventListener("click", (event) => {
              message: `Curator ${cur.user.login}: push ${listIds(plan)} to the database`,
              done: (ok, miss, before, held) => {
                const view = ok.length === 1 && !state.unplaced.includes(ok[0]) && !inOfficial(ok[0])
-                 ? [{ label: "View", run: () => { location.hash = curation.entries[ok[0]].placement === "related" ? `#/pdb/${ok[0]}` : `#/entry/NEW-${ok[0]}`; } }] : [];
+                 ? [{ label: "View", run: () => { location.hash = `#/pdb/${ok[0]}`; } }] : [];
                const official = ok.filter(inOfficial), unplaced = ok.filter((p) => state.unplaced.includes(p));
                const withOwners = ok.filter((p) => added.has(p));
                const placed = ok.filter((p) => !unplaced.includes(p));
@@ -6422,6 +6697,7 @@ links.addEventListener("click", (event) => {
   async function undoApproval(pdb, opener) {
     const d = curation.entries[pdb];
     if (!d || d.status !== "approved" || optimistic.has(pdb)) return;
+    if (isManual(d)) { confirmRemoveManual(pdb, opener); return; }
     const deps = isPushed(d) ? withPushedDependents([pdb]).slice(1) : [];
     const ok = await confirmDialog({
       title: `Undo the approval of ${pdb}?`,
@@ -6587,25 +6863,28 @@ links.addEventListener("click", (event) => {
           ${copyBtn(r.pdb, d.placement === "related")}
           <span class="mp-badge${badge}">${esc(placed ? PLACEMENT_LABEL[d.placement] || d.placement : "Where it goes: to choose")}</span>
           <span class="mp-badge editing">In editing</span>
+          ${isManual(d) ? '<span class="mp-badge manual">Added by hand</span>' : ""}
           ${candMark(r.pdb)}
           ${r.unsaved ? '<span class="mp-badge edited">Unsaved changes</span>' : ""}
           ${saving ? '<span class="mp-saving">Saving…</span>' : ""}
         </div>
         <p class="mp-rej-name">${r.name || esc(r.title || r.pdb)}</p>
         ${stageLine(r.pdb, d)}
-        <p class="mp-appr-where"><span class="mp-of">Suggested:</span> ${placed ? apprWhere(d) : "the weekly job left where it goes to a curator: choose it below."}</p>
+        <p class="mp-appr-where mp-place-band"><span class="mp-place-label">${isManual(d) ? "Goes to:" : "Suggested:"}</span> ${placed ? apprWhere(d) : "the weekly job left where it goes to a curator: choose it below."}</p>
         <dl class="mp-rej-facts">
-          <div><dt>Confirmed by</dt><dd>${esc(conf ? conf.name : r.who || "unknown")}</dd></div>
-          <div><dt>Confirmed on</dt><dd><time datetime="${esc(isObj(d.confirmed) && d.confirmed.at ? plain(d.confirmed.at) : r.at)}">${esc(fmtDate(isObj(d.confirmed) && d.confirmed.at ? plain(d.confirmed.at) : r.at) || "—")}</time></dd></div>
+          <div><dt>${isManual(d) ? "Added by hand by" : "Confirmed by"}</dt><dd>${esc(conf ? conf.name : r.who || "unknown")}</dd></div>
+          <div><dt>${isManual(d) ? "Added on" : "Confirmed on"}</dt><dd><time datetime="${esc(isObj(d.confirmed) && d.confirmed.at ? plain(d.confirmed.at) : r.at)}">${esc(fmtDate(isObj(d.confirmed) && d.confirmed.at ? plain(d.confirmed.at) : r.at) || "—")}</time></dd></div>
           ${conf && r.who && r.who !== conf.name ? `<div><dt>Last saved by</dt><dd>${esc(r.who)}</dd></div>` : ""}
           <div><dt>PDB title</dt><dd>${esc(r.title || "—")}</dd></div>
         </dl>
         ${fbBlock(r.pdb)}
         ${c && signedIn() && !saving ? editorForm(c, d) : ""}
         <div class="mp-actions mp-edit-acts">
-          <button class="mp-btn secondary" type="button" id="edv-back-${id}" data-act="back" data-pdb="${id}"${off}
+          ${isManual(d) ? `<button class="mp-btn secondary danger" type="button" id="edv-back-${id}" data-act="back" data-pdb="${id}"${off}
+            title="Added by hand: there is no suggestion to go back to, so it is removed">Remove</button>`
+          : `<button class="mp-btn secondary" type="button" id="edv-back-${id}" data-act="back" data-pdb="${id}"${off}
             title="Undo the confirmation: back to To decide on the Automation tab">Back to Automation</button>
-          <a class="mp-btn secondary" href="#/automation/card/${id}">Automation card</a>
+          <a class="mp-btn secondary" href="#/automation/card/${id}">Automation card</a>`}
         </div>
       </div>
     </article>`;
@@ -6633,7 +6912,8 @@ links.addEventListener("click", (event) => {
       <p class="mp-summary">Structures a curator confirmed as membrane proteins on the <a href="#/automation">Automation</a> tab. Check and edit each
         listing here (where it goes, name, species, method line, related lines, paper and a note), then press <b>Approve</b>: the edits are saved
         with the approval in one step and the structure moves to <a href="#/approved">Decisions › Approved</a>, where it waits to be pushed to the
-        database. <b>Back to Automation</b> undoes the confirmation.</p>
+        database. <b>Back to Automation</b> undoes the confirmation. Structures added by hand are marked <i>Added by hand</i>; <b>Remove</b> takes them off.</p>
+      ${addLink("editing")}
       ${curatorLegend(rows)}
       <form class="mp-filters mp-rej-filters" id="mp-edv-filters" role="search" aria-label="Filter structures in editing">
         <label>Sort<select name="sort" id="mp-edv-sort">${EDV_SORTS.map(([v, l]) => opt(v, l, edv.sort)).join("")}</select></label>
@@ -6659,7 +6939,7 @@ links.addEventListener("click", (event) => {
     app.querySelectorAll(".mp-edit-row [data-act=back]").forEach((btn) => btn.addEventListener("click", () => {
       const pdb = btn.dataset.pdb;
       if (!signedIn() || !isEditing(curation.entries[pdb]) || optimistic.has(pdb)) return;
-      undoDecision(pdb);
+      if (isManual(curation.entries[pdb])) confirmRemoveManual(pdb, btn); else undoDecision(pdb);
     }));
     app.querySelectorAll("form.mp-ed").forEach(wireEditor);
     const want = PDB_RE.test(String(arg || "").toUpperCase()) ? String(arg).toUpperCase() : "";
@@ -6673,6 +6953,607 @@ links.addEventListener("click", (event) => {
       }
     }
     if (pendingScroll.id) requestAnimationFrame(() => pendingScroll.apply());
+  }
+
+  // ---- Decisions › Editing › Add a structure (entered by hand) -------------------
+  // The weekly job suggests most new structures, but it can miss one (or reject one
+  // a curator knows belongs in mpstruc). A signed-in curator adds such a structure
+  // here (#/editing/add, or #/editing/add/<ID> to start with that ID): step 1 checks
+  // the PDB ID (not in mpstruc, not decided, not a suggestion) and fills the listing
+  // from the PDB entry at RCSB when it can; step 2 says where it goes, as Choose
+  // placement does. Saving writes a curation entry with status "editing" in one
+  // commit, marked manual: true with who added it (added) and the whole listing (mp)
+  // plus the snapshot fields a decision keeps, since there is no suggestion behind
+  // it (candOf() rebuilds the structure from them). From there it follows the usual
+  // steps: Editing › Approve › Push to database › Upload to mpstruc. Without a
+  // suggestion to go back to, "Back to Automation" and "Undo approval" become
+  // Remove for these entries (removeManual). It has no suggested placement, no
+  // suggestedSubgroup/suggestedOwner and no membrane score: approve() keeps it that
+  // way (manualKeep), so nothing reads as changed from a suggestion.
+  // The weekly jobs (mpstruc/autoreject.py, automation.py) leave every curation entry
+  // alone except "Not published yet" rejections, so a manual entry is never suggested
+  // or rejected automatically. Once removed, the PDB ID is undecided again, so a
+  // later weekly run may suggest it like any other structure.
+  function isManual(d) { return isObj(d) && d.manual === true; }
+  // approve() rebuilds an entry from the structure (snapshot() writes suggested* and
+  // membrane): for a structure added by hand drop those and keep manual and added.
+  function manualKeep(entry, prev) {
+    if (!isManual(prev)) return entry;
+    const { suggested: _s, suggestedSubgroup: _g, suggestedOwner: _o, membrane: _m, ...rest } = entry;
+    return { ...rest, manual: true, ...(isObj(prev.added) ? { added: prev.added } : {}) };
+  }
+  // The link to the form, for curators (Automation, Editing, Database).
+  function addLink(where, id = "") {
+    if (!signedIn()) return "";
+    const href = `#/editing/add${id ? `/${esc(id)}` : ""}`;
+    if (where === "find") return `<p class="mp-add-link"><a class="mp-btn secondary" href="${href}">Add ${esc(id)} by hand</a>
+      <span class="mp-of">If it belongs in mpstruc, curators can enter it themselves.</span></p>`;
+    const why = where === "automation" ? "A structure the weekly job did not suggest (or rejected) that belongs in mpstruc?"
+      : where === "editing" ? "A structure that is not among the suggestions?" : "A new structure the database should list?";
+    return `<p class="mp-summary mp-add-link">${why} <a href="${href}">Add a structure by hand</a>: it goes to Decisions › Editing like a confirmed suggestion.</p>`;
+  }
+
+  // What the form holds, so a re-render (a save elsewhere, a toast) keeps it.
+  // phase: "id" (step 1), "loading" (asking RCSB), "fields" (step 2).
+  // fetched: what RCSB said: "ok" (filled in), "missing" (no released entry), "down".
+  const ADD_FIELDS = ["name", "species", "taxonomicDomain", "expressedInSpecies", "resolution", "description", "relatedLine",
+                      ...MP_BIB.map((k) => `bibliography.${k}`)];
+  const addBlank = () => ({ ...Object.fromEntries(ADD_FIELDS.map((k) => [k, ""])), method: "", released: "", title: "", related: "", note: "",
+                            placement: "parent", subgroup: "", owner: "" });
+  const addv = { id: "", typed: "", phase: "id", fetched: "", why: "", f: addBlank(), err: {}, msg: "", msgOk: false, idErr: "", seq: 0,
+                 waiting: false, saving: false, focus: "", nSame: 0, taken: [] };
+  function addReset(id = "") {
+    Object.assign(addv, { id: "", typed: id, phase: "id", fetched: "", why: "", f: addBlank(), err: {}, msg: "", msgOk: false, idErr: "",
+                          waiting: false, saving: false, focus: "", nSame: 0, taken: [] });
+    addv.seq++;
+  }
+  const addId = (path) => `add-${path.replace(".", "-")}`;
+  // Re-render, then move focus where the form asks (renderNow puts it back where it was first).
+  function addPaint() {
+    rerender();
+    addFocus();
+  }
+  function addFocus() {
+    if (!addv.focus) return;
+    const el = document.getElementById(addv.focus);
+    addv.focus = "";
+    // Centred, so neither the sticky header nor the sticky Add to Editing bar covers the field and its message.
+    if (el) { focusEl(el); el.scrollIntoView({ block: "center" }); }
+  }
+
+  // Why a PDB ID cannot be added here: { text (HTML), href, label } or null.
+  // Waits (returns { wait: true }) while this week's suggestions are loading.
+  function addBlocked(id) {
+    if (inMpNow(id)) {
+      return { text: `${esc(id)} is already in mpstruc.`, href: officialHash(id) || `#/pdb/${esc(id)}/about`, label: `Open where mpstruc lists ${esc(id)}` };
+    }
+    const d = Object.hasOwn(curation.entries, id) && isObj(curation.entries[id]) ? curation.entries[id] : null;
+    if (d || optimistic.has(id)) {
+      const e = d || optimistic.get(id) || {};
+      const who = plain(e.byName || e.by);
+      const what = e.status === "approved" ? (isPushed(e) ? "approved and pushed to the database" : "approved")
+        : isEditing(e) ? (isManual(e) ? "already added by hand and in Editing" : "confirmed and in Editing")
+        : e.status === "deleted" ? "deleted from the suggestions" : e.status === "rejected" ? "rejected" : "being saved";
+      const back = e.status === "rejected" || e.status === "deleted"
+        ? ` To add it by hand anyway, first ${e.status === "deleted" ? "restore" : "unarchive"} it there (it then has no decision).` : "";
+      return { text: `${esc(id)} already has a decision: ${what}${who ? ` by ${esc(who)}` : ""}.${back}`, href: `#/find/${esc(id)}`, label: `Open ${esc(id)} in Decisions` };
+    }
+    if ((state.byPdb.get(id) || []).some((r) => r.type !== "mentioned")) {
+      return { text: `${esc(id)} is already listed in the database, as a related entry of a structure curators pushed.`, href: `#/pdb/${esc(id)}/about`,
+               label: `Open where the database lists ${esc(id)}` };
+    }
+    const under = addRelatedOf(id);
+    if (under) {
+      return { text: `${esc(id)} is already a related PDB entry of ${esc(under)}, which is in Decisions (Editing or Approved).`, href: `#/find/${esc(under)}`, label: `Open ${esc(under)} in Decisions` };
+    }
+    if (!auto.cands && !auto.error) return { wait: true };
+    if (auto.cands && candIndex().has(id)) {
+      return { text: `${esc(id)} is one of this week's suggestions: approve it on its Automation card instead.`, href: `#/automation/card/${esc(id)}`,
+               label: `Open the Automation card of ${esc(id)}` };
+    }
+    return null;
+  }
+
+  // The curator decision (in Editing or approved) whose related PDB IDs include id, or "".
+  function addRelatedOf(id) {
+    for (const [pdb, d] of Object.entries(curation.entries)) {
+      if (pdb === id || !isConfirmed(d)) continue;
+      const rel = (effectiveMp(d, null) || {}).related;
+      if (Array.isArray(rel) && rel.some((r) => String(r).toUpperCase() === id)) return pdb;
+    }
+    return "";
+  }
+  // Why a related PDB ID cannot be listed with a new entry ("" when it can): it is
+  // already its own entry or listed somewhere, a curator decision, or a suggestion.
+  function addTaken(x, self = "") {
+    if (inMpNow(x)) return "in mpstruc";
+    if ((state.byPdb.get(x) || []).some((r) => r.type !== "mentioned")) return "in the database";
+    if (Object.hasOwn(curation.entries, x) || optimistic.has(x)) return "a curator decision";
+    if (auto.cands && candIndex().has(x)) return "a suggestion";
+    const under = addRelatedOf(x);
+    if (under && under !== self) return `related to ${under}`;
+    return "";
+  }
+
+  // ---- RCSB: the PDB entry, written the way the weekly job drafts a listing ----
+  // (mpstruc/mpstruc/listing.py: method phrase, two-decimal resolution, 'Last AB, ..., &amp; Last C',
+  // species without strain, host blank when it is the source species.) Self-contained on purpose:
+  // the 3D viewer has its own RCSB code in its own module.
+  const RCSB_GQL = "https://data.rcsb.org/graphql", RCSB_SEARCH = "https://search.rcsb.org/rcsbsearch/v2/query";
+  const ADD_QUERY = `query($id: String!) { entry(entry_id: $id) { rcsb_id struct { title } exptl { method }
+    rcsb_entry_info { resolution_combined } rcsb_accession_info { initial_release_date }
+    rcsb_primary_citation { rcsb_authors title journal_abbrev journal_volume journal_issue page_first page_last year
+      pdbx_database_id_DOI pdbx_database_id_PubMed }
+    polymer_entities { rcsb_polymer_entity { pdbx_description } entity_poly { rcsb_entity_polymer_type rcsb_sample_sequence_length }
+      rcsb_entity_source_organism { ncbi_scientific_name taxonomy_lineage { name } } rcsb_entity_host_organism { ncbi_scientific_name } } } }`;
+  async function rcsbPost(url, body, ms = 10000) {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms);
+    try {
+      const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctl.signal });
+      if (r.status === 204) return {}; // the search's "no hits"
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return await r.json();
+    } finally { clearTimeout(timer); }
+  }
+  // { status: "ok", entry } | { status: "missing" } | { status: "down", error }
+  async function rcsbEntry(id) {
+    try {
+      const j = await rcsbPost(RCSB_GQL, { query: ADD_QUERY, variables: { id } });
+      const e = j && j.data && j.data.entry;
+      return isObj(e) ? { status: "ok", entry: e } : { status: "missing" };
+    } catch (err) {
+      return { status: "down", error: err && err.name === "AbortError" ? "no answer within 10 seconds" : String((err && err.message) || err) };
+    }
+  }
+  // Other entries citing the same paper (by DOI, else PubMed ID): [] when none or unreachable.
+  async function rcsbSamePaper(id, doi, pmid) {
+    const term = doi ? { attribute: "rcsb_primary_citation.pdbx_database_id_DOI", operator: "exact_match", value: doi }
+      : pmid ? { attribute: "rcsb_pubmed_container_identifiers.pubmed_id", operator: "equals", value: Number(pmid) } : null;
+    if (!term) return [];
+    try {
+      const j = await rcsbPost(RCSB_SEARCH, { query: { type: "terminal", service: "text", parameters: term }, return_type: "entry",
+                                               request_options: { return_all_hits: true } });
+      const ids = (Array.isArray(j && j.result_set) ? j.result_set : []).map((x) => String((x && x.identifier) || "").toUpperCase());
+      return [...new Set(ids.filter((x) => PDB_RE.test(x) && x !== id))].sort();
+    } catch { return []; }
+  }
+  const markupOf = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  // 'Escherichia coli K-12' -> 'Escherichia coli' (template_rules.binomial).
+  function binomialOf(name) {
+    const n = String(name || "").trim(), w = n.split(/\s+/);
+    if (w.length <= 2 || /virus|phage/i.test(n)) return n;
+    if (!/^[A-Z][a-z]+$/.test(w[0]) || !/^[a-z][a-z-]+$/.test(w[1]) || w[1] === "sp" || w[1] === "sp.") return n;
+    return `${w[0]} ${w[1]}`;
+  }
+  // The host as curators write it (template_rules.host_written, most common forms).
+  const HOST_WRITTEN = { "Escherichia coli": "E. coli", "Homo sapiens": "HEK293 cells", "Spodoptera frugiperda": "S. frugiperda",
+                         "Saccharomyces cerevisiae": "S. cerevisiae", Spodoptera: "S. frugiperda" };
+  const hostWritten = (h) => HOST_WRITTEN[binomialOf(h)] || binomialOf(h);
+  function authorsWritten(names) {
+    const out = (Array.isArray(names) ? names : []).map((n) => {
+      const [last, ...rest] = String(n).split(",");
+      return `${last.trim()} ${rest.join(",").replace(/[^A-Za-z]/g, "")}`.trim();
+    }).filter(Boolean);
+    if (!out.length) return "";
+    return out.length === 1 ? out[0] : `${out.slice(0, -1).join(", ")}, & ${out[out.length - 1]}`;
+  }
+  function methodPhrase(m) {
+    const u = String(m || "").toUpperCase();
+    if (u.includes("ELECTRON MICROSCOPY")) return "cryo-EM structure";
+    if (u.includes("NMR")) return u.includes("SOLID") ? "solid-state NMR structure" : "NMR structure";
+    if (u.includes("ELECTRON CRYSTALLOGRAPHY")) return "electron crystallography structure";
+    if (u.includes("X-RAY")) return "x-ray structure";
+    return "";
+  }
+  const ANTIBODY_RE = /\b(m?fabs?\d*[hl]?|nanobod(y|ies)\d*|nb\d*|scfv\d*|antibody|heavy chain|light chain|sybody\d*|darpin|megabod(y|ies)\d*|igg\d*|vhh|monobody|legobody)\b/i;
+  // The add form's fields from an RCSB entry (text as mpstruc markup).
+  function rcsbFields(e) {
+    const ents = (Array.isArray(e.polymer_entities) ? e.polymer_entities : []).filter(isObj);
+    const desc = (x) => plain(x.rcsb_polymer_entity && x.rcsb_polymer_entity.pdbx_description);
+    const prot = ents.filter((x) => !x.entity_poly || /protein/i.test(plain(x.entity_poly.rcsb_entity_polymer_type)));
+    // The longest protein that is not an antibody (the order RCSB lists entities in varies).
+    const len = (x) => Number((x.entity_poly || {}).rcsb_sample_sequence_length) || 0;
+    const main = prot.filter((x) => !ANTIBODY_RE.test(desc(x))).sort((a, b) => len(b) - len(a))[0] || prot[0] || ents[0] || {};
+    const src = (Array.isArray(main.rcsb_entity_source_organism) ? main.rcsb_entity_source_organism : []).filter(isObj);
+    const hosts = (Array.isArray(main.rcsb_entity_host_organism) ? main.rcsb_entity_host_organism : []).filter(isObj).map((o) => plain(o.ncbi_scientific_name)).filter(Boolean);
+    const species = src.length ? binomialOf(src[0].ncbi_scientific_name) : "";
+    const lineage = new Set(src.flatMap((o) => (Array.isArray(o.taxonomy_lineage) ? o.taxonomy_lineage : []).map((l) => isObj(l) && l.name)));
+    const sameHost = hosts.length && species && binomialOf(hosts[0]) === species && species !== "Homo sapiens";
+    let name = desc(main).trim() || plain(e.struct && e.struct.title);
+    if (name && name === name.toUpperCase() && /[A-Z]{3}/.test(name)) name = name.toLowerCase(); // old all-capitals names
+    name = name.charAt(0).toUpperCase() + name.slice(1);
+    const method = plain((Array.isArray(e.exptl) && e.exptl[0] && e.exptl[0].method) || "").toUpperCase();
+    const res = ((e.rcsb_entry_info || {}).resolution_combined || [])[0];
+    const cit = isObj(e.rcsb_primary_citation) ? e.rcsb_primary_citation : {};
+    const pages = [...new Set([cit.page_first, cit.page_last].filter(Boolean).map(String))].join("-");
+    const pm = Number(cit.pdbx_database_id_PubMed) > 0 ? String(cit.pdbx_database_id_PubMed) : "";
+    return {
+      name: markupOf(name), species: markupOf(species), taxonomicDomain: DOMAINS.find((x) => lineage.has(x)) || "",
+      expressedInSpecies: hosts.length && !sameHost ? markupOf(hostWritten(hosts[0])) : "",
+      resolution: Number.isFinite(Number(res)) && res != null ? Number(res).toFixed(2) : "", description: methodPhrase(method), relatedLine: "",
+      "bibliography.pubMedId": pm, "bibliography.authors": markupOf(authorsWritten(cit.rcsb_authors)),
+      "bibliography.year": cit.year ? String(cit.year) : "", "bibliography.title": markupOf(cit.title || ""),
+      "bibliography.journal": cit.journal_abbrev && cit.journal_abbrev !== "To Be Published" ? markupOf(cit.journal_abbrev) : "",
+      "bibliography.volume": markupOf(cit.journal_volume || ""), "bibliography.issue": markupOf(cit.journal_issue || ""), "bibliography.pages": markupOf(pages),
+      "bibliography.doi": plain(cit.pdbx_database_id_DOI), method, released: plain((e.rcsb_accession_info || {}).initial_release_date).slice(0, 10),
+      title: plain(e.struct && e.struct.title),
+    };
+  }
+
+  // Step 1: check the typed ID, then fill the form from RCSB (or leave it for typing).
+  // keep: the form as typed (Try RCSB again): RCSB only fills the fields still empty.
+  async function addLookup(keep = null) {
+    const raw = addv.typed.trim(), id = relatedId(raw);
+    addv.idErr = ""; addv.msg = ""; addv.waiting = false;
+    if (!id) {
+      addv.idErr = raw ? `“${esc(raw)}” is not a PDB ID. A PDB ID is a digit and three letters or digits, for example 9ABC (or pdb_00009abc).`
+        : "Enter the PDB ID of the structure to add, for example 9ABC.";
+      addv.focus = addId("pdb");
+      addPaint();
+      return;
+    }
+    const block = addBlocked(id);
+    if (block && block.wait) { addv.waiting = true; addv.typed = id; loadAutomation(); addPaint(); return; }
+    if (block) {
+      addv.idErr = `${block.text} <a href="${block.href}">${block.label}</a>`;
+      addv.focus = addId("pdb");
+      addPaint();
+      return;
+    }
+    const seq = ++addv.seq;
+    Object.assign(addv, { id, typed: id, phase: "loading", fetched: "", why: "", f: keep ? { ...keep } : addBlank(), err: keep ? addv.err : {}, nSame: 0, taken: [] });
+    addPaint();
+    const got = await rcsbEntry(id);
+    if (seq !== addv.seq) return; // the curator started again meanwhile
+    addv.fetched = got.status;
+    if (got.status === "ok") {
+      const filled = rcsbFields(got.entry);
+      for (const [k, v] of Object.entries(filled)) if (!keep || !String(addv.f[k] ?? "").trim()) addv.f[k] = v;
+      const same = await rcsbSamePaper(id, addv.f["bibliography.doi"], addv.f["bibliography.pubMedId"]);
+      if (seq !== addv.seq) return;
+      // Structures of the same paper that are already entries, decisions or suggestions are not
+      // prefilled (they would be listed twice): the status names them instead.
+      const free = [];
+      for (const x of same) { const why = addTaken(x); if (why) addv.taken.push({ id: x, why }); else free.push(x); }
+      addv.nSame = free.length;
+      if (!keep || !String(addv.f.related || "").trim()) addv.f.related = free.slice(0, 40).join(" ");
+    } else if (got.status === "down") addv.why = got.error;
+    addv.phase = "fields";
+    addv.focus = "mp-add-step2";
+    addPaint();
+  }
+
+  function addStatus() {
+    const id = esc(addv.id);
+    if (addv.fetched === "ok") {
+      const t = addv.taken;
+      const takenText = t.length ? ` Also from this paper, already listed or suggested, so not filled in as related: ${t.slice(0, 12).map((x) =>
+        `${esc(x.id)} (${esc(x.why)})`).join(", ")}${t.length > 12 ? ` and ${t.length - 12} more` : ""}. Consider placing ${id} as a daughter or related entry of one of them.` : "";
+      return `<p class="mp-add-status ok" id="mp-add-status" role="status">Filled in from the PDB entry of ${id} at RCSB, the way the weekly job drafts a listing.
+        Check every field${addv.nSame ? `; the related PDB entries are the ${addv.nSame > 40 ? "first 40 of the " : ""}${addv.nSame} other ${addv.nSame === 1 ? "entry" : "entries"} citing the same paper` : ""}.${takenText}</p>`;
+    }
+    if (addv.fetched === "missing") {
+      return `<p class="mp-add-status warn" id="mp-add-status" role="status">RCSB has no released entry ${id} (it may not be released yet, or the ID may be mistyped).
+        You can still type its details by hand.</p>`;
+    }
+    return `<p class="mp-add-status warn" id="mp-add-status" role="status">Could not reach RCSB to fill in ${id}${addv.why ? ` (${esc(addv.why)})` : ""}.
+      Type its details by hand, or <button type="button" class="mp-linkbtn" id="mp-add-retry">try RCSB again</button>.</p>`;
+  }
+
+  function viewAdd() {
+    const title = "Add a structure";
+    if (cur.verifying) return `<div class="mp-view"><h2>${title}</h2><p class="mp-loading">Checking your sign-in with GitHub…</p></div>`;
+    if (!signedIn()) {
+      return `<div class="mp-view"><h2>${title}</h2>
+        <p class="mp-empty">Adding structures is for curators. <a href="#/curators">Sign in on the Curators tab</a> first.</p></div>`;
+    }
+    loadAutomation();
+    const f = addv.f, step2 = addv.phase === "fields";
+    const field = (path, { type = "input", hint = "", wide = false, extra = "", label } = {}) => {
+      let v = f[path] ?? "";
+      if (path === "description" || path === "relatedLine") v = String(v).replace(/\s*<br\s*\/?>\s*/gi, "\n");
+      const err = addv.err[path] || "", id = addId(path);
+      const describe = `${hint ? `${id}-hint ` : ""}${id}-err`;
+      const control = type === "textarea"
+        ? `<textarea id="${id}" data-add="${path}" rows="${path === "description" ? 3 : 2}" aria-describedby="${describe}"${err ? ' aria-invalid="true"' : ""}${extra}>${esc(unquote(v))}</textarea>`
+        : `<input id="${id}" data-add="${path}" value="${esc(unquote(v))}" autocomplete="off" aria-describedby="${describe}"${err ? ' aria-invalid="true"' : ""}${extra}>`;
+      return `<div class="mp-ed-field${wide ? " wide" : ""}${ED_MARKUP.has(path) ? " markup" : ""}">
+          <label for="${id}">${esc(label || ED_LABEL[path] || path)}</label>${control}
+          ${hint ? `<p class="mp-ed-hint" id="${id}-hint">${hint}</p>` : ""}
+          <p class="mp-field-err" id="${id}-err">${esc(err)}</p></div>`;
+    };
+    const sgOptions = state.data.groups.map((g) => `<optgroup label="${esc(g.topology)}">${g.subgroups.map((sg) =>
+      `<option value="${sg.k}"${sg.k === f.subgroup ? " selected" : ""}>${asText(sg.name)}</option>`).join("")}</optgroup>`).join("");
+    const methods = [...new Set([...Object.keys(METHOD), ...(f.method && !METHOD[f.method] ? [f.method] : [])])];
+    const step1 = addv.phase === "id"
+      ? `<form class="mp-ed mp-add-id" id="mp-add-id" novalidate aria-labelledby="mp-add-step1">
+          <h3 class="mp-ed-title" id="mp-add-step1">Step 1: the PDB ID</h3>
+          <div class="mp-add-idrow">
+            <div class="mp-ed-field"><label for="${addId("pdb")}">PDB ID</label>
+              <input id="${addId("pdb")}" name="pdb" value="${esc(addv.typed)}" maxlength="12" autocomplete="off" spellcheck="false" placeholder="e.g. 9ABC"
+                aria-describedby="${addId("pdb")}-hint ${addId("pdb")}-err"${addv.idErr ? ' aria-invalid="true"' : ""} required></div>
+            <button class="mp-btn" type="submit" id="mp-add-lookup"${addv.waiting ? " disabled" : ""}>Look up</button>
+          </div>
+          <p class="mp-ed-hint" id="${addId("pdb")}-hint">It is checked against mpstruc, the curators' decisions and this week's suggestions, then filled in from its PDB entry at RCSB when it can be.</p>
+          <p class="mp-field-err" id="${addId("pdb")}-err" role="alert">${addv.idErr}</p>
+          ${addv.waiting ? `<p class="mp-loading" role="status">Checking this week's suggestions for ${esc(addv.typed)}…</p>` : ""}
+        </form>`
+      : `<div class="mp-ed mp-add-id"><h3 class="mp-ed-title">Step 1: the PDB ID</h3>
+          <p class="mp-add-chosen">${pdbOut(addv.id)} <a class="mp-of" href="${rcsb(addv.id)}" rel="noopener">RCSB PDB ↗</a>
+            <button type="button" class="mp-btn secondary" id="mp-add-other"${addv.saving ? " disabled" : ""}>Use another PDB ID</button></p>
+          ${addv.phase === "loading" ? `<p class="mp-loading" role="status">Looking up ${esc(addv.id)} at RCSB…</p>` : ""}</div>`;
+    const form = step2 ? `<form class="mp-ed mp-add-form" id="mp-add-form" novalidate aria-labelledby="mp-add-step2">
+        <h3 class="mp-ed-title" id="mp-add-step2" tabindex="-1">Step 2: where ${esc(addv.id)} goes and its listing</h3>
+        ${addStatus()}
+        <div class="mp-ed-fields">
+          <fieldset><legend>Where it goes</legend>
+            <div class="mp-ed-row">
+              <div class="mp-ed-field"><label for="${addId("placement")}">Placement</label>
+                <select id="${addId("placement")}" data-add="placement">${["parent", "daughter", "related"].map((p) =>
+                  `<option value="${p}"${p === f.placement ? " selected" : ""}>${PLACEMENT_LABEL[p]}</option>`).join("")}</select></div>
+              <div class="mp-ed-field wide"><label for="${addId("subgroup")}">Group and subfamily</label>
+                <select id="${addId("subgroup")}" data-add="subgroup" aria-describedby="${addId("subgroup")}-err"${addv.err.subgroup ? ' aria-invalid="true"' : ""}>${
+                  state.sgOf.has(f.subgroup) ? "" : '<option value="" selected>Choose a subfamily</option>'}${sgOptions}</select>
+                <p class="mp-field-err" id="${addId("subgroup")}-err">${esc(addv.err.subgroup || "")}</p></div>
+              <div class="mp-ed-field"><label for="${addId("owner")}">Parent or owner PDB ID</label>
+                <input id="${addId("owner")}" data-add="owner" value="${esc(f.owner)}" autocomplete="off" spellcheck="false" placeholder="e.g. 9ABC"
+                  aria-describedby="${addId("owner")}-hint ${addId("owner")}-err"${addv.err.owner ? ' aria-invalid="true"' : ""}${f.placement === "parent" ? " disabled" : ""}>
+                <p class="mp-ed-hint" id="${addId("owner")}-hint">For a daughter: its parent. For a related entry: the entry it is listed under.</p>
+                <p class="mp-field-err" id="${addId("owner")}-err">${esc(addv.err.owner || "")}</p></div>
+            </div>
+          </fieldset>
+          <fieldset><legend>mpstruc listing</legend>
+            <p class="mp-ed-hint">Text uses mpstruc's markup, as in the editor: tags such as <code>&lt;sub&gt;2&lt;/sub&gt;</code> and entities such as <code>&amp;Aring;</code>.
+              Everything can still be changed in Decisions › Editing.</p>
+            <div class="mp-ed-row">
+              ${field("name", { wide: true, extra: " required" })}
+              ${field("species")}
+              <div class="mp-ed-field"><label for="${addId("taxonomicDomain")}">Taxonomic domain</label>
+                <select id="${addId("taxonomicDomain")}" data-add="taxonomicDomain"><option value="">Not stated</option>${DOMAINS
+                  .map((x) => `<option${x === f.taxonomicDomain ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></div>
+              ${field("expressedInSpecies", { hint: "Leave empty when it was made in its own species." })}
+              ${field("resolution", { extra: ' inputmode="decimal"' })}
+              ${field("description", { type: "textarea", wide: true, hint: "First line: the method (for example 'cryo-EM structure'). Each further line: what differs, resolution and PDB ID." })}
+              <div class="mp-ed-related-line${f.placement === "related" ? "" : " is-hidden"}">
+                ${field("relatedLine", { type: "textarea", wide: true, hint: "The line for the owner's description, for example 'with bound ATP, 3.10 &amp;Aring;: 9ABC'." })}
+              </div>
+            </div>
+          </fieldset>
+          <fieldset><legend>PDB entry</legend>
+            <div class="mp-ed-row">
+              <div class="mp-ed-field"><label for="${addId("method")}">Method</label>
+                <select id="${addId("method")}" data-add="method"><option value="">Not stated</option>${methods.map((x) =>
+                  `<option value="${esc(x)}"${x === f.method ? " selected" : ""}>${esc(METHOD[x] || x)}</option>`).join("")}</select></div>
+              ${field("released", { label: "Released (YYYY-MM-DD)", extra: ' inputmode="numeric" placeholder="2026-12-02"' })}
+              ${field("title", { label: "PDB title", wide: true })}
+            </div>
+          </fieldset>
+          <fieldset><legend>Paper</legend>
+            <div class="mp-ed-row">
+              ${field("bibliography.pubMedId", { extra: ' inputmode="numeric" spellcheck="false"' })}
+              ${field("bibliography.year", { extra: ' inputmode="numeric"' })}
+              ${field("bibliography.doi", { wide: true, extra: ' spellcheck="false"' })}
+              ${field("bibliography.authors", { wide: true, hint: "As mpstruc writes them: 'Smith AB, Jones C, &amp;amp; Lee D'." })}
+              ${field("bibliography.title", { wide: true, type: "textarea" })}
+              ${field("bibliography.journal")}
+              ${field("bibliography.volume")}
+              ${field("bibliography.issue")}
+              ${field("bibliography.pages")}
+            </div>
+          </fieldset>
+          <fieldset><legend>Related PDB entries and note</legend>
+            <div class="mp-ed-row">
+              ${field("related", { label: "Related PDB IDs", wide: true, extra: ' spellcheck="false"', hint: "Other structures of the same study listed with this entry, separated by spaces or commas." })}
+              ${field("note", { label: ED_LABEL.note, type: "textarea", wide: true, hint: "Seen by curators on this site only; not sent to mpstruc." })}
+            </div>
+          </fieldset>
+        </div>
+        <div class="mp-ed-bar">
+          <p class="mp-form-note${addv.msgOk ? " ok" : ""}" id="mp-add-msg" aria-live="polite">${esc(addv.msg)}</p>
+          <button class="mp-btn" type="submit" id="mp-add-save"${addv.saving ? " disabled" : ""}>${addv.saving ? "Saving…" : "Add to Editing"}</button>
+          <a class="mp-btn secondary" href="#/editing" id="mp-add-cancel">Cancel</a>
+        </div>
+      </form>` : "";
+    return `<div class="mp-view mp-add">
+      <p class="mp-crumbs">Decisions › <a href="#/editing">Editing</a> › Add a structure</p>
+      <h2>${title}</h2>
+      <p class="mp-summary">Enter a structure the weekly job did not suggest (or rejected, or missed) that mpstruc should list. It goes to
+        <a href="#/editing">Decisions › Editing</a>, marked <i>Added by hand</i>, and from there takes the usual steps: approve, push to the database,
+        upload to mpstruc. Nothing is saved until you press <b>Add to Editing</b>.</p>
+      ${step1}
+      ${form}
+    </div>`;
+  }
+
+  // The form as typed -> addv.f.
+  function addRead() {
+    const form = document.getElementById("mp-add-form");
+    if (!form) return;
+    for (const el of form.querySelectorAll("[data-add]")) addv.f[el.dataset.add] = el.value;
+  }
+  // addv.f in the editor's draft shape, so checkDraft() checks it the same way.
+  function addDraft() {
+    const f = addv.f, mp = { bibliography: {}, related: [] };
+    for (const k of MP_TEXT) mp[k] = f[k] ?? "";
+    for (const k of MP_BIB) mp.bibliography[k] = f[`bibliography.${k}`] ?? "";
+    return { placement: f.placement, subgroup: f.subgroup, owner: f.owner, note: f.note, mp };
+  }
+  function addSubmit() {
+    addRead();
+    const f = addv.f, pdb = addv.id, dr = addDraft();
+    addv.err = checkDraft(dr, pdb);
+    addv.msg = ""; addv.msgOk = false;
+    const relTyped = String(f.related || "").split(/[\s,;]+/).filter(Boolean);
+    const relIds = relTyped.map(relatedId);
+    const badRel = relTyped.filter((x, i) => !relIds[i]);
+    if (badRel.length) addv.err.related = `Not a PDB ID: ${badRel.slice(0, 5).join(", ")}. Use 4-character IDs such as 9ABC, separated by spaces.`;
+    else {
+      const taken = [...new Set(relIds.filter((x) => x !== pdb))].map((x) => [x, addTaken(x)]).filter(([, why]) => why);
+      if (taken.length) addv.err.related = `Already listed or suggested on their own: ${taken.slice(0, 5).map(([x, why]) => `${x} (${why})`).join(", ")}. Take them out, or place ${pdb} under one of them.`;
+    }
+    if (f.released.trim() && !/^\d{4}-\d\d-\d\d$/.test(f.released.trim())) addv.err.released = "Write the release date as YYYY-MM-DD, for example 2026-12-02, or leave it empty.";
+    const owner = f.owner.trim().toUpperCase();
+    let sg = f.subgroup;
+    if (f.placement !== "parent" && !addv.err.owner) {
+      const check = checkOwner(owner, f.placement, sg);
+      if (check.error) addv.err.owner = check.error;
+      else if (check.subgroup && check.moved && !Object.keys(addv.err).some((k) => k !== "subgroup")) {
+        // The entry must share its owner's subfamily: show where it goes; a second press confirms (as Choose placement does).
+        f.subgroup = check.subgroup;
+        delete addv.err.subgroup;
+        addv.msgOk = true;
+        addv.msg = `${owner} is in ${sgName(check.subgroup)} (${groupOf(check.subgroup)}), so ${pdb} will go there. The subfamily has been set to match: press Add to Editing again to confirm.`;
+        addv.focus = "mp-add-save";
+        addPaint();
+        return;
+      } else sg = check.subgroup || sg;
+      if (!addv.err.owner && sg) delete addv.err.subgroup;
+    }
+    // In page order, so focus goes to the first field to fix on the page.
+    const bad = [...document.querySelectorAll("#mp-add-form [data-add]")].map((el) => el.dataset.add).filter((k) => addv.err[k]);
+    for (const k of Object.keys(addv.err)) if (addv.err[k] && !bad.includes(k)) bad.push(k);
+    if (bad.length) {
+      addv.msg = `Not added yet: ${bad.length === 1 ? "one field needs" : `${bad.length} fields need`} fixing (${bad.map((k) => (k === "related" ? "Related PDB IDs" : k === "released" ? "Released" : CHANGE_LABEL[k] || ED_LABEL[k] || k)).join(", ")}).`;
+      addv.focus = addId(bad[0]);
+      addPaint();
+      return;
+    }
+    if (!signedIn()) { toast("Sign in on the Curators tab to add structures.", { kind: "error" }); return; }
+    const block = addBlocked(pdb);
+    if (block && !block.wait) {
+      // Someone decided it (or it was suggested, or mpstruc listed it) while the form was open.
+      addv.msg = "";
+      addReset(pdb);
+      addv.idErr = `${block.text} <a href="${block.href}">${block.label}</a>`;
+      addv.focus = addId("pdb");
+      addPaint();
+      return;
+    }
+    // The listing as typed, saved like the weekly job writes one (empty fields as null).
+    const t = cleanMp(dr.mp), nul = (v) => (v === "" ? null : v);
+    const mp = { ...Object.fromEntries(MP_TEXT.map((k) => [k, nul(t[k])])),
+                 bibliography: Object.fromEntries(MP_BIB.map((k) => [k, nul(t.bibliography[k])])),
+                 related: [...new Set(relIds.filter((x) => x && x !== pdb))] };
+    if (f.placement !== "related") mp.relatedLine = null;
+    const st = stamp(), res = Number.parseFloat(String(f.resolution).replace(/[^0-9.]/g, ""));
+    const note = f.note.trim();
+    const entry = { status: "editing", placement: f.placement, subgroup: sg, owner: f.placement === "parent" ? "" : owner, ...st,
+                    title: f.title.trim() || strip(t.name) || pdb, released: f.released.trim() || null,
+                    organism: strip(t.species), res: Number.isFinite(res) ? res : null, method: f.method || null,
+                    pmid: t.bibliography.pubMedId || null, doi: strip(t.bibliography.doi) || null, mp,
+                    manual: true, added: { by: st.by, byName: st.byName, at: st.at, source: addv.fetched === "ok" ? "rcsb" : "typed" },
+                    // Who said it belongs in mpstruc (the Editing and Approved rows show this curator).
+                    confirmed: { by: st.by, byName: st.byName, at: st.at },
+                    ...(note ? { note } : {}) };
+    const src = addv.fetched === "ok" ? "details from its PDB entry at RCSB" : "details typed by hand";
+    addv.saving = true;
+    decide({
+      pdb, entry, action: "add",
+      detail: `Added ${pdb} by hand ${where(entry)} (not suggested by the automation; ${src}); it moves to Editing`,
+      message: `Curator ${cur.user.login}: add ${pdb} manually (to Editing) ${shortWhere(entry)}`,
+      failed: () => { addv.saving = false; },
+      done: () => {
+        addReset();
+        location.hash = `#/editing/${pdb}`;
+        const undo = () => removeManual(pdb);
+        noteDecision(pdb, entry, toast(`Added ${pdb} by hand. It is now in Decisions › Editing, where you check its listing, then approve it. Alt+Z undoes this.`, {
+          kind: "success", timeout: 10000, actions: [{ label: "Undo", keys: "Alt+Z", run: undo }] }), undo);
+      },
+    });
+  }
+
+  function wireAdd(arg) {
+    // #/editing/add/<ID>: start with that ID (a link from a PDB page).
+    const want = relatedId(String(arg || "").replace(/^add\/?/, ""));
+    if (wireAdd.from !== lastRoute) {
+      wireAdd.from = lastRoute;
+      if (want && want !== addv.id && !addv.saving && !addv.waiting) {
+        // Opened from 'Add <ID> by hand': look it up straight away (a form open for another ID starts again).
+        addReset(want);
+        setTimeout(addLookup, 0);
+      } else if (!addv.focus && addv.phase === "id") addv.focus = addId("pdb");
+    }
+    const idForm = document.getElementById("mp-add-id");
+    if (idForm && idForm.tagName === "FORM") {
+      idForm.addEventListener("input", () => { addv.typed = idForm.elements.pdb.value; });
+      idForm.addEventListener("submit", (ev) => { ev.preventDefault(); addv.typed = idForm.elements.pdb.value; addLookup(); });
+    }
+    // The suggestions finished loading while a lookup waited for them.
+    if (addv.waiting && (auto.cands || auto.error)) { addv.waiting = false; setTimeout(addLookup, 0); }
+    const other = document.getElementById("mp-add-other");
+    if (other) other.addEventListener("click", () => { addReset(addv.id); addv.focus = addId("pdb"); addPaint(); });
+    const retry = document.getElementById("mp-add-retry");
+    // Keep what was typed: RCSB only fills the fields still empty (and nothing changes if it is still down).
+    if (retry) retry.addEventListener("click", () => { addRead(); const kept = { ...addv.f }; addv.typed = addv.id; addLookup(kept); });
+    const form = document.getElementById("mp-add-form");
+    if (form) {
+      form.addEventListener("input", (ev) => {
+        addRead();
+        const path = ev.target.dataset && ev.target.dataset.add;
+        if (path && addv.err[path]) {
+          // Re-check the field being fixed, so its message clears as soon as it is right.
+          const errs = checkDraft(addDraft(), addv.id);
+          if (!errs[path] && path !== "related" && path !== "released") {
+            delete addv.err[path];
+            ev.target.removeAttribute("aria-invalid");
+            const box = document.getElementById(`${addId(path)}-err`);
+            if (box) box.textContent = "";
+          }
+        }
+      });
+      form.addEventListener("change", (ev) => {
+        addRead();
+        if (ev.target.dataset.add === "placement") {
+          document.getElementById(addId("owner")).disabled = addv.f.placement === "parent";
+          form.querySelector(".mp-ed-related-line").classList.toggle("is-hidden", addv.f.placement !== "related");
+          addv.msg = ""; document.getElementById("mp-add-msg").textContent = "";
+        }
+      });
+      form.addEventListener("submit", (ev) => { ev.preventDefault(); if (!addv.saving) addSubmit(); });
+    }
+    // After renderNow has put focus back where it was.
+    if (addv.focus) { state.focusHeading = false; setTimeout(addFocus, 0); }
+  }
+
+  // Remove a structure that was added by hand (there is no suggestion for it to
+  // go back to). deps: pushed structures listed under it in the database, taken
+  // out of the database in the same save (as undoDecision does).
+  function removeManual(pdb, deps = []) {
+    const prev = curation.entries[pdb];
+    if (!isManual(prev) || optimistic.has(pdb)) return;
+    if (!signedIn()) { toast("Sign in on the Curators tab to decide.", { kind: "error" }); return; }
+    if (lastDecision && lastDecision.pdb === pdb) lastDecision = null;
+    const also = deps.filter((p) => isPushed(curation.entries[p]) && !optimistic.has(p)).map((p) => {
+      const { pushed: _p, ...entry } = curation.entries[p];
+      return { pdb: p, entry, expect: JSON.stringify(curation.entries[p]), action: "unpush",
+               detail: `Removed ${p} from the database (it goes under ${String(entry.owner).toUpperCase()}, which was removed); it stays approved, waiting to be pushed` };
+    });
+    const was = prev.status === "approved" ? `approved ${where(prev).replace(/^as /, "")}${isPushed(prev) ? ", in the database" : ""}` : "in Editing";
+    decide({
+      pdb, entry: null, action: "remove", also,
+      detail: `Removed ${pdb}, which had been added by hand (was ${was})`,
+      message: `Curator ${cur.user.login}: remove ${pdb} (added manually)`,
+      done: (removed) => {
+        drafts.delete(pdb);
+        toast(`Removed ${pdb}. It had been added by hand, so it is gone from the curators' lists${isPushed(prev) ? " and from the database" : ""}.`
+          + (removed.length ? ` ${listIds(removed)} ${removed.length === 1 ? "was" : "were"} removed from the database with it and ${removed.length === 1 ? "stays" : "stay"} approved.` : ""),
+              { timeout: removed.length ? 12000 : undefined });
+      },
+    });
+  }
+  async function confirmRemoveManual(pdb, opener) {
+    const d = curation.entries[pdb];
+    if (!isManual(d) || optimistic.has(pdb)) return;
+    const deps = isPushed(d) ? withPushedDependents([pdb]).slice(1) : [];
+    const ok = await confirmDialog({
+      title: `Remove ${pdb}?`,
+      text: `${pdb} was added by hand, not suggested by the automation, so there is no suggestion for it to go back to: removing it takes it off the site`
+        + `${isPushed(d) ? ", out of the database" : ""}, with its listing and note.`
+        + (deps.length ? ` ${listIds(deps)} ${deps.length === 1 ? "is" : "are"} listed under ${pdb} in the database, so ${deps.length === 1 ? "it is" : "they are"} removed from the database too and ${deps.length === 1 ? "stays" : "stay"} approved.` : "")
+        + " The weekly job may suggest it later like any other structure.",
+      confirm: `Remove ${pdb}`, opener,
+    });
+    if (ok) removeManual(pdb, deps);
   }
 
   // ---- Automation › Compared with the Vercel demo ------------------------------
@@ -7024,7 +7905,7 @@ links.addEventListener("click", (event) => {
   // The step an approved structure is at: [index into PIPE, plain sentence].
   function stageOf(pdb, d) {
     const at = (k) => PIPE.findIndex((x) => x[0] === k);
-    if (isEditing(d)) return [at("edit"), "Confirmed as a membrane protein: check and edit its listing, then approve it."];
+    if (isEditing(d)) return [at("edit"), `${isManual(d) ? "Added by hand" : "Confirmed as a membrane protein"}: check and edit its listing, then approve it.`];
     if (!isObj(d) || d.status !== "approved") return null;
     if (inOfficial(pdb)) return [PIPE.length - 1, isPushed(d) ? `done, the official snapshot of ${snapDate()} lists it.` : "already listed there, so there is no need to push it."];
     if (!isPushed(d)) return [at("push"), "Approved, waiting to be pushed to the database."];
@@ -7107,7 +7988,7 @@ links.addEventListener("click", (event) => {
                     placed ? "" : `${owner} is not in the database yet`,
                     d.note ? `curator note: ${plain(d.note)}` : ""].filter(Boolean).join("; ");
       return [pdb, txt(m.name) || plain(d.title), METHOD[String(d.method || "").toUpperCase()] || plain(d.method), txt(m.species), txt(m.taxonomicDomain),
-              txt(m.expressedInSpecies), txt(m.resolution) || (d.res != null ? String(d.res) : ""), txt(m.description),
+              txt(shownHost(m.species, m.expressedInSpecies)), txt(m.resolution) || (d.res != null ? String(d.res) : ""), txt(m.description),
               sg ? sg.group.name : "", sg ? strip(sg.name) : plain(d.subgroup), bib, `https://www.rcsb.org/structure/${pdb}`,
               `https://blanco.biomol.uci.edu/mpstruc/#/${pdb}`, pmid ? `https://www.ncbi.nlm.nih.gov/pubmed/?term=${pmid}` : "",
               doi ? `https://doi.org/${doi}` : "", placed ? "Ready for yes" : "", memo].map(q).join(",");
@@ -7143,15 +8024,16 @@ links.addEventListener("click", (event) => {
           <span class="mp-badge${badge}">${esc(PLACEMENT_LABEL[d.placement] || d.placement)}</span>
           ${mpMark(sent ? "sent" : "out")}
           ${r.edited ? '<span class="mp-badge edited">Edited</span>' : ""}
+          ${isManual(d) ? '<span class="mp-badge manual">Added by hand</span>' : ""}
           ${saving ? '<span class="mp-saving">Saving…</span>' : ""}
         </div>
         <p class="mp-rej-name">${r.name || esc(r.title || r.pdb)}</p>
         ${stageLine(r.pdb, d)}
-        <p class="mp-appr-where"><span class="mp-of">Goes to:</span> ${apprWhere(d)}</p>
+        <p class="mp-appr-where mp-place-band"><span class="mp-place-label">Goes to:</span> ${apprWhere(d)}</p>
         ${r.unplaced ? `<p class="mp-rej-wait">Not shown in the database: ${esc(String(d.owner).toUpperCase())}, the entry it goes under, is not listed there. Check where it goes before uploading it (its Status in the form download is left blank).</p>` : ""}
         ${d.note ? `<p class="mp-rej-note"><span class="mp-of">Curator note:</span> ${esc(plain(d.note))}</p>` : ""}
         <dl class="mp-rej-facts">
-          ${conf ? `<div><dt>Confirmed by</dt><dd>${curatorChip(conf.login, conf.name, { label: "Confirmed as a membrane protein by" })}</dd></div>` : ""}
+          ${conf ? `<div><dt>${isManual(d) ? "Added by hand by" : "Confirmed by"}</dt><dd>${curatorChip(conf.login, conf.name, { label: isManual(d) ? "Added by hand by" : "Confirmed as a membrane protein by" })}</dd></div>` : ""}
           <div><dt>Approved by</dt><dd>${esc(r.who || "unknown")}</dd></div>
           <div><dt>Pushed</dt><dd>${esc(r.pushedBy || "a curator")}, <time datetime="${esc(r.pushedAt)}">${esc(fmtDate(r.pushedAt))}</time></dd></div>
           <div><dt>Submitted to mpstruc</dt><dd>${sent ? `${esc(plain(d.submitted.byName || d.submitted.by))}, <time datetime="${esc(plain(d.submitted.at))}">${esc(fmtDate(d.submitted.at))}</time>` : "Not yet"}</dd></div>
@@ -7742,6 +8624,8 @@ links.addEventListener("click", (event) => {
   // On a card or row: the button, the count of what was already said, and (opened) the form and the list.
   function fbBlock(pdb) {
     if (!PDB_RE.test(String(pdb || ""))) return "";
+    // Added by hand: there is no AI draft to fix or redraft (feedback left before it was added still shows).
+    if (isManual(curation.entries[pdb]) && !fbFor(pdb).length) return "";
     const id = esc(pdb), items = fbFor(pdb), can = signedIn(), open = fb.open.has(pdb) && items.length > 0;
     const f = fb.form && fb.form.pdb === pdb ? fb.form : null;
     const nOpen = items.filter((i) => !fbIsDone(i)).length, saving = fb.ops.some((op) => op.pdbs.includes(pdb));
@@ -9168,6 +10052,9 @@ links.addEventListener("click", (event) => {
     const h = location.hash.replace(/^#\/?/, "");
     if (h !== lastRoute) { state.limit = PAGE; edv.focus = null; }
     pendingScroll.clear();
+    centring.pending = false;
+    centring.active = false;
+    clearTimeout(centring.timer);
     state.focusHeading = lastRoute !== "" || h !== "";
     if (h.split("/")[0] !== lastRoute.split("/")[0]) { rej.selected.clear(); rej.changing = null; appr.selected.clear(); up.selected.clear(); }
     // 'Edited only' and an open editor belong to the Approved lists: leaving them drops both (what was typed is kept).
@@ -9190,7 +10077,7 @@ links.addEventListener("click", (event) => {
     render();
     // A card opened from a link (pendingScroll) is scrolled to by render(); a smooth scroll
     // to the top here (html { scroll-behavior: smooth }) would run after it and win.
-    if (!pendingScroll.id) window.scrollTo({ top: 0, behavior: "instant" });
+    if (!pendingScroll.id && !centring.pending) window.scrollTo({ top: 0, behavior: "instant" });
   }
 
   // Replacing the page blurs a focused input, which can fire "change" and call
@@ -9329,6 +10216,7 @@ links.addEventListener("click", (event) => {
       else if (kind === "curators") { app.innerHTML = viewCurators(); wireCurators(); }
       else if (kind === "rejected") { app.innerHTML = viewRejected(arg); wireRejected(arg); }
       else if (kind === "approved") { app.innerHTML = viewApproved(arg); wireApproved(arg); }
+      else if (kind === "editing" && /^add(\/|$)/.test(arg)) { app.innerHTML = viewAdd(); wireAdd(arg); }
       else if (kind === "editing") { app.innerHTML = viewEditing(arg); wireEditing(arg); }
       else if (kind === "feedback") app.innerHTML = viewFeedback();
       else { app.innerHTML = viewLog(); wireLog(); }
@@ -9366,16 +10254,25 @@ links.addEventListener("click", (event) => {
       return;
     }
 
+    // #/entry/<key>/<PDB ID> (older links): the subfamily list, opened at that PDB ID.
+    if (kind === "entry" && state.byKey.has(arg.split("/")[0]) && PDB_RE.test((arg.split("/")[1] || "").toUpperCase())) {
+      const to = atHash(state.byKey.get(arg.split("/")[0]), arg.split("/")[1]);
+      history.replaceState(null, "", to);
+      lastRoute = to.slice(2);
+      renderNow();
+      return;
+    }
     let main, currentSg = null, csv = null;
-    if (kind === "sg" && state.sgOf.has(arg)) {
-      const v = viewSubgroup(state.sgOf.get(arg));
+    const [sgKey, sgWant = ""] = kind === "sg" ? arg.split("/") : [];
+    if (kind === "sg" && state.sgOf.has(sgKey)) {
+      // #/sg/<key>/<PDB ID>: the whole list, the box of that PDB ID highlighted and centred.
+      state.focusPdb = PDB_RE.test(sgWant.toUpperCase()) ? sgWant.toUpperCase() : "";
+      const f = state.focusPdb;
+      const v = viewSubgroup(state.sgOf.get(sgKey), f ? `${placedLine(f)}${rejectedNote(f)}${stagedNote(f)}` : "");
       main = v.html; currentSg = v.sg; csv = [v.pool.filter(matches), v.filename];
     } else if (kind === "entry" && state.byKey.has(arg.split("/")[0])) {
-      // #/entry/<key>/<PDB ID>: the listing opened for that PDB ID (highlighted, with where it is placed).
-      const [key, want = ""] = arg.split("/");
-      const e = state.byKey.get(key), focus = PDB_RE.test(want.toUpperCase()) ? want.toUpperCase() : "";
-      state.focusPdb = focus;
-      main = viewEntry(e, focus); currentSg = e.sg;
+      const e = state.byKey.get(arg.split("/")[0]);
+      main = viewEntry(e); currentSg = e.sg;
     } else if (kind === "pdb" && arg) {
       main = viewPdb(arg.replace(/\/about$/i, "").toUpperCase());
     } else if (kind === "find" && arg) {
@@ -9390,8 +10287,9 @@ links.addEventListener("click", (event) => {
       main = viewHome();
     }
     const q = kind === "search" && !arg.startsWith("*") ? arg : kind === "find" ? arg.toUpperCase() : "";
-    app.innerHTML = `<div class="mp-layout">${sidebar(currentSg)}<div>${searchBox(q)}${main}</div></div>`;
+    app.innerHTML = `<div class="mp-layout${sideHidden ? " mp-side-off" : ""}">${sidebar(currentSg)}<div><div class="mp-dbbar">${sideToggle()}${searchBox(q)}</div>${main}</div></div>`;
     mountPreviews();
+    wireSideToggle();
     wireSearch();
     wireFilters();
     if (csv) wireCsv(csv[0], csv[1]);
@@ -9399,17 +10297,17 @@ links.addEventListener("click", (event) => {
     if (moreBtn) moreBtn.addEventListener("click", () => {
       state.limit += PAGE;
       const y = window.scrollY;
-      const before = app.querySelectorAll(".mp-view > .mp-entry").length;
+      const before = app.querySelectorAll(".mp-view > .mp-entry, .mp-nest > .mp-entry").length;
       setTimeout(() => {
         render();
         window.scrollTo(0, y);
-        const next = app.querySelectorAll(".mp-view > .mp-entry")[before];
+        const next = app.querySelectorAll(".mp-view > .mp-entry, .mp-nest > .mp-entry")[before];
         if (next) { next.setAttribute("tabindex", "-1"); next.focus({ preventScroll: true }); }
       }, 0);
     });
     const status = document.getElementById("mp-status");
     const summary = app.querySelector(".mp-toolbar .mp-summary");
-    const h2 = app.querySelector(".mp-view h2");
+    const h2 = app.querySelector(".mp-view .mp-band-sub") || app.querySelector(".mp-view h2");
     if (status) status.textContent = summary ? summary.textContent : (h2 ? h2.textContent : "");
     restoreFocus(focusName, hadFocus, h2);
     const side = app.querySelector(".mp-side > details");
@@ -9417,10 +10315,18 @@ links.addEventListener("click", (event) => {
     const curLink = app.querySelector(".mp-side a.current");
     const sideBox = app.querySelector(".mp-side");
     if (curLink && sideBox) sideBox.scrollTop = curLink.offsetTop - sideBox.clientHeight / 2;
-    // A daughter or related line asked for: bring it into view (after route() has scrolled to the top).
-    const hit = state.scrollHit && app.querySelector(".mp-hit");
+    // The box (or related line) a link asked for: to the middle of the window. route() then
+    // leaves the scroll position alone (centring.pending) instead of going to the top.
+    const want = state.scrollHit;
     state.scrollHit = false;
-    if (hit) requestAnimationFrame(() => hit.scrollIntoView({ block: "center" }));
+    if (want && centreHit()) {
+      centring.pending = true;
+      // Keyboard and screen-reader users start at the box they asked for, not the page heading.
+      // Also when focus was left on another box of the same list (box ids survive a
+      // re-render): only a form field the reader is typing in keeps it.
+      const t = hitTarget(), a = document.activeElement;
+      if (t && !(a && a.matches && a.matches("input, textarea, select"))) focusEl(t.box);
+    }
   }
 })();
 
