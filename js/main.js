@@ -334,8 +334,11 @@ links.addEventListener("click", (event) => {
       btn.textContent = showPic ? "3D model" : "Picture";
       btn.setAttribute("aria-label", showPic ? `Show the 3D model of ${id}` : `Show the PDB picture of ${id}`);
     });
+    // A model already downloaded is drawn at once only when its box is near the viewport;
+    // the rest wait for the observer (a re-render of a long list would otherwise mount every
+    // cached preview in one go, far beyond mpMol's live-viewer cap).
     const cached = window.mpMol && window.mpMol.peek(id);
-    if (cached || fig.dataset.size === "lg" || !previewIo) startPreview(fig);
+    if (fig.dataset.size === "lg" || !previewIo || (cached && nearView(fig))) startPreview(fig);
     else previewIo.observe(fig);
   }
   function mountPreviews(root = app) {
@@ -758,12 +761,21 @@ links.addEventListener("click", (event) => {
           && ["mpstruc", "pdb", "removed"].includes(r.by) && /^[a-z_]{1,60}$/.test(String(r.check || "")))
         .map((r) => ({ pdb: String(r.pdb).toUpperCase(), k: typeof r.k === "string" ? r.k : "", check: r.check,
                        sev: r.sev === "e" ? "e" : "w", msg: typeof r.msg === "string" ? r.msg.slice(0, 500) : "",
-                       first: DAY_RE.test(String(r.first || "")) ? r.first : "", fixed: r.fixed, by: r.by }))
+                       first: DAY_RE.test(String(r.first || "")) ? r.first : "", fixed: r.fixed, by: r.by,
+                       // "<check>|<related PDB ID or empty>": one issue of an entry (mpstruc.issues.issue_id)
+                       issue: fixedIssue(r) }))
         .sort((a, b) => (a.fixed < b.fixed ? 1 : a.fixed > b.fixed ? -1 : 0)).slice(0, 1000);
       fixedLog.loaded = true;
       const dbView = /^(|sg\/.*|entry\/.*|search\/.*|find\/.*|pdb\/.*)$/.test(lastRoute);
       if (dbView && (fixedLog.list.some((r) => daysAgo(r.fixed) <= FIXED_NOTE_DAYS) || lastRoute === "" || /^search\/\*issues/.test(lastRoute))) rerender();
     });
+  }
+  // The part of an issue id that tells an entry's issues apart: its check and, for a related
+  // line, that line's PDB ID ("Related 2XYZ: ..." in the message).
+  const relOf = (msg) => { const m = /^Related (\S+): /.exec(String(msg || "")); return m ? m[1].toUpperCase() : ""; };
+  function fixedIssue(r) {
+    const m = /^[^|]{1,20}\|([a-z_]{1,60})\|([^|]{0,20})$/.exec(typeof r.id === "string" ? r.id : "");
+    return m ? `${m[1]}|${m[2].toUpperCase()}` : `${r.check}|${relOf(r.msg)}`;
   }
   const fixedHow = (r) => (r.by === "mpstruc" ? `Fixed in mpstruc on ${dayText(r.fixed)}`
     : r.by === "pdb" ? `Resolved on ${dayText(r.fixed)} (the PDB or PubMed record was updated)`
@@ -771,8 +783,8 @@ links.addEventListener("click", (event) => {
   // On an entry: the issues fixed in the last week that it no longer has.
   function fixedNote(e) {
     if (!fixedLog.list.length || !isPdbId(e.pdb)) return "";
-    const ID = String(e.pdb).toUpperCase(), still = new Set((e.flags || []).map((f) => f[1]));
-    const recent = fixedLog.list.filter((r) => r.pdb === ID && r.by !== "removed" && daysAgo(r.fixed) <= FIXED_NOTE_DAYS && !still.has(r.check));
+    const ID = String(e.pdb).toUpperCase(), still = new Set((e.flags || []).map((f) => `${f[1]}|${relOf(f[2])}`));
+    const recent = fixedLog.list.filter((r) => r.pdb === ID && r.by !== "removed" && daysAgo(r.fixed) <= FIXED_NOTE_DAYS && !still.has(r.issue));
     if (!recent.length) return "";
     return `<div class="mp-fixed" role="note"><ul>${recent.map((r) => `<li><span class="mp-fixed-mark" aria-hidden="true">✓</span>
       <b>${esc(fixedHow(r))}:</b> <span class="mp-fixed-was">${esc(r.msg)}</span></li>`).join("")}</ul></div>`;
@@ -11303,7 +11315,11 @@ links.addEventListener("click", (event) => {
     const css = (name, fallback) => getComputedStyle(canvas).getPropertyValue(name).trim() || fallback;
     const saved = opts.key && views.get(opts.key);
     const angle0 = opts.angle ?? 0.6, tilt0 = opts.tilt ?? 0.18;
-    const v = { canvas, model, onScreen: true, raf: 0, last: 0, dragging: null, theme: null, seen: performance.now(), evict: opts.onEvict || null,
+    // On screen as far as the page can tell now (the observer confirms it): a viewer mounted
+    // off screen can be swept before its first observer callback.
+    const r0 = canvas.isConnected ? canvas.getBoundingClientRect() : null;
+    const onScreen0 = !!r0 && r0.width > 0 && r0.bottom > 0 && r0.top < (window.innerHeight || 800);
+    const v = { canvas, model, onScreen: onScreen0, raf: 0, last: 0, dragging: null, theme: null, seen: performance.now(), evict: opts.onEvict || null,
                 angle: saved ? saved.angle : angle0, tilt: saved ? saved.tilt : tilt0, zoom: saved ? saved.zoom || 1 : 1 };
     const auto = !!opts.autoRotate, speed = opts.speed || 0.00022;
     const visible = () => v.onScreen && !document.hidden && canvas.isConnected;

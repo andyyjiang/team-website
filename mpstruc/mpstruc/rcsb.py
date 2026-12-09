@@ -77,6 +77,30 @@ def _post_json(url: str, payload: dict) -> dict:
     raise RuntimeError("unreachable")
 
 
+GRAPHQL_ATTEMPTS = 4
+
+
+def _graphql_ok(q: str, chunk: list[str], post=None, sleep=None) -> dict:
+    """One GraphQL chunk, retried while the reply carries "errors".
+
+    RCSB leaves IDs it does not know out of "entries" without any error, so a reply
+    with "errors" (even one that also has entries, often a list of nulls when a
+    query fails partway) is a failed lookup, never "the PDB knows none of these":
+    caching it as None would quietly drop every PDB-side data issue of the chunk.
+    It is re-posted with backoff (a transient error reply is common) and raises
+    after the last attempt; network errors are retried inside _post_json.
+    """
+    post, sleep = post or _post_json, sleep or time.sleep
+    for attempt in range(GRAPHQL_ATTEMPTS):
+        data = post(GRAPHQL, {"query": q, "variables": {"ids": chunk}})
+        if not data.get("errors"):
+            return data
+        if attempt == GRAPHQL_ATTEMPTS - 1:
+            raise RuntimeError(f"RCSB GraphQL error after {GRAPHQL_ATTEMPTS} attempts: {str(data['errors'])[:200]}")
+        sleep(2 ** (attempt + 1))
+    raise RuntimeError("unreachable")
+
+
 def entry_summaries(pdb_ids: list[str], batch: int = 200, max_age_s: float = 7 * 86400) -> dict[str, dict]:
     """Title, method, resolution, release date and primary citation per entry.
 
@@ -91,11 +115,7 @@ def entry_summaries(pdb_ids: list[str], batch: int = 200, max_age_s: float = 7 *
     for i in range(0, len(todo), batch):
         chunk = todo[i:i + batch]
         q = "query($ids: [String!]!) { entries(entry_ids: $ids) { %s } }" % _SUMMARY_FIELDS
-        data = _post_json(GRAPHQL, {"query": q, "variables": {"ids": chunk}})
-        if data.get("errors") and not (data.get("data") or {}).get("entries"):
-            # An error reply is a failed lookup, not "the PDB knows none of these": caching it as
-            # None would drop every PDB-side data issue of the chunk (mpstruc.issues keeps them).
-            raise RuntimeError(f"RCSB GraphQL error: {str(data['errors'])[:200]}")
+        data = _graphql_ok(q, chunk)
         found = {e["rcsb_id"]: e for e in (data.get("data") or {}).get("entries") or [] if e}
         for pid in chunk:
             cache[pid] = found.get(pid)

@@ -17,7 +17,18 @@ meta.contentSha256 must be the export's), so flags always match the listings sho
 
 A lookup that fails (network error, an error reply, or a sudden drop of more than
 half of an online check's issues) never clears issues: that check's previous
-findings are kept, entry by entry, and the run says so.
+findings are kept, entry by entry, and the run says so. "Previous" is the state
+before today's run, not only the site file: data/issues_resolved.json's open
+issues as well, so on a day mpstruc changed (the site file was just rebuilt by
+python -m mpstruc.web, with no guard of its own) a lookup that silently returned
+nothing is still caught and its issues are put back. A drop that repeats on
+DROP_ACCEPT_DAYS different days in a row is taken as real and accepted (the run
+says so); --accept-drop accepts it at once.
+
+When the PDB check worked, the PDB facts the site shows next to the issues (each
+entry's "x": method, resolution, title, release date, and "relPdb" for related
+lines) are refreshed from the same lookups, so an issue cleared because the PDB
+changed its record never sits next to the old PDB value.
 
 data/issues_resolved.json is the small record behind the site's "Fixed in mpstruc
 on <date>" notes and the "Recently fixed" list:
@@ -37,6 +48,7 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -47,7 +59,7 @@ from typing import Callable
 from . import integrity
 from .model import Database, load
 from .report import source_xml
-from .web import OUT, flag_counts, flags_from_findings
+from .web import OUT, _pdb_info, flag_counts, flags_from_findings
 
 LEDGER = OUT.parent / "issues_resolved.json"
 KEEP_DAYS = 90
@@ -64,6 +76,9 @@ ONLINE_CHECK_NAMES = set().union(*ONLINE.values())
 # A drop larger than this share (and at least MASS_MIN issues) in one run is taken as a
 # broken lookup, not a wave of fixes; --accept-drop overrides it.
 MASS_SHARE, MASS_MIN = 0.5, 25
+# A mass drop seen on this many different days in a row (no day between without it) is
+# accepted as real: the issues then go, and the ledger's "guard" record of it is cleared.
+DROP_ACCEPT_DAYS = 3
 _RELATED_RE = re.compile(r"^Related (\S+): ")
 
 
@@ -110,13 +125,16 @@ def dump_site(doc: dict) -> str:
 # ---------------------------------------------------------------- the checks
 
 def compute(db: Database, previous: dict[str, list] | None = None, online: bool = True,
-            online_checks: list[Callable] | None = None, accept_drop: bool = False) -> tuple[dict, dict, dict]:
+            online_checks: list[Callable] | None = None, accept_drop: bool | set = False,
+            drops: dict | None = None) -> tuple[dict, dict, dict]:
     """(flags, flagCounts, failed) for today's export.
 
-    previous: the flags data/mpstruc.json has now ({key: flags}). For each online
-    check that fails (raises, or drops more than half of its issues at once), the
+    previous: the flags before today's run ({key: flags}). For each online check
+    that fails (raises, or drops more than half of its issues at once), the
     previous flags of that check are kept for entries that still exist; failed
-    maps the check's name to why.
+    maps the check's name to why. accept_drop: True, or the names of the checks
+    whose mass drop is accepted. drops (filled in when given): {check: [before,
+    after, accepted]} for every mass drop seen, kept or accepted.
     """
     previous = previous or {}
     findings = [asdict(f) for chk in integrity.OFFLINE_CHECKS for f in chk(db)]
@@ -133,7 +151,13 @@ def compute(db: Database, previous: dict[str, list] | None = None, online: bool 
             continue
         before = sum(1 for fl in previous.values() for f in fl if f[1] in names)
         after = sum(len(fl) for fl in flags_from_findings(got).values())
-        if not accept_drop and before >= MASS_MIN and after < before * (1 - MASS_SHARE):
+        if before >= MASS_MIN and after < before * (1 - MASS_SHARE):
+            accepted = accept_drop is True or (isinstance(accept_drop, (set, frozenset)) and name in accept_drop)
+            if drops is not None:
+                drops[name] = [before, after, accepted]
+            if accepted:
+                findings += got
+                continue
             failed[name] = f"{before} issues fell to {after} in one run; taken as a failed lookup (--accept-drop to accept)"
             keep |= names
             continue
@@ -193,9 +217,12 @@ def update_ledger(ledger: dict | None, doc: dict, today: str, first_seen: dict[s
         fixed.append({"id": iid, "pdb": pdb, "k": rec.get("k"), "check": rec.get("check"), "sev": rec.get("sev"),
                       "msg": rec.get("msg"), "first": rec.get("first"), "fixed": today, "by": by})
     open_: dict[str, dict] = {}
+    # An issue that went away and came back (a glitch below the guard, or mpstruc undoing a
+    # fix) keeps the day it was first flagged, from its resolved record, and is not "new".
+    prior = {r.get("id"): r.get("first") for r in ledger.get("resolved") or [] if r.get("id") and r.get("first")}
     for iid, rec in sorted(now.items()):
-        first = (before.get(iid) or {}).get("first") or (first_seen or {}).get(iid) or today
-        if iid not in before and ledger.get("updated") is not None:
+        first = (before.get(iid) or {}).get("first") or prior.get(iid) or (first_seen or {}).get(iid) or today
+        if iid not in before and iid not in prior and ledger.get("updated") is not None:
             new.append(iid)
         open_[iid] = {**rec, "first": first}
     cutoff = (dt.date.fromisoformat(today) - dt.timedelta(days=KEEP_DAYS)).isoformat()
@@ -211,36 +238,158 @@ def dump_ledger(ledger: dict) -> str:
 
 # ---------------------------------------------------------------- refresh
 
+def ledger_flags(db: Database, open_records: dict) -> dict[str, list]:
+    """The ledger's open issues as flags on today's entries ({key: flags}).
+
+    Matched by PDB ID (an issue id does not depend on entry keys, which a changed
+    export can renumber): the recorded key when it still holds that PDB ID, else
+    the first entry with it. Issues of entries no longer in mpstruc are left out.
+    """
+    keys: dict[str, list[str]] = {}
+    for e in db.entries():
+        keys.setdefault(e.pdbCode.upper(), []).append(e.key)
+    out: dict[str, list] = {}
+    for iid, rec in (open_records or {}).items():
+        if not isinstance(rec, dict):
+            continue
+        ks = keys.get(str(rec.get("pdb") or iid.split("|")[0]).upper())
+        flag = [rec.get("sev"), rec.get("check"), rec.get("msg")]
+        if not ks or not all(isinstance(x, str) and x for x in flag):
+            continue
+        k = rec.get("k") if rec.get("k") in ks else ks[0]
+        if flag not in out.setdefault(k, []):
+            out[k].append(flag)
+    return out
+
+
+def baseline_flags(doc: dict, db: Database, old_ledger: dict | None) -> dict[str, list]:
+    """The flags before today's run: the site file's, plus the ledger's open issues it lacks.
+
+    On a day mpstruc did not change the two agree. On a day it changed the site file
+    was just rebuilt with no guard, so the ledger (what the last recheck saw) is what
+    tells whether a lookup silently lost issues. One issue id is counted once.
+    """
+    by_pdb = {e["k"]: str(e.get("pdb") or "").upper() for e in site_entries(doc)}
+    prev = {k: [list(f) for f in fl] for k, fl in saved_flags(doc).items()}
+    seen = {issue_id(by_pdb.get(k, ""), f) for k, fl in prev.items() for f in fl}
+    pdb_of = {e.key: e.pdbCode.upper() for e in db.entries()}
+    for k, fl in ledger_flags(db, (old_ledger or {}).get("open") or {}).items():
+        for f in fl:
+            iid = issue_id(pdb_of[k], f)
+            if iid not in seen:
+                seen.add(iid)
+                prev.setdefault(k, []).append(f)
+    return prev
+
+
+def refresh_pdb_facts(doc: dict, db: Database, summaries: Callable) -> int:
+    """Each entry's "x" and doc["relPdb"] from fresh PDB summaries, as mpstruc.web builds them.
+
+    The EMDB map IDs already there are kept (python -m mpstruc.anchors / links fills
+    them in). Returns how many records changed.
+    """
+    entries = list(site_entries(doc))
+    related = sorted({r.pdb for e in db.entries() for r in e.related})
+    summ = summaries(sorted({str(e["pdb"]) for e in entries if e.get("pdb")} | set(related)))
+    n = 0
+    for e in entries:
+        old = e.get("x")
+        new = _pdb_info(summ.get(e.get("pdb")), (old or {}).get("emdb"))
+        if new != old:
+            n += 1
+            if new:
+                e["x"] = new
+            else:
+                e.pop("x", None)
+    old_rel = doc.get("relPdb") or {}
+    rel = {}
+    for pid in related:
+        if info := _pdb_info(summ.get(pid), (old_rel.get(pid) or {}).get("emdb")):
+            rel[pid] = info
+    if rel != old_rel:
+        n += sum(1 for p in set(rel) | set(old_rel) if rel.get(p) != old_rel.get(p))
+        doc["relPdb"] = rel
+    return n
+
+
+def _guard(ledger: dict | None) -> dict:
+    g = (ledger or {}).get("guard") or {}
+    return {k: v for k, v in g.items() if isinstance(v, dict)} if isinstance(g, dict) else {}
+
+
 def refresh(db: Database, site: Path = OUT, ledger_path: Path = LEDGER, today: str | None = None,
-            online: bool = True, online_checks: list[Callable] | None = None, accept_drop: bool = False) -> dict:
-    """Recheck every structure's data issues; write the files only when something changed."""
+            online: bool = True, online_checks: list[Callable] | None = None, accept_drop: bool = False,
+            summaries: Callable | None = None) -> dict:
+    """Recheck every structure's data issues; write the files only when something changed.
+
+    summaries: the PDB summary lookup used to refresh the PDB facts shown (default
+    rcsb.entry_summaries when the real online checks run; tests pass a stand-in).
+    """
     today = today or dt.datetime.now(dt.timezone.utc).date().isoformat()
     text = site.read_text(encoding="utf-8")
     doc = json.loads(text)
     meta = doc.setdefault("meta", {})
+    stamped = False
+    if not meta.get("contentSha256") and meta.get("sha256") and meta["sha256"] == db.sha256:
+        # A site file from before the content digest, built from this very file: the same export.
+        meta["contentSha256"] = db.content_sha256
+        stamped = True
     if meta.get("contentSha256") != db.content_sha256:
         return {"skipped": "data/mpstruc.json was built from a different mpstruc export "
                            f"(saved {str(meta.get('contentSha256'))[:12]}, export {db.content_sha256[:12]}); "
                            "rebuild it with python -m mpstruc.web first"}
     if online and not meta.get("pdbChecked", True):
         online = False  # an offline build: no online flags to compare with
-    prev = saved_flags(doc)
-    flags, counts, failed = compute(db, prev, online=online, online_checks=online_checks, accept_drop=accept_drop)
+    old_ledger = json.loads(ledger_path.read_text(encoding="utf-8")) if ledger_path.exists() else None
+    prev = baseline_flags(doc, db, old_ledger)
+    guard = _guard(old_ledger)
+    # A drop seen on DROP_ACCEPT_DAYS - 1 earlier days in a row, and again today, is accepted.
+    due = {c for c, g in guard.items()
+           if int(g.get("days") or 0) + (g.get("last") != today) >= DROP_ACCEPT_DAYS}
+    drops: dict = {}
+    flags, counts, failed = compute(db, prev, online=online, online_checks=online_checks,
+                                    accept_drop=True if accept_drop else due, drops=drops)
+    new_guard = {}
+    for name in ONLINE:
+        if name in failed and name not in drops:
+            if name in guard:
+                new_guard[name] = guard[name]  # the check raised: no evidence either way
+        elif name in drops and not drops[name][2]:
+            g = guard.get(name) or {}
+            days = int(g.get("days") or 0) + (g.get("last") != today)
+            new_guard[name] = {"since": g.get("since") or today, "last": today, "days": days,
+                               "before": drops[name][0], "after": drops[name][1]}
+    accepted = {n: d for n, d in drops.items() if d[2]}
     changed = set_flags(doc, flags)
     if changed:
         meta["flagCounts"] = counts
-    old_ledger = json.loads(ledger_path.read_text(encoding="utf-8")) if ledger_path.exists() else None
+    facts = 0
+    if online and "check_against_pdb" not in failed and (summaries or online_checks is None):
+        if summaries is None:
+            from . import rcsb
+            summaries = rcsb.entry_summaries
+        try:
+            facts = refresh_pdb_facts(doc, db, summaries)
+        except Exception as ex:  # noqa: BLE001 - the facts stay as they were; the flags are still right
+            print(f"::warning::PDB facts not refreshed ({type(ex).__name__}: {ex})"[:400])
     ledger, fixed, new = update_ledger(old_ledger, doc, today)
-    ledger_changed = old_ledger is None or {k: ledger[k] for k in ("open", "resolved")} != \
-        {k: old_ledger.get(k) for k in ("open", "resolved")}
-    if changed:
+    ledger["guard"] = new_guard
+    if not new_guard:
+        ledger.pop("guard")
+    keys = ("open", "resolved", "guard")
+    ledger_changed = old_ledger is None or {k: ledger.get(k) for k in keys} != {k: old_ledger.get(k) for k in keys}
+    write_site = bool(changed or facts or stamped)
+    if write_site:
         site.write_text(dump_site(doc), encoding="utf-8")
     if ledger_changed:
         ledger["updated"] = today
         ledger["last"] = {"date": today, "fixed": len(fixed), "new": len(new), "kept": sorted(failed)}
+        if accepted:
+            ledger["last"]["accepted"] = sorted(accepted)
         ledger_path.write_text(dump_ledger(ledger), encoding="utf-8")
-    return {"entriesChanged": changed, "fixed": fixed, "new": new, "failed": failed,
-            "open": len(ledger["open"]), "wrote": [p.name for p, w in ((site, changed), (ledger_path, ledger_changed)) if w]}
+    return {"entriesChanged": changed, "factsChanged": facts, "fixed": fixed, "new": new, "failed": failed,
+            "accepted": accepted, "guard": new_guard, "open": len(ledger["open"]),
+            "wrote": [p.name for p, w in ((site, write_site), (ledger_path, ledger_changed)) if w]}
 
 
 # ---------------------------------------------------------------- init (first-seen dates from git)
@@ -300,10 +449,23 @@ def main(argv: list[str] | None = None) -> int:
     if "skipped" in res:
         print(f"::warning::data issues not rechecked: {res['skipped']}")
         return 0
+    notes = []
     for name, why in res["failed"].items():
-        print(f"::warning::{name} failed ({why}); its previous data issues are kept")
+        g = res["guard"].get(name)
+        more = (f" (seen on {g['days']} day(s) in a row since {g['since']}; accepted automatically on day "
+                f"{DROP_ACCEPT_DAYS}, or now with python -m mpstruc.issues refresh --accept-drop)") if g else ""
+        notes.append(f"{name} failed ({why}); its previous data issues are kept{more}")
+    for name, (b, a, _) in res["accepted"].items():
+        notes.append(f"{name}: {b} issues fell to {a}; accepted as real (seen on {DROP_ACCEPT_DAYS} days in a row, "
+                     "or --accept-drop)")
+    for n in notes:
+        print(f"::warning::{n}")
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if notes and summary:
+        with open(summary, "a", encoding="utf-8") as fh:
+            fh.write("### Data-issue recheck\n\n" + "".join(f"- {n}\n" for n in notes))
     print(f"data issues rechecked: {len(res['fixed'])} fixed, {len(res['new'])} new, {res['open']} open; "
-          f"{res['entriesChanged']} entries changed; wrote {', '.join(res['wrote']) or 'nothing'}")
+          f"{res['entriesChanged']} entries changed, {res['factsChanged']} PDB records updated; wrote {', '.join(res['wrote']) or 'nothing'}")
     for f in res["fixed"]:
         print(f"  fixed ({f['by']}): {f['pdb']} {f['check']}: {f['msg']}")
     return 0

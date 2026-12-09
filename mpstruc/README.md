@@ -165,11 +165,17 @@ concurrency group, so they never run at the same time.
 The "N issues for curators" notes on the site come from `mpstruc/integrity.py` (checks on the export,
 plus RCSB holdings / GraphQL and PubMed). `python -m mpstruc.issues refresh` reruns them every day on
 the day's export with fresh PDB and PubMed facts (the Actions cache starts empty; about 80 s) and
-rewrites only each entry's `flags` and `meta.flagCounts` in `../data/mpstruc.json`, so an issue that was
+rewrites each entry's `flags` and `meta.flagCounts` in `../data/mpstruc.json`, so an issue that was
 fixed (mpstruc corrected a resolution, the PDB updated a citation) disappears the next day, even when
-mpstruc itself did not change. It refuses a `../data/mpstruc.json` built from another export. A lookup
-that fails (network error, an RCSB or PubMed error reply, or more than half of a check's issues gone at
-once) never clears issues: that check's previous issues are kept, and the commit message says so.
+mpstruc itself did not change. When the PDB check worked it also refreshes the PDB facts shown beside
+the issues (each entry's `x` and `relPdb`, EMDB maps kept), so a cleared issue never sits next to the
+old PDB value. It refuses a `../data/mpstruc.json` built from another export. A lookup that fails
+(network error, an RCSB or PubMed error reply, even a partial one, after retries; or more than half of
+a check's issues gone at once) never clears issues: that check's previous issues are kept, and the
+commit message says so. "Previous" includes the open issues in `../data/issues_resolved.json`, so on a
+day mpstruc changed, a lookup that silently returned nothing during the rebuild is still caught. A drop
+seen on 3 different days in a row is accepted as real (the run's step summary says so beforehand);
+`--accept-drop` accepts it at once.
 
 `../data/issues_resolved.json` records the open issues (with the day each was first seen) and the
 issues fixed in the last 90 days: when, and whether mpstruc's entry changed (`by: "mpstruc"`), only
