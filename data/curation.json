@@ -23699,13 +23699,13 @@
    }
   },
   "9ZJE": {
-   "status": "editing",
+   "status": "approved",
    "placement": "daughter",
    "subgroup": "G03-S051",
    "owner": "8GY7",
    "by": "gye_won_han",
    "byName": "gyewonhan",
-   "at": "2026-12-09T01:02:57.942Z",
+   "at": "2026-12-09T01:03:07.553Z",
    "title": "MC2R-BRAL Bound to Compound CRN04894",
    "released": "2026-12-02",
    "organism": "Homo sapiens",
@@ -23744,7 +23744,12 @@
    "suggested": "daughter",
    "suggestedSubgroup": "G03-S051",
    "suggestedOwner": "8GY7",
-   "membrane": 0.955
+   "membrane": 0.955,
+   "confirmed": {
+    "by": "gye_won_han",
+    "byName": "gyewonhan",
+    "at": "2026-12-09T01:02:57.942Z"
+   }
   }
  },
  "log": [
@@ -28729,6 +28734,14 @@
    "action": "confirm",
    "pdb": "9ZJE",
    "detail": "Confirmed 9ZJE as a membrane protein for mpstruc (suggested a daughter of 8GY7 in G Protein-Coupled Receptors: Class A (G03-S051)); it moves to Editing"
+  },
+  {
+   "at": "2026-12-09T01:03:07.553Z",
+   "by": "gye_won_han",
+   "byName": "gyewonhan",
+   "action": "approve",
+   "pdb": "9ZJE",
+   "detail": "Approved 9ZJE as a daughter of 8GY7 in G Protein-Coupled Receptors: Class A (G03-S051) after editing"
   }
  ],
  "curators": {
