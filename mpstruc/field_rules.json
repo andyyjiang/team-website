@@ -3,53 +3,53 @@
  "counts": {
   "fields": {
    "authors": {
-    "n": 870,
-    "pdb": 723,
-    "pdbWithRecord": 723,
-    "pubmed": 857,
-    "withRecord": 868
+    "n": 867,
+    "pdb": 721,
+    "pdbWithRecord": 721,
+    "pubmed": 854,
+    "withRecord": 865
    },
    "issue": {
-    "n": 759,
+    "n": 756,
     "pdb": 0,
     "pdbWithRecord": 0,
-    "pubmed": 749,
-    "withRecord": 757
+    "pubmed": 746,
+    "withRecord": 754
    },
    "journal": {
-    "n": 870,
-    "pdb": 582,
-    "pdbWithRecord": 581,
-    "pubmed": 861,
-    "withRecord": 868
+    "n": 867,
+    "pdb": 581,
+    "pdbWithRecord": 580,
+    "pubmed": 858,
+    "withRecord": 865
    },
    "pages": {
-    "n": 694,
-    "pdb": 644,
-    "pdbWithRecord": 644,
-    "pubmed": 667,
-    "withRecord": 692
+    "n": 691,
+    "pdb": 641,
+    "pdbWithRecord": 641,
+    "pubmed": 664,
+    "withRecord": 689
    },
    "title": {
-    "n": 870,
-    "pdb": 686,
-    "pdbWithRecord": 686,
-    "pubmed": 748,
-    "withRecord": 868
+    "n": 867,
+    "pdb": 684,
+    "pdbWithRecord": 684,
+    "pubmed": 746,
+    "withRecord": 865
    },
    "volume": {
-    "n": 787,
-    "pdb": 780,
-    "pdbWithRecord": 780,
-    "pubmed": 781,
-    "withRecord": 785
+    "n": 784,
+    "pdb": 777,
+    "pdbWithRecord": 777,
+    "pubmed": 778,
+    "withRecord": 782
    },
    "year": {
-    "n": 870,
-    "pdb": 850,
-    "pdbWithRecord": 849,
-    "pubmed": 850,
-    "withRecord": 868
+    "n": 867,
+    "pdb": 847,
+    "pdbWithRecord": 846,
+    "pubmed": 847,
+    "withRecord": 865
    }
   },
   "hostClasses": {
@@ -85,16 +85,16 @@
    },
    "mammalian": {
     "forms": {
-     "HEK293 cells": 13,
+     "HEK293 cells": 12,
      "S. frugiperda": 1,
      "mammal environmental sample": 1
     },
     "organisms": {
-     "h sapiens": 13,
+     "h sapiens": 12,
      "m environmental": 1,
      "s frugiperda": 1
     },
-    "papers": 15
+    "papers": 14
    }
   },
   "issuePart": {
@@ -118,7 +118,7 @@
    },
    "number": {
     "drop": 33,
-    "n": 36
+    "n": 35
    },
    "roman": {
     "drop": 1,
@@ -129,8 +129,8 @@
  "excluded": {
   "blindTest": 672,
   "guard": 413,
-  "heldout": 63,
-  "heldoutPapers": 26
+  "heldout": 98,
+  "heldoutPapers": 39
  },
  "hostClasses": {
   "insect": "Spodoptera frugiperda",
@@ -169,9 +169,9 @@
  },
  "pageRanges": null,
  "source": {
-  "lastEdit": "2026-11-20 17:22:23.0",
-  "papers": 870,
-  "withRecord": 868
+  "lastEdit": "2026-12-09 15:42:46.0",
+  "papers": 867,
+  "withRecord": 865
  },
  "titleMarks": {
   "charge": "drop",
