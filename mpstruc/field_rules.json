@@ -48,7 +48,7 @@
     "n": 867,
     "pdb": 847,
     "pdbWithRecord": 846,
-    "pubmed": 847,
+    "pubmed": 846,
     "withRecord": 865
    }
   },
@@ -131,6 +131,36 @@
   "guard": 413,
   "heldout": 98,
   "heldoutPapers": 39
+ },
+ "guard": {
+  "after": {
+   "authors": 138,
+   "issue": 128,
+   "journal": 140,
+   "pages": 127,
+   "title": 136,
+   "volume": 133,
+   "year": 136
+  },
+  "before": {
+   "authors": 138,
+   "issue": 128,
+   "journal": 140,
+   "pages": 127,
+   "title": 136,
+   "volume": 133,
+   "year": 137
+  },
+  "n": {
+   "authors": 142,
+   "issue": 130,
+   "journal": 142,
+   "pages": 134,
+   "title": 142,
+   "volume": 136,
+   "year": 142
+  },
+  "ok": false
  },
  "hostClasses": {
   "insect": "Spodoptera frugiperda",

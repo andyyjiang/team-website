@@ -22,7 +22,7 @@
  },
  "excluded": {
   "guard": 413,
-  "heldout": 743
+  "heldout": 778
  },
  "minN": 20,
  "minShare": 0.6,

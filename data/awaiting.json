@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-03",
+ "updated": "2026-12-10",
  "awaiting": {
   "10AC": {
    "since": "2026-11-06",
@@ -24,41 +24,6 @@
   "10JB": {
    "since": "2026-11-06",
    "released": "2026-08-26",
-   "reason": "To be published"
-  },
-  "10TL": {
-   "since": "2026-11-06",
-   "released": "2026-05-27",
-   "reason": "To be published"
-  },
-  "10TM": {
-   "since": "2026-11-06",
-   "released": "2026-05-27",
-   "reason": "To be published"
-  },
-  "10VS": {
-   "since": "2026-12-03",
-   "released": "2026-12-02",
-   "reason": "To be published"
-  },
-  "10VT": {
-   "since": "2026-12-03",
-   "released": "2026-12-02",
-   "reason": "To be published"
-  },
-  "10VU": {
-   "since": "2026-12-03",
-   "released": "2026-12-02",
-   "reason": "To be published"
-  },
-  "10VV": {
-   "since": "2026-12-03",
-   "released": "2026-12-02",
-   "reason": "To be published"
-  },
-  "10VW": {
-   "since": "2026-12-03",
-   "released": "2026-12-02",
    "reason": "To be published"
   },
   "11BB": {
@@ -566,6 +531,11 @@
    "released": "2026-10-28",
    "reason": "To be published"
   },
+  "27FZ": {
+   "since": "2026-12-10",
+   "released": "2026-12-09",
+   "reason": "To be published"
+  },
   "27XK": {
    "since": "2026-11-06",
    "released": "2026-07-01",
@@ -574,6 +544,21 @@
   "28LV": {
    "since": "2026-12-03",
    "released": "2026-12-02",
+   "reason": "To be published"
+  },
+  "28MC": {
+   "since": "2026-12-10",
+   "released": "2026-09-30",
+   "reason": "To be published"
+  },
+  "28ME": {
+   "since": "2026-12-10",
+   "released": "2026-09-30",
+   "reason": "To be published"
+  },
+  "28NA": {
+   "since": "2026-12-10",
+   "released": "2026-12-09",
    "reason": "To be published"
   },
   "28SV": {
@@ -614,6 +599,16 @@
   "28YV": {
    "since": "2026-12-03",
    "released": "2026-12-02",
+   "reason": "To be published"
+  },
+  "29AB": {
+   "since": "2026-12-10",
+   "released": "2026-12-09",
+   "reason": "To be published"
+  },
+  "29AL": {
+   "since": "2026-12-10",
+   "released": "2026-12-09",
    "reason": "To be published"
   },
   "29KH": {
@@ -681,25 +676,25 @@
    "released": "2026-07-29",
    "reason": "preprint only"
   },
+  "30WC": {
+   "since": "2026-12-10",
+   "released": "2026-07-01",
+   "reason": "To be published"
+  },
   "30ZN": {
    "since": "2026-12-03",
    "released": "2026-12-02",
+   "reason": "To be published"
+  },
+  "31AH": {
+   "since": "2026-12-10",
+   "released": "2026-12-09",
    "reason": "To be published"
   },
   "31AS": {
    "since": "2026-12-03",
    "released": "2026-12-02",
    "reason": "To be published"
-  },
-  "31CJ": {
-   "since": "2026-11-06",
-   "released": "2026-06-24",
-   "reason": "preprint only"
-  },
-  "31CK": {
-   "since": "2026-11-06",
-   "released": "2026-06-24",
-   "reason": "preprint only"
   },
   "31IC": {
    "since": "2026-11-06",
@@ -726,14 +721,44 @@
    "released": "2026-08-19",
    "reason": "preprint only"
   },
+  "35FC": {
+   "since": "2026-12-10",
+   "released": "2026-12-09",
+   "reason": "preprint only"
+  },
+  "35FD": {
+   "since": "2026-12-10",
+   "released": "2026-12-09",
+   "reason": "preprint only"
+  },
+  "35FE": {
+   "since": "2026-12-10",
+   "released": "2026-12-09",
+   "reason": "preprint only"
+  },
+  "35FF": {
+   "since": "2026-12-10",
+   "released": "2026-12-09",
+   "reason": "preprint only"
+  },
+  "35FH": {
+   "since": "2026-12-10",
+   "released": "2026-12-09",
+   "reason": "preprint only"
+  },
+  "35KH": {
+   "since": "2026-12-10",
+   "released": "2026-12-09",
+   "reason": "preprint only"
+  },
   "35TE": {
    "since": "2026-11-06",
    "released": "2026-07-15",
    "reason": "To be published"
   },
-  "35UP": {
-   "since": "2026-12-03",
-   "released": "2026-12-02",
+  "35ZQ": {
+   "since": "2026-12-10",
+   "released": "2026-11-18",
    "reason": "To be published"
   },
   "36AI": {
@@ -789,6 +814,11 @@
   "37NQ": {
    "since": "2026-11-06",
    "released": "2026-10-14",
+   "reason": "To be published"
+  },
+  "37SL": {
+   "since": "2026-12-10",
+   "released": "2026-09-02",
    "reason": "To be published"
   },
   "38LP": {
@@ -891,6 +921,21 @@
    "released": "2026-09-16",
    "reason": "To be published"
   },
+  "46IN": {
+   "since": "2026-12-10",
+   "released": "2026-11-18",
+   "reason": "preprint only"
+  },
+  "46QQ": {
+   "since": "2026-12-10",
+   "released": "2026-11-11",
+   "reason": "To be published"
+  },
+  "46QW": {
+   "since": "2026-12-10",
+   "released": "2026-11-11",
+   "reason": "To be published"
+  },
   "8YRQ": {
    "since": "2026-11-06",
    "released": "2026-06-10",
@@ -931,6 +976,11 @@
    "released": "2026-08-19",
    "reason": "To be published"
   },
+  "9IHB": {
+   "since": "2026-12-10",
+   "released": "2026-09-02",
+   "reason": "To be published"
+  },
   "9KKN": {
    "since": "2026-11-06",
    "released": "2026-05-27",
@@ -956,19 +1006,9 @@
    "released": "2026-06-10",
    "reason": "To be published"
   },
-  "9LFA": {
-   "since": "2026-11-06",
-   "released": "2026-05-27",
-   "reason": "To be published"
-  },
-  "9LFC": {
-   "since": "2026-11-06",
-   "released": "2026-05-27",
-   "reason": "To be published"
-  },
-  "9LFD": {
-   "since": "2026-11-06",
-   "released": "2026-05-27",
+  "9L0A": {
+   "since": "2026-12-10",
+   "released": "2026-07-15",
    "reason": "To be published"
   },
   "9LTT": {
@@ -1111,59 +1151,9 @@
    "released": "2026-11-04",
    "reason": "To be published"
   },
-  "9OKO": {
-   "since": "2026-11-06",
-   "released": "2026-05-27",
-   "reason": "To be published"
-  },
-  "9OKP": {
-   "since": "2026-11-06",
-   "released": "2026-05-27",
-   "reason": "To be published"
-  },
-  "9OKQ": {
-   "since": "2026-11-06",
-   "released": "2026-05-27",
-   "reason": "To be published"
-  },
-  "9OKR": {
-   "since": "2026-11-06",
-   "released": "2026-05-27",
-   "reason": "To be published"
-  },
   "9ONC": {
    "since": "2026-11-06",
    "released": "2026-05-20",
-   "reason": "To be published"
-  },
-  "9OTA": {
-   "since": "2026-11-06",
-   "released": "2026-05-27",
-   "reason": "To be published"
-  },
-  "9OTK": {
-   "since": "2026-11-06",
-   "released": "2026-05-27",
-   "reason": "To be published"
-  },
-  "9OV0": {
-   "since": "2026-11-06",
-   "released": "2026-05-27",
-   "reason": "To be published"
-  },
-  "9OV9": {
-   "since": "2026-11-06",
-   "released": "2026-05-27",
-   "reason": "To be published"
-  },
-  "9OVD": {
-   "since": "2026-11-06",
-   "released": "2026-05-27",
-   "reason": "To be published"
-  },
-  "9OVE": {
-   "since": "2026-11-06",
-   "released": "2026-05-27",
    "reason": "To be published"
   },
   "9OY9": {
@@ -1201,18 +1191,8 @@
    "released": "2026-07-22",
    "reason": "To be published"
   },
-  "9PU5": {
-   "since": "2026-11-06",
-   "released": "2026-05-27",
-   "reason": "To be published"
-  },
-  "9PUD": {
-   "since": "2026-11-06",
-   "released": "2026-05-27",
-   "reason": "To be published"
-  },
-  "9PV0": {
-   "since": "2026-11-06",
+  "9PTS": {
+   "since": "2026-12-10",
    "released": "2026-08-05",
    "reason": "To be published"
   },
@@ -1294,11 +1274,6 @@
   "9R15": {
    "since": "2026-11-06",
    "released": "2026-11-04",
-   "reason": "To be published"
-  },
-  "9R1T": {
-   "since": "2026-11-06",
-   "released": "2026-05-27",
    "reason": "To be published"
   },
   "9R41": {
@@ -1476,11 +1451,6 @@
    "released": "2026-10-21",
    "reason": "To be published"
   },
-  "9T5G": {
-   "since": "2026-11-19",
-   "released": "2026-11-18",
-   "reason": "To be published"
-  },
   "9T5I": {
    "since": "2026-11-19",
    "released": "2026-11-18",
@@ -1490,6 +1460,11 @@
    "since": "2026-11-26",
    "released": "2026-10-07",
    "reason": "accepted, not out yet"
+  },
+  "9TH1": {
+   "since": "2026-12-10",
+   "released": "2026-12-02",
+   "reason": "To be published"
   },
   "9THK": {
    "since": "2026-11-06",
@@ -1569,11 +1544,6 @@
   "9URL": {
    "since": "2026-11-06",
    "released": "2026-11-04",
-   "reason": "To be published"
-  },
-  "9UVA": {
-   "since": "2026-11-06",
-   "released": "2026-05-27",
    "reason": "To be published"
   },
   "9UWV": {
@@ -2106,6 +2076,11 @@
    "released": "2026-10-28",
    "reason": "To be published"
   },
+  "9XCS": {
+   "since": "2026-12-10",
+   "released": "2026-10-28",
+   "reason": "To be published"
+  },
   "9XCT": {
    "since": "2026-11-06",
    "released": "2026-10-28",
@@ -2166,6 +2141,16 @@
    "released": "2026-11-04",
    "reason": "To be published"
   },
+  "9XIF": {
+   "since": "2026-12-10",
+   "released": "2026-11-25",
+   "reason": "To be published"
+  },
+  "9XIG": {
+   "since": "2026-12-10",
+   "released": "2026-11-25",
+   "reason": "To be published"
+  },
   "9XIX": {
    "since": "2026-11-06",
    "released": "2026-09-23",
@@ -2199,11 +2184,6 @@
   "9XJP": {
    "since": "2026-11-06",
    "released": "2026-09-23",
-   "reason": "To be published"
-  },
-  "9XJW": {
-   "since": "2026-11-06",
-   "released": "2026-05-27",
    "reason": "To be published"
   },
   "9XKK": {
@@ -2309,6 +2289,26 @@
   "9XVL": {
    "since": "2026-12-03",
    "released": "2026-12-02",
+   "reason": "To be published"
+  },
+  "9XVZ": {
+   "since": "2026-12-10",
+   "released": "2026-12-09",
+   "reason": "To be published"
+  },
+  "9XXX": {
+   "since": "2026-12-10",
+   "released": "2026-12-09",
+   "reason": "To be published"
+  },
+  "9XXY": {
+   "since": "2026-12-10",
+   "released": "2026-12-09",
+   "reason": "To be published"
+  },
+  "9XY0": {
+   "since": "2026-12-10",
+   "released": "2026-12-09",
    "reason": "To be published"
   },
   "9Y1Q": {
@@ -2461,21 +2461,6 @@
    "released": "2026-08-26",
    "reason": "preprint only"
   },
-  "9Z5O": {
-   "since": "2026-11-06",
-   "released": "2026-11-04",
-   "reason": "To be published"
-  },
-  "9Z5R": {
-   "since": "2026-11-06",
-   "released": "2026-11-04",
-   "reason": "To be published"
-  },
-  "9Z5S": {
-   "since": "2026-11-06",
-   "released": "2026-11-04",
-   "reason": "To be published"
-  },
   "9Z6G": {
    "since": "2026-11-19",
    "released": "2026-11-18",
@@ -2541,6 +2526,11 @@
    "released": "2026-11-18",
    "reason": "To be published"
   },
+  "9ZDR": {
+   "since": "2026-12-10",
+   "released": "2026-12-09",
+   "reason": "To be published"
+  },
   "9ZE9": {
    "since": "2026-12-03",
    "released": "2026-12-02",
@@ -2568,13 +2558,45 @@
   }
  },
  "published": {
+  "10TL": {
+   "on": "2026-12-10",
+   "released": "2026-05-27"
+  },
+  "10TM": {
+   "on": "2026-12-10",
+   "released": "2026-05-27"
+  },
+  "10VS": {
+   "on": "2026-12-10",
+   "released": "2026-12-02"
+  },
+  "10VT": {
+   "on": "2026-12-10",
+   "released": "2026-12-02"
+  },
+  "10VU": {
+   "on": "2026-12-10",
+   "released": "2026-12-02"
+  },
+  "10VV": {
+   "on": "2026-12-10",
+   "released": "2026-12-02"
+  },
+  "10VW": {
+   "on": "2026-12-10",
+   "released": "2026-12-02"
+  },
   "21DF": {
    "on": "2026-11-26",
    "released": "2026-11-11"
   },
-  "30CI": {
-   "on": "2026-12-03",
-   "released": "2026-11-25"
+  "31CJ": {
+   "on": "2026-12-10",
+   "released": "2026-06-24"
+  },
+  "31CK": {
+   "on": "2026-12-10",
+   "released": "2026-06-24"
   },
   "31JS": {
    "on": "2026-11-26",
@@ -2584,6 +2606,10 @@
    "on": "2026-11-19",
    "released": "2026-11-11"
   },
+  "35UP": {
+   "on": "2026-12-10",
+   "released": "2026-12-02"
+  },
   "37LU": {
    "on": "2026-11-26",
    "released": "2026-09-30"
@@ -2592,13 +2618,77 @@
    "on": "2026-11-26",
    "released": "2026-09-30"
   },
-  "43YC": {
-   "on": "2026-11-19",
-   "released": "2026-11-11"
-  },
   "43YG": {
    "on": "2026-11-19",
    "released": "2026-11-11"
+  },
+  "9LFA": {
+   "on": "2026-12-10",
+   "released": "2026-05-27"
+  },
+  "9LFC": {
+   "on": "2026-12-10",
+   "released": "2026-05-27"
+  },
+  "9LFD": {
+   "on": "2026-12-10",
+   "released": "2026-05-27"
+  },
+  "9OKO": {
+   "on": "2026-12-10",
+   "released": "2026-05-27"
+  },
+  "9OKP": {
+   "on": "2026-12-10",
+   "released": "2026-05-27"
+  },
+  "9OKQ": {
+   "on": "2026-12-10",
+   "released": "2026-05-27"
+  },
+  "9OKR": {
+   "on": "2026-12-10",
+   "released": "2026-05-27"
+  },
+  "9OTA": {
+   "on": "2026-12-10",
+   "released": "2026-05-27"
+  },
+  "9OTK": {
+   "on": "2026-12-10",
+   "released": "2026-05-27"
+  },
+  "9OV0": {
+   "on": "2026-12-10",
+   "released": "2026-05-27"
+  },
+  "9OV9": {
+   "on": "2026-12-10",
+   "released": "2026-05-27"
+  },
+  "9OVD": {
+   "on": "2026-12-10",
+   "released": "2026-05-27"
+  },
+  "9OVE": {
+   "on": "2026-12-10",
+   "released": "2026-05-27"
+  },
+  "9PU5": {
+   "on": "2026-12-10",
+   "released": "2026-05-27"
+  },
+  "9PUD": {
+   "on": "2026-12-10",
+   "released": "2026-05-27"
+  },
+  "9PV0": {
+   "on": "2026-12-10",
+   "released": "2026-08-05"
+  },
+  "9R1T": {
+   "on": "2026-12-10",
+   "released": "2026-05-27"
   },
   "9R1U": {
    "on": "2026-11-26",
@@ -2620,13 +2710,37 @@
    "on": "2026-11-26",
    "released": "2026-08-19"
   },
+  "9T5G": {
+   "on": "2026-12-10",
+   "released": "2026-11-18"
+  },
+  "9UVA": {
+   "on": "2026-12-10",
+   "released": "2026-05-27"
+  },
   "9WLS": {
    "on": "2026-11-26",
    "released": "2026-06-17"
   },
+  "9XJW": {
+   "on": "2026-12-10",
+   "released": "2026-05-27"
+  },
   "9YED": {
    "on": "2026-11-26",
    "released": "2026-06-10"
+  },
+  "9Z5O": {
+   "on": "2026-12-10",
+   "released": "2026-11-04"
+  },
+  "9Z5R": {
+   "on": "2026-12-10",
+   "released": "2026-11-04"
+  },
+  "9Z5S": {
+   "on": "2026-12-10",
+   "released": "2026-11-04"
   }
  }
 }
