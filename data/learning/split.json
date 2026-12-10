@@ -14,6 +14,11 @@
    "arrivals": 56,
    "split": "heldout",
    "week": "2026-11-16"
+  },
+  {
+   "arrivals": 31,
+   "split": "heldout",
+   "week": "2026-12-07"
   }
  ],
  "blind": {
@@ -30,24 +35,25 @@
    "test:heldout": 672
   },
   "curator_edits.jsonl": {
-   "heldout": 15,
+   "heldout": 17,
    "train": 20
   },
   "feedback.jsonl": {
    "heldout": 5
   },
   "pairs.jsonl": {
-   "change:heldout": 7,
+   "change:heldout": 11,
    "change:train": 2,
-   "miss:heldout": 26,
+   "miss:heldout": 34,
    "miss:train": 32,
-   "pair:heldout": 30,
+   "pair:heldout": 53,
    "pair:train": 61
   }
  },
  "cutoff": "2026-11-16",
  "heldoutFraction": 0.25,
  "heldoutSnapshots": [
+  "951b7831408b",
   "ed353fa9e818",
   "f9c6a4396a18"
  ],

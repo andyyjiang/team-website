@@ -1,6 +1,11 @@
 {
- "updated": "2026-12-09",
- "last": null,
+ "updated": "2026-12-10",
+ "last": {
+  "date": "2026-12-10",
+  "fixed": 2,
+  "new": 11,
+  "kept": []
+ },
  "open": {
   "10BW|described_not_related|": {
    "k": "G03-S076-P0003",
@@ -52,7 +57,7 @@
    "pdb": "1BMF",
    "check": "repeated_in_subgroup",
    "sev": "w",
-   "msg": "Listed 2 times within subgroup G03-S132: G03-S132-P0001, G03-S132-P0005-R002",
+   "msg": "Listed 2 times within subgroup G03-S132: G03-S132-P0001, G03-S132-P0005-R003",
    "fp": "353189684fef",
    "first": "2026-10-31"
   },
@@ -80,7 +85,7 @@
    "check": "doi_conflict",
    "sev": "w",
    "msg": "PubMed ID matches the PDB, but DOI '10.1074/jbc.271.34.20669' differs from the PDB's '10.1074/jbc.271.34.20676'",
-   "fp": "5841922b3b05",
+   "fp": "df53c04d7c25",
    "first": "2026-10-31"
   },
   "1LNH|doi_conflict|": {
@@ -98,7 +103,7 @@
    "check": "pdb_obsolete",
    "sev": "w",
    "msg": "Related 1OJB: superseded: 1OJB → 2XFU",
-   "fp": "32212d0b031f",
+   "fp": "47615bddc7a1",
    "first": "2026-10-31"
   },
   "1PRC|citation_differs_from_pdb|": {
@@ -278,7 +283,7 @@
    "check": "described_not_related",
    "sev": "w",
    "msg": "Description cites 2PVY, 2PVW, 2PVX but its related list does not include them",
-   "fp": "a96c0aa88c2d",
+   "fp": "f9c05eccb563",
    "first": "2026-10-31"
   },
   "2ZUQ|resolution_differs_from_pdb|": {
@@ -314,7 +319,7 @@
    "check": "broken_entity",
    "sev": "w",
    "msg": "description: malformed 'Aring;' (displayed as 'Å')",
-   "fp": "0edcf1bb93a6",
+   "fp": "7bd865859cf9",
    "first": "2026-10-31"
   },
   "3ARC|pdb_obsolete|": {
@@ -440,7 +445,7 @@
    "check": "resolution_differs_from_pdb",
    "sev": "w",
    "msg": "mpstruc resolution 3.6 Å, PDB reports 3.54 Å",
-   "fp": "2bb5e04a060f",
+   "fp": "3fa75d9cd8fc",
    "first": "2026-10-31"
   },
   "3T0S|resolution_differs_from_pdb|": {
@@ -476,7 +481,7 @@
    "check": "pdb_obsolete",
    "sev": "w",
    "msg": "Related 3VVQ: superseded: 3VVQ → 3WBN",
-   "fp": "249ab3b55996",
+   "fp": "72e136a2ac17",
    "first": "2026-10-31"
   },
   "3VZT|described_not_related|": {
@@ -485,7 +490,7 @@
    "check": "described_not_related",
    "sev": "w",
    "msg": "Description cites 3ZVU but its related list does not include it",
-   "fp": "6986b45e361e",
+   "fp": "76d35ce410b7",
    "first": "2026-10-31"
   },
   "3WXV|pdb_obsolete|": {
@@ -593,7 +598,7 @@
    "check": "pdb_obsolete",
    "sev": "w",
    "msg": "Related 4OYG: superseded: 4OYG → 5CFY",
-   "fp": "8e8ea6b0cf70",
+   "fp": "d2f2c268ee32",
    "first": "2026-10-31"
   },
   "4P6J|unknown_domain|": {
@@ -602,7 +607,7 @@
    "check": "unknown_domain",
    "sev": "w",
    "msg": "taxonomicDomain 'Unclassified'",
-   "fp": "09ea6a1531a2",
+   "fp": "9bdf14e89e77",
    "first": "2026-10-31"
   },
   "4P6V|pdb_obsolete|": {
@@ -611,7 +616,7 @@
    "check": "pdb_obsolete",
    "sev": "w",
    "msg": "superseded: 4P6V → 8ACY",
-   "fp": "16d42852c535",
+   "fp": "3e6ac13327dd",
    "first": "2026-10-31"
   },
   "4P79|resolution_differs_from_pdb|": {
@@ -674,7 +679,7 @@
    "check": "unknown_entity",
    "sev": "w",
    "msg": "description: &alfa; is not an HTML entity (displayed as 'α')",
-   "fp": "c98c906f5666",
+   "fp": "03c85fa2b7cc",
    "first": "2026-10-31"
   },
   "4WZ7|resolution_differs_from_pdb|": {
@@ -692,7 +697,7 @@
    "check": "self_related",
    "sev": "w",
    "msg": "Entry lists itself as related",
-   "fp": "625e1a271609",
+   "fp": "f15012ba00e0",
    "first": "2026-10-31"
   },
   "5A40|pdb_obsolete|5A41": {
@@ -764,7 +769,7 @@
    "check": "unknown_entity",
    "sev": "w",
    "msg": "description: &Ariing; is not an HTML entity (displayed as 'Å')",
-   "fp": "02362aacb35c",
+   "fp": "97ee1fdd5519",
    "first": "2026-10-31"
   },
   "5LDV|missing_field|": {
@@ -800,7 +805,7 @@
    "check": "citation_differs_from_pdb",
    "sev": "w",
    "msg": "Primary citation 'Ultrafast structural changes within a photosynthetic reaction centre.' differs from the PDB's 'From Macrocrystals to Microcrystals: A Strategy for Membrane Protein Serial Crystallography.' (2017)",
-   "fp": "bf893cad6e3d",
+   "fp": "b303382f1516",
    "first": "2026-10-31"
   },
   "5OO6|pdb_id_points_elsewhere|": {
@@ -809,7 +814,7 @@
    "check": "pdb_id_points_elsewhere",
    "sev": "e",
    "msg": "PDB 5OO6 is 'Complex of human nuclear cap-binding complex with ARS2 C-terminal peptide' (X-RAY DIFFRACTION), which does not match 'AcrABZ-TolC tripartite multi drug efflux pump with bound puromycin (asymmetric structure)'; its citation differs too. Wrong PDB ID?",
-   "fp": "f45f00fa689e",
+   "fp": "96658eff70d1",
    "first": "2026-10-31"
   },
   "5OO6|resolution_differs_from_pdb|": {
@@ -818,7 +823,7 @@
    "check": "resolution_differs_from_pdb",
    "sev": "w",
    "msg": "mpstruc resolution 5.9 Å, PDB reports 2.8 Å",
-   "fp": "f45f00fa689e",
+   "fp": "96658eff70d1",
    "first": "2026-10-31"
   },
   "5TSI|pdb_obsolete|": {
@@ -899,7 +904,7 @@
    "check": "self_related",
    "sev": "w",
    "msg": "Entry lists itself as related",
-   "fp": "01321e02ab70",
+   "fp": "afa9f0615a7a",
    "first": "2026-10-31"
   },
   "6BPN|missing_field|": {
@@ -917,7 +922,7 @@
    "check": "resolution_differs_from_pdb",
    "sev": "w",
    "msg": "mpstruc resolution 2.52 Å, PDB reports 2.86 Å",
-   "fp": "316a008acd64",
+   "fp": "5c9f4dbfb4d4",
    "first": "2026-10-31"
   },
   "6CSM|citation_differs_from_pdb|": {
@@ -944,7 +949,7 @@
    "check": "citation_differs_from_pdb",
    "sev": "w",
    "msg": "Primary citation 'Structural bases of TRP channel TRPV6 allosteric modulation by 2-APB.' differs from the PDB's 'A ligand-induced structural change in fatty acid-binding protein 1 is associated with potentiation of peroxisome proliferator-activated receptor alpha agonists.' (2019)",
-   "fp": "79aa2a17abe2",
+   "fp": "93a3387b495a",
    "first": "2026-10-31"
   },
   "6DO7|resolution_vs_method|": {
@@ -953,7 +958,7 @@
    "check": "resolution_vs_method",
    "sev": "w",
    "msg": "mpstruc gives 3.45 Å, but the PDB entry is SOLUTION NMR (no resolution)",
-   "fp": "79aa2a17abe2",
+   "fp": "93a3387b495a",
    "first": "2026-10-31"
   },
   "6ETI|described_not_related|": {
@@ -998,7 +1003,7 @@
    "check": "unterminated_entity",
    "sev": "w",
    "msg": "description: '&Aring' is missing its ';'",
-   "fp": "1b93d3efefac",
+   "fp": "f13dbe17a774",
    "first": "2026-10-31"
   },
   "6GIE|resolution_differs_from_pdb|": {
@@ -1016,7 +1021,7 @@
    "check": "pdb_id_points_elsewhere",
    "sev": "e",
    "msg": "PDB 6IJ6 is 'Crystal structure of PETase S121E, D186H, R280A mutant from Ideonella sakaiensis' (X-RAY DIFFRACTION), which does not match 'KDEL receptor with bound nanobody'; its citation differs too. Wrong PDB ID?",
-   "fp": "ab47021ed627",
+   "fp": "006c8ca72e49",
    "first": "2026-10-31"
   },
   "6IJ6|resolution_differs_from_pdb|": {
@@ -1025,7 +1030,7 @@
    "check": "resolution_differs_from_pdb",
    "sev": "w",
    "msg": "mpstruc resolution 2.23 Å, PDB reports 1.95 Å",
-   "fp": "ab47021ed627",
+   "fp": "006c8ca72e49",
    "first": "2026-10-31"
   },
   "6IQL|missing_field|": {
@@ -1037,21 +1042,12 @@
    "fp": "b379326d1ec2",
    "first": "2026-10-31"
   },
-  "6JG3|resolution_differs_from_pdb|": {
-   "k": "G03-S038-P0014-D002",
-   "pdb": "6JG3",
-   "check": "resolution_differs_from_pdb",
-   "sev": "w",
-   "msg": "mpstruc resolution 6.3 Å, PDB reports 6.1 Å",
-   "fp": "4f6f908e7e69",
-   "first": "2026-10-31"
-  },
   "6LZ0|described_not_related|": {
    "k": "G03-S102-P0042-D001",
    "pdb": "6LZ0",
    "check": "described_not_related",
    "sev": "w",
-   "msg": "Description cites 7CKR, 7CKO, 7DA5 but its related list does not include them (listed elsewhere: 7CKR at G03-S102-P0042-R002; 7CKO at G03-S102-P0042-R003; 7DA5 at G03-S102-P0042-R001)",
+   "msg": "Description cites 7CKR, 7CKO, 7DA5 but its related list does not include them (listed elsewhere: 7CKR at G03-S102-P0042-R001; 7CKO at G03-S102-P0042-R003; 7DA5 at G03-S102-P0042-R002)",
    "fp": "777c190c7d3a",
    "first": "2026-10-31"
   },
@@ -1070,7 +1066,7 @@
    "check": "resolution_differs_from_pdb",
    "sev": "w",
    "msg": "mpstruc resolution 1.75 Å, PDB reports 2.9 Å",
-   "fp": "9525188272a6",
+   "fp": "a59c69d76531",
    "first": "2026-10-31"
   },
   "6QEX|resolution_differs_from_pdb|": {
@@ -1088,7 +1084,7 @@
    "check": "broken_entity",
    "sev": "w",
    "msg": "description: malformed '& Aring;' (displayed as 'Å')",
-   "fp": "e266bcca38fc",
+   "fp": "88a6876d4d94",
    "first": "2026-10-31"
   },
   "6REX|pdb_obsolete|6REW": {
@@ -1097,7 +1093,7 @@
    "check": "pdb_obsolete",
    "sev": "w",
    "msg": "Related 6REW: superseded: 6REW → 6YC3",
-   "fp": "07b94915f471",
+   "fp": "b7ff9a434153",
    "first": "2026-10-31"
   },
   "6RV2|broken_entity|": {
@@ -1106,7 +1102,7 @@
    "check": "broken_entity",
    "sev": "w",
    "msg": "bibliography[0].authors: malformed '&uml;' (left as '¨'; probably ü)",
-   "fp": "8ea53fa8d7bc",
+   "fp": "aac3fb38d3a0",
    "first": "2026-10-31"
   },
   "6RZ6|described_not_related|": {
@@ -1114,7 +1110,7 @@
    "pdb": "6RZ6",
    "check": "described_not_related",
    "sev": "w",
-   "msg": "Description cites 6R7Z but its related list does not include it (listed elsewhere: 6R7Z at G03-S033-P0005-R003)",
+   "msg": "Description cites 6R7Z but its related list does not include it (listed elsewhere: 6R7Z at G03-S033-P0005-R002)",
    "fp": "c9fa6089ea32",
    "first": "2026-10-31"
   },
@@ -1151,7 +1147,7 @@
    "check": "unknown_domain",
    "sev": "w",
    "msg": "taxonomicDomain 'Unclassified'",
-   "fp": "059beddd7f47",
+   "fp": "93ceb7cb0429",
    "first": "2026-10-31"
   },
   "6U49|unterminated_entity|": {
@@ -1169,7 +1165,7 @@
    "check": "missing_field",
    "sev": "w",
    "msg": "taxonomicDomain is empty",
-   "fp": "35eac05066fd",
+   "fp": "ef851e9b5e6c",
    "first": "2026-10-31"
   },
   "6WTI|resolution_differs_from_pdb|": {
@@ -1250,7 +1246,7 @@
    "check": "unterminated_entity",
    "sev": "w",
    "msg": "bibliography[0].authors: '&Ouml' is missing its ';'",
-   "fp": "3ff28f0b13a6",
+   "fp": "120c5e7673d2",
    "first": "2026-10-31"
   },
   "7ARD|unterminated_entity|": {
@@ -1268,7 +1264,7 @@
    "check": "unclosed_link",
    "sev": "w",
    "msg": "description: 1 <a> vs 0 </a>",
-   "fp": "50c836d4cbab",
+   "fp": "df502ce65c90",
    "first": "2026-10-31"
   },
   "7D2K|repeated_in_subgroup|": {
@@ -1276,7 +1272,7 @@
    "pdb": "7D2K",
    "check": "repeated_in_subgroup",
    "sev": "w",
-   "msg": "Listed 2 times within subgroup G03-S039: G03-S039-P0034-D003, G03-S039-P0035-D003-R004",
+   "msg": "Listed 2 times within subgroup G03-S039: G03-S039-P0034-D003, G03-S039-P0035-D003-R001",
    "fp": "1273636e5d10",
    "first": "2026-10-31"
   },
@@ -1286,7 +1282,7 @@
    "check": "pdb_obsolete",
    "sev": "w",
    "msg": "Related 7DDG: superseded: 7DDG → 7EVX",
-   "fp": "8c996fc41632",
+   "fp": "953c81e191c7",
    "first": "2026-10-31"
   },
   "7D91|pdb_obsolete|7DDJ": {
@@ -1295,7 +1291,7 @@
    "check": "pdb_obsolete",
    "sev": "w",
    "msg": "Related 7DDJ: superseded: 7DDJ → 7WYT",
-   "fp": "8c996fc41632",
+   "fp": "953c81e191c7",
    "first": "2026-10-31"
   },
   "7F8U|described_not_related|": {
@@ -1322,7 +1318,7 @@
    "check": "unknown_entity",
    "sev": "w",
    "msg": "description: &Ariing; is not an HTML entity (displayed as 'Å')",
-   "fp": "73c974521573",
+   "fp": "f4bd188fc758",
    "first": "2026-10-31"
   },
   "7L2P|pdb_unknown|72LR": {
@@ -1331,7 +1327,7 @@
    "check": "pdb_unknown",
    "sev": "e",
    "msg": "Related 72LR: Not a current, unreleased or removed PDB entry",
-   "fp": "a88060a36b4e",
+   "fp": "40d58f5a8408",
    "first": "2026-10-31"
   },
   "7NK2|pdb_id_points_elsewhere|": {
@@ -1376,7 +1372,7 @@
    "check": "pdb_id_case",
    "sev": "w",
    "msg": "Related 7RPj: '7RPj' should be '7RPJ' (PDB IDs are upper case)",
-   "fp": "0a70e30270f0",
+   "fp": "67156a1a2b81",
    "first": "2026-10-31"
   },
   "7T6V|resolution_differs_from_pdb|": {
@@ -1412,7 +1408,7 @@
    "check": "pdb_id_case",
    "sev": "w",
    "msg": "Related 7vMS: '7vMS' should be '7VMS' (PDB IDs are upper case)",
-   "fp": "d3dd25b73bd8",
+   "fp": "19a6c0ca68fd",
    "first": "2026-10-31"
   },
   "7W0L|described_not_related|": {
@@ -1421,7 +1417,7 @@
    "check": "described_not_related",
    "sev": "w",
    "msg": "Description cites 7W0N but its related list does not include it",
-   "fp": "240c74b54b73",
+   "fp": "b48de756bcb5",
    "first": "2026-10-31"
   },
   "7W7T|resolution_differs_from_pdb|": {
@@ -1430,7 +1426,7 @@
    "check": "resolution_differs_from_pdb",
    "sev": "w",
    "msg": "mpstruc resolution 2.9 Å, PDB reports 3.4 Å",
-   "fp": "f2a9bf22a2ea",
+   "fp": "c24eec249280",
    "first": "2026-10-31"
   },
   "7XKK|resolution_differs_from_pdb|": {
@@ -1439,7 +1435,7 @@
    "check": "resolution_differs_from_pdb",
    "sev": "w",
    "msg": "mpstruc resolution 2.2 Å, PDB reports 3.2 Å",
-   "fp": "84ed26e70af0",
+   "fp": "2641441f3e35",
    "first": "2026-10-31"
   },
   "7XOW|pdb_obsolete|7XOX": {
@@ -1484,7 +1480,7 @@
    "check": "resolution_differs_from_pdb",
    "sev": "w",
    "msg": "mpstruc resolution 3.2 Å, PDB reports 3.7 Å",
-   "fp": "03e7abfd4368",
+   "fp": "589e810c435f",
    "first": "2026-10-31"
   },
   "8AT1|pdb_id_points_elsewhere|": {
@@ -1569,7 +1565,7 @@
    "first": "2026-10-31"
   },
   "8HCD|pdb_id_points_elsewhere|": {
-   "k": "G03-S051-P0167",
+   "k": "G03-S051-P0166",
    "pdb": "8HCD",
    "check": "pdb_id_points_elsewhere",
    "sev": "e",
@@ -1578,7 +1574,7 @@
    "first": "2026-10-31"
   },
   "8HCD|resolution_differs_from_pdb|": {
-   "k": "G03-S051-P0167",
+   "k": "G03-S051-P0166",
    "pdb": "8HCD",
    "check": "resolution_differs_from_pdb",
    "sev": "w",
@@ -1592,16 +1588,7 @@
    "check": "described_not_related",
    "sev": "w",
    "msg": "Description cites 8J6D but its related list does not include it",
-   "fp": "ee7e7337de22",
-   "first": "2026-10-31"
-  },
-  "8INZ|resolution_differs_from_pdb|": {
-   "k": "G03-S037-P0094",
-   "pdb": "8INZ",
-   "check": "resolution_differs_from_pdb",
-   "sev": "w",
-   "msg": "mpstruc resolution 3.19 Å, PDB reports 2.72 Å",
-   "fp": "657df9f84c66",
+   "fp": "ca9e72925eb2",
    "first": "2026-10-31"
   },
   "8J3V|resolution_unparseable|": {
@@ -1691,7 +1678,7 @@
    "check": "pdb_id_case",
    "sev": "w",
    "msg": "Related 8Si3: '8Si3' should be '8SI3' (PDB IDs are upper case)",
-   "fp": "85c2b9ad1973",
+   "fp": "49b239a6457a",
    "first": "2026-10-31"
   },
   "8SI2|pdb_id_case|8SI4": {
@@ -1700,7 +1687,7 @@
    "check": "pdb_id_case",
    "sev": "w",
    "msg": "Related 8Si4: '8Si4' should be '8SI4' (PDB IDs are upper case)",
-   "fp": "85c2b9ad1973",
+   "fp": "49b239a6457a",
    "first": "2026-10-31"
   },
   "8T7H|citation_preprint|": {
@@ -1736,7 +1723,7 @@
    "check": "malformed_markup",
    "sev": "w",
    "msg": "description: unexpected tag(s) <ahref>",
-   "fp": "e814ef06401e",
+   "fp": "92901c277dc7",
    "first": "2026-10-31"
   },
   "8TK8|resolution_differs_from_pdb|": {
@@ -1745,7 +1732,7 @@
    "check": "resolution_differs_from_pdb",
    "sev": "w",
    "msg": "mpstruc resolution 3.49 Å, PDB reports 2.7 Å",
-   "fp": "e814ef06401e",
+   "fp": "92901c277dc7",
    "first": "2026-10-31"
   },
   "8UCD|resolution_differs_from_pdb|": {
@@ -1767,7 +1754,7 @@
    "first": "2026-10-31"
   },
   "8W1Z|missing_field|": {
-   "k": "G03-S051-P0208",
+   "k": "G03-S051-P0207",
    "pdb": "8W1Z",
    "check": "missing_field",
    "sev": "w",
@@ -1785,12 +1772,12 @@
    "first": "2026-10-31"
   },
   "8XFT|self_related|": {
-   "k": "G03-S051-P0195",
+   "k": "G03-S051-P0194",
    "pdb": "8XFT",
    "check": "self_related",
    "sev": "w",
    "msg": "Entry lists itself as related",
-   "fp": "8166917742a9",
+   "fp": "910281a01852",
    "first": "2026-10-31"
   },
   "8XLR|citation_differs_from_pdb|": {
@@ -1803,12 +1790,12 @@
    "first": "2026-10-31"
   },
   "8XOG|missing_field|": {
-   "k": "G03-S051-P0182",
+   "k": "G03-S051-P0181",
    "pdb": "8XOG",
    "check": "missing_field",
    "sev": "w",
    "msg": "taxonomicDomain is empty",
-   "fp": "32dbf8a89e23",
+   "fp": "93799fe42ae2",
    "first": "2026-10-31"
   },
   "8YPU|citation_differs_from_pdb|": {
@@ -1839,7 +1826,7 @@
    "first": "2026-10-31"
   },
   "8ZX4|resolution_differs_from_pdb|": {
-   "k": "G03-S051-P0190-D001",
+   "k": "G03-S051-P0189-D001",
    "pdb": "8ZX4",
    "check": "resolution_differs_from_pdb",
    "sev": "w",
@@ -1852,7 +1839,7 @@
    "pdb": "9B5Z",
    "check": "described_not_related",
    "sev": "w",
-   "msg": "Description cites 8QOJ, 8R7Q, 8R7R but its related list does not include them (listed elsewhere: 8QOJ at G03-S040-P0002-D002-R003; 8R7Q at G03-S040-P0002-D002-R001; 8R7R at G03-S040-P0002-D002-R002)",
+   "msg": "Description cites 8QOJ, 8R7Q, 8R7R but its related list does not include them (listed elsewhere: 8QOJ at G03-S040-P0002-D002-R003; 8R7Q at G03-S040-P0002-D002-R002; 8R7R at G03-S040-P0002-D002-R001)",
    "fp": "ff9c710678d2",
    "first": "2026-10-31"
   },
@@ -1880,7 +1867,7 @@
    "check": "described_not_related",
    "sev": "w",
    "msg": "Description cites 9EGS but its related list does not include it",
-   "fp": "5e434ad2f4ba",
+   "fp": "e47ad83861aa",
    "first": "2026-10-31"
   },
   "9ETZ|citation_differs_from_pdb|": {
@@ -1898,7 +1885,7 @@
    "check": "self_related",
    "sev": "w",
    "msg": "Entry lists itself as related",
-   "fp": "be410202e319",
+   "fp": "ad1f38b12e48",
    "first": "2026-10-31"
   },
   "9GS2|described_not_related|": {
@@ -1943,16 +1930,16 @@
    "check": "self_related",
    "sev": "w",
    "msg": "Entry lists itself as related",
-   "fp": "39f1bcdd1b75",
+   "fp": "949d05873dfd",
    "first": "2026-10-31"
   },
   "9M88|resolution_differs_from_pdb|": {
-   "k": "G03-S051-P0191-D003",
+   "k": "G03-S051-P0190-D003",
    "pdb": "9M88",
    "check": "resolution_differs_from_pdb",
    "sev": "w",
    "msg": "mpstruc resolution 3.83 Å, PDB reports 3.1 Å",
-   "fp": "1cf6f94f99b2",
+   "fp": "d2e266f3b806",
    "first": "2026-10-31"
   },
   "9P6B|citation_differs_from_pdb|": {
@@ -1973,6 +1960,24 @@
    "fp": "87716c4a11e6",
    "first": "2026-10-31"
   },
+  "9PJK|pdb_id_points_elsewhere|": {
+   "k": "G03-S051-P0094-D004",
+   "pdb": "9PJK",
+   "check": "pdb_id_points_elsewhere",
+   "sev": "e",
+   "msg": "PDB 9PJK is 'Tetraketide synthase in complex with hexanoyl-CoA' (X-RAY DIFFRACTION), which does not match '5-HT1A serotonin receptor - Gi complex, with bound ST171'; its citation differs too. Wrong PDB ID?",
+   "fp": "87716c4a11e6",
+   "first": "2026-12-10"
+  },
+  "9PJK|resolution_differs_from_pdb|": {
+   "k": "G03-S051-P0094-D004",
+   "pdb": "9PJK",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 2.4 Å, PDB reports 1.969 Å",
+   "fp": "87716c4a11e6",
+   "first": "2026-12-10"
+  },
   "9PYM|missing_field|": {
    "k": "G03-S115-P0003",
    "pdb": "9PYM",
@@ -1981,6 +1986,15 @@
    "msg": "species is empty",
    "fp": "37a82c3b8c92",
    "first": "2026-10-31"
+  },
+  "9QUQ|resolution_differs_from_pdb|": {
+   "k": "G03-S041-P0078-D004",
+   "pdb": "9QUQ",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 2.92 Å, PDB reports 3.28 Å",
+   "fp": "049932a3fc1a",
+   "first": "2026-12-10"
   },
   "9QZQ|missing_field|": {
    "k": "G03-S112-P0003-D004",
@@ -1996,7 +2010,7 @@
    "pdb": "9SIE",
    "check": "described_not_related",
    "sev": "w",
-   "msg": "Description cites 9XB9 but its related list does not include it (listed elsewhere: 9XB9 at G03-S037-P0098-D003-R003)",
+   "msg": "Description cites 9XB9 but its related list does not include it (listed elsewhere: 9XB9 at G03-S037-P0098-D003-R002)",
    "fp": "f50474b05d9d",
    "first": "2026-10-31"
   },
@@ -2006,7 +2020,7 @@
    "check": "described_not_related",
    "sev": "w",
    "msg": "Description cites 32FD but its related list does not include it",
-   "fp": "f54a9bd8a7c2",
+   "fp": "573a9e38a4ae",
    "first": "2026-11-06"
   },
   "9T9P|resolution_differs_from_pdb|": {
@@ -2114,7 +2128,7 @@
    "check": "malformed_markup",
    "sev": "w",
    "msg": "description: unexpected tag(s) <super>",
-   "fp": "0746b565d746",
+   "fp": "f2aab5136187",
    "first": "2026-10-31"
   },
   "9YWV|described_not_related|": {
@@ -2125,7 +2139,102 @@
    "msg": "Description cites 9YWU but its related list does not include it",
    "fp": "2320d3af9b84",
    "first": "2026-11-19"
+  },
+  "9ZJD|repeated_in_subgroup|": {
+   "k": "G03-S051-P0152-D001",
+   "pdb": "9ZJD",
+   "check": "repeated_in_subgroup",
+   "sev": "w",
+   "msg": "Listed 2 times within subgroup G03-S051: G03-S051-P0152-D001, G03-S051-P0209-R006",
+   "fp": "b71289353524",
+   "first": "2026-12-10"
+  },
+  "9ZJD|repeated_in_subgroup|9ZJE": {
+   "k": "G03-S051-P0152-D001",
+   "pdb": "9ZJD",
+   "check": "repeated_in_subgroup",
+   "sev": "w",
+   "msg": "Related 9ZJE: Listed 2 times within subgroup G03-S051: G03-S051-P0152-D001-R001, G03-S051-P0209",
+   "fp": "b71289353524",
+   "first": "2026-12-10"
+  },
+  "9ZJF|repeated_in_subgroup|": {
+   "k": "G03-S051-P0197-D001",
+   "pdb": "9ZJF",
+   "check": "repeated_in_subgroup",
+   "sev": "w",
+   "msg": "Listed 2 times within subgroup G03-S051: G03-S051-P0197-D001, G03-S051-P0209-R005",
+   "fp": "53c5e10bdab3",
+   "first": "2026-12-10"
+  },
+  "9ZJH|described_not_related|": {
+   "k": "G03-S051-P0035-D023",
+   "pdb": "9ZJH",
+   "check": "described_not_related",
+   "sev": "w",
+   "msg": "Description cites 9ZJI, 9ZJJ, 9ZJK but its related list does not include them (listed elsewhere: 9ZJI at G03-S051-P0035-D024, G03-S051-P0209-R001; 9ZJJ at G03-S051-P0035-D025, G03-S051-P0209-R007; 9ZJK at G03-S051-P0035-D026, G03-S051-P0209-R003)",
+   "fp": "df1d0e5fe97d",
+   "first": "2026-12-10"
+  },
+  "9ZJH|repeated_in_subgroup|": {
+   "k": "G03-S051-P0035-D023",
+   "pdb": "9ZJH",
+   "check": "repeated_in_subgroup",
+   "sev": "w",
+   "msg": "Listed 2 times within subgroup G03-S051: G03-S051-P0035-D023, G03-S051-P0209-R002",
+   "fp": "df1d0e5fe97d",
+   "first": "2026-12-10"
+  },
+  "9ZJI|repeated_in_subgroup|": {
+   "k": "G03-S051-P0035-D024",
+   "pdb": "9ZJI",
+   "check": "repeated_in_subgroup",
+   "sev": "w",
+   "msg": "Listed 2 times within subgroup G03-S051: G03-S051-P0035-D024, G03-S051-P0209-R001",
+   "fp": "1e6630671046",
+   "first": "2026-12-10"
+  },
+  "9ZJJ|repeated_in_subgroup|": {
+   "k": "G03-S051-P0035-D025",
+   "pdb": "9ZJJ",
+   "check": "repeated_in_subgroup",
+   "sev": "w",
+   "msg": "Listed 2 times within subgroup G03-S051: G03-S051-P0035-D025, G03-S051-P0209-R007",
+   "fp": "76540cd9515f",
+   "first": "2026-12-10"
+  },
+  "9ZJK|repeated_in_subgroup|": {
+   "k": "G03-S051-P0035-D026",
+   "pdb": "9ZJK",
+   "check": "repeated_in_subgroup",
+   "sev": "w",
+   "msg": "Listed 2 times within subgroup G03-S051: G03-S051-P0035-D026, G03-S051-P0209-R003",
+   "fp": "3e012be0ff75",
+   "first": "2026-12-10"
   }
  },
- "resolved": []
+ "resolved": [
+  {
+   "id": "8INZ|resolution_differs_from_pdb|",
+   "pdb": "8INZ",
+   "k": "G03-S037-P0094",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 3.19 Å, PDB reports 2.72 Å",
+   "first": "2026-10-31",
+   "fixed": "2026-12-10",
+   "by": "mpstruc"
+  },
+  {
+   "id": "6JG3|resolution_differs_from_pdb|",
+   "pdb": "6JG3",
+   "k": "G03-S038-P0014-D002",
+   "check": "resolution_differs_from_pdb",
+   "sev": "w",
+   "msg": "mpstruc resolution 6.3 Å, PDB reports 6.1 Å",
+   "first": "2026-10-31",
+   "fixed": "2026-12-10",
+   "by": "mpstruc"
+  }
+ ]
 }
