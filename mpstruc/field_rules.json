@@ -129,8 +129,8 @@
  "excluded": {
   "blindTest": 672,
   "guard": 413,
-  "heldout": 98,
-  "heldoutPapers": 39
+  "heldout": 100,
+  "heldoutPapers": 40
  },
  "guard": {
   "after": {
@@ -199,7 +199,7 @@
  },
  "pageRanges": null,
  "source": {
-  "lastEdit": "2026-12-09 15:42:46.0",
+  "lastEdit": "2026-12-11 19:30:29.0",
   "papers": 867,
   "withRecord": 865
  },

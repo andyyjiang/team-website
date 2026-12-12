@@ -3,7 +3,7 @@
  "excluded": {
   "blindTest": 672,
   "guard": 413,
-  "heldout": 98
+  "heldout": 100
  },
  "rules": {
   "antibody": {
@@ -103,7 +103,7 @@
   }
  },
  "source": {
-  "lastEdit": "2026-12-09 15:42:46.0",
-  "sha256": "951b7831408b"
+  "lastEdit": "2026-12-11 19:30:29.0",
+  "sha256": "96f6c25b9aa6"
  }
 }
