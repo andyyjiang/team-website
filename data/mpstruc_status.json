@@ -1,9 +1,9 @@
 {
- "checked": "2026-12-10T01:38:20+00:00",
+ "checked": "2026-12-12T04:23:26+00:00",
  "snapshot": {
-  "timestamp": "Wed Dec 09 17:36:41 PST 2026",
-  "lastEdit": "2026-12-09 15:42:46.0",
-  "contentSha256": "b9fc2e29d62a6154029f257b444d8c7501559cabb7eff0dee4bf1bcb6f241958"
+  "timestamp": "Fri Dec 11 20:22:02 PST 2026",
+  "lastEdit": "2026-12-11 19:30:29.0",
+  "contentSha256": "cc19f37f3b4f8774eba88d60719639d7c76e4283eb8b9c46b31fff128f138fdf"
  },
  "counts": {
   "approved": {
@@ -19,73 +19,105 @@
    "inMpstruc": 1
   },
   "rejected": {
-   "all": 520,
+   "all": 518,
    "inMpstruc": 0
   },
   "suggestion": {
-   "all": 1100,
-   "inMpstruc": 28
+   "all": 1211,
+   "inMpstruc": 66
   }
  },
  "structures": {
+  "10BW": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "parent",
+    "subgroupName": "O-Phosphatidyl Transferases"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
+  "10BX": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "description",
+    "ownerPdb": "10BW",
+    "subgroupName": "O-Phosphatidyl Transferases"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
+  "10BY": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "description",
+    "ownerPdb": "10BW",
+    "subgroupName": "O-Phosphatidyl Transferases"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
+  "10BZ": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "daughter",
+    "subgroupName": "O-Phosphatidyl Transferases"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
   "10RH": {
    "tracks": [
-    "suggestion",
     "approved",
     "pushed"
    ]
   },
   "12PO": {
    "tracks": [
-    "suggestion",
     "editing"
    ]
   },
   "12PP": {
    "tracks": [
-    "suggestion",
     "editing"
    ]
   },
   "12PQ": {
    "tracks": [
-    "suggestion",
     "editing"
    ]
   },
   "12PR": {
    "tracks": [
-    "suggestion",
     "editing"
    ]
   },
   "12PT": {
    "tracks": [
-    "suggestion",
     "editing"
    ]
   },
   "12PU": {
    "tracks": [
-    "suggestion",
     "editing"
    ]
   },
   "12PV": {
    "tracks": [
-    "suggestion",
     "editing"
    ]
   },
   "12PW": {
    "tracks": [
-    "suggestion",
     "editing"
    ]
   },
   "12PX": {
    "tracks": [
-    "suggestion",
     "editing"
    ]
   },
@@ -174,12 +206,84 @@
     "approved"
    ]
   },
+  "25CG": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "daughter",
+    "subgroupName": "Channels: Transient Receptor Potential (TRP)"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
+  "25CH": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "related",
+    "ownerPdb": "25CG",
+    "subgroupName": "Channels: Transient Receptor Potential (TRP)"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
+  "25CI": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "related",
+    "ownerPdb": "25CG",
+    "subgroupName": "Channels: Transient Receptor Potential (TRP)"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
   "30CI": {
    "tracks": [
-    "suggestion",
     "approved",
     "pushed"
    ]
+  },
+  "31FD": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "parent",
+    "subgroupName": "Photosystems"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
+  "32VC": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "daughter",
+    "subgroupName": "Multi-Drug Efflux Transporters"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
+  "34BQ": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "daughter",
+    "subgroupName": "Sec, Translocase, and Insertase Proteins"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
+  "34BR": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "description",
+    "ownerPdb": "34BQ",
+    "subgroupName": "Sec, Translocase, and Insertase Proteins"
+   },
+   "since": "2026-12-11 19:30:29.0"
   },
   "34OA": {
    "tracks": [
@@ -283,6 +387,17 @@
    },
    "since": "2026-12-09 15:42:46.0"
   },
+  "37JU": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "description",
+    "ownerPdb": "10BW",
+    "subgroupName": "O-Phosphatidyl Transferases"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
   "38AQ": {
    "tracks": [
     "approved"
@@ -293,9 +408,41 @@
    },
    "since": "2026-12-09 15:42:46.0"
   },
+  "38FE": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "related",
+    "ownerPdb": "38AQ",
+    "subgroupName": "Polysaccharide Utilization Proteins"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
+  "38FH": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "related",
+    "ownerPdb": "38AQ",
+    "subgroupName": "Polysaccharide Utilization Proteins"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
+  "38FI": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "related",
+    "ownerPdb": "38AQ",
+    "subgroupName": "Polysaccharide Utilization Proteins"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
   "43YC": {
    "tracks": [
-    "suggestion",
     "approved"
    ],
    "in": {
@@ -320,10 +467,96 @@
     "approved"
    ]
   },
+  "9I4Y": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "parent",
+    "subgroupName": "Electron Transport Chain Complexes: Complex IV (Cytochrome C Oxidase)"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
   "9PTT": {
    "tracks": [
     "approved"
    ]
+  },
+  "9PWE": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "related",
+    "ownerPdb": "9ZYR",
+    "subgroupName": "Channels: Transient Receptor Potential (TRP)"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
+  "9PWF": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "related",
+    "ownerPdb": "9ZYR",
+    "subgroupName": "Channels: Transient Receptor Potential (TRP)"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
+  "9PWG": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "related",
+    "ownerPdb": "9ZYR",
+    "subgroupName": "Channels: Transient Receptor Potential (TRP)"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
+  "9PWH": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "related",
+    "ownerPdb": "9ZYR",
+    "subgroupName": "Channels: Transient Receptor Potential (TRP)"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
+  "9TC7": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "daughter",
+    "subgroupName": "G Protein-Coupled Receptors: Class A"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
+  "9TC8": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "related",
+    "ownerPdb": "9TC7",
+    "subgroupName": "G Protein-Coupled Receptors: Class A"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
+  "9TC9": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "related",
+    "ownerPdb": "9TC7",
+    "subgroupName": "G Protein-Coupled Receptors: Class A"
+   },
+   "since": "2026-12-11 19:30:29.0"
   },
   "9TGP": {
    "tracks": [
@@ -336,6 +569,38 @@
    },
    "since": "2026-12-09 15:42:46.0"
   },
+  "9TGQ": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "related",
+    "ownerPdb": "9TGS",
+    "subgroupName": "Omp85-TpsB Outer Membrane Transporter Superfamily"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
+  "9TGR": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "related",
+    "ownerPdb": "9TGS",
+    "subgroupName": "Omp85-TpsB Outer Membrane Transporter Superfamily"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
+  "9TGS": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "daughter",
+    "subgroupName": "Omp85-TpsB Outer Membrane Transporter Superfamily"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
   "9TYV": {
    "tracks": [
     "suggestion"
@@ -345,6 +610,91 @@
     "subgroupName": "Novel Membrane Proteins"
    },
    "since": "2026-12-09 15:42:46.0"
+  },
+  "9UOT": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "daughter",
+    "subgroupName": "G Protein-Coupled Receptors: Class A"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
+  "9UPY": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "daughter",
+    "subgroupName": "G Protein-Coupled Receptors: Class A"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
+  "9UTO": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "description",
+    "ownerPdb": "9UOT",
+    "subgroupName": "G Protein-Coupled Receptors: Class A"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
+  "9UTP": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "description",
+    "ownerPdb": "9UOT",
+    "subgroupName": "G Protein-Coupled Receptors: Class A"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
+  "9UVQ": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "description",
+    "ownerPdb": "9UOT",
+    "subgroupName": "G Protein-Coupled Receptors: Class A"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
+  "9V6T": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "description",
+    "ownerPdb": "9UPY",
+    "subgroupName": "G Protein-Coupled Receptors: Class A"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
+  "9W5B": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "description",
+    "ownerPdb": "9W7D",
+    "subgroupName": "Photosystems"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
+  "9W7D": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "daughter",
+    "subgroupName": "Photosystems"
+   },
+   "since": "2026-12-11 19:30:29.0"
   },
   "9WF2": {
    "tracks": [
@@ -412,6 +762,70 @@
    },
    "since": "2026-12-09 15:42:46.0"
   },
+  "9WFO": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "daughter",
+    "subgroupName": "Carboxylases"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
+  "9WFZ": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "description",
+    "ownerPdb": "9W7D",
+    "subgroupName": "Photosystems"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
+  "9Y69": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "related",
+    "ownerPdb": "9ZYR",
+    "subgroupName": "Channels: Transient Receptor Potential (TRP)"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
+  "9Y6A": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "related",
+    "ownerPdb": "9ZYR",
+    "subgroupName": "Channels: Transient Receptor Potential (TRP)"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
+  "9YWU": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "description",
+    "ownerPdb": "9YWV",
+    "subgroupName": "Major Facilitator Superfamily (MFS) Transporters"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
+  "9YWV": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "daughter",
+    "subgroupName": "Major Facilitator Superfamily (MFS) Transporters"
+   },
+   "since": "2026-12-11 19:30:29.0"
+  },
   "9ZJD": {
    "tracks": [
     "suggestion"
@@ -424,7 +838,6 @@
   },
   "9ZJE": {
    "tracks": [
-    "suggestion",
     "approved",
     "pushed"
    ],
@@ -458,7 +871,6 @@
   },
   "9ZJH": {
    "tracks": [
-    "suggestion",
     "approved"
    ],
    "in": {
@@ -496,6 +908,16 @@
     "subgroupName": "G Protein-Coupled Receptors: Class A"
    },
    "since": "2026-12-09 15:42:46.0"
+  },
+  "9ZYR": {
+   "tracks": [
+    "suggestion"
+   ],
+   "in": {
+    "as": "daughter",
+    "subgroupName": "Channels: Transient Receptor Potential (TRP)"
+   },
+   "since": "2026-12-11 19:30:29.0"
   }
  }
 }

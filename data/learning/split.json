@@ -16,7 +16,7 @@
    "week": "2026-11-16"
   },
   {
-   "arrivals": 31,
+   "arrivals": 33,
    "split": "heldout",
    "week": "2026-12-07"
   }
@@ -44,7 +44,7 @@
   "pairs.jsonl": {
    "change:heldout": 11,
    "change:train": 2,
-   "miss:heldout": 34,
+   "miss:heldout": 36,
    "miss:train": 32,
    "pair:heldout": 53,
    "pair:train": 61
@@ -54,6 +54,7 @@
  "heldoutFraction": 0.25,
  "heldoutSnapshots": [
   "951b7831408b",
+  "96f6c25b9aa6",
   "ed353fa9e818",
   "f9c6a4396a18"
  ],

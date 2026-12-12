@@ -2,17 +2,17 @@
 
 Built by `python -m mpstruc.learnset build` from git history and saved data (after `python -m mpstruc.learnlog backfill` / `record`). Curators write listings in their own document and enter them in official mpstruc themselves, so **official mpstruc is the truth**; the automation's drafts (`data/candidates.json`) and the curators' saved decisions (`data/curation.json`) are compared with it.
 
-Latest official snapshot: 2026-12-09 15:42:46.0. Snapshots in git: 2026-10-02 (51c7c50), 2026-10-15 (51ee711), 2026-10-15 (7b95c18), 2026-11-06 (9439447), 2026-11-16 (5bc47f3), 2026-11-20 (a3fa727), 2026-11-20 (51a26e8).
+Latest official snapshot: 2026-12-11 19:30:29.0. Snapshots in git: 2026-10-02 (51c7c50), 2026-10-15 (51ee711), 2026-10-15 (7b95c18), 2026-11-06 (9439447), 2026-11-16 (5bc47f3), 2026-11-20 (a3fa727), 2026-11-20 (51a26e8), 2026-12-09 (5e5315f).
 
 ## Files
 
 | File | What one line is | Train | Held-out |
 |---|---|---|---|
 | `data/learning/pairs.jsonl` (pair) | structure newly in mpstruc that the automation drafted: draft, official listing, match per field | 61 | 53 |
-| `data/learning/pairs.jsonl` (miss) | structure newly in mpstruc the automation never drafted | 32 | 34 |
+| `data/learning/pairs.jsonl` (miss) | structure newly in mpstruc the automation never drafted | 32 | 36 |
 | `data/learning/pairs.jsonl` (change) | existing listing mpstruc edited or moved | 2 | 11 |
 | `data/learning/pairs.jsonl` (removed) | structure mpstruc stopped listing | 0 | 0 |
-| `data/learning/curator_edits.jsonl` | structure a curator decided by hand (59 curation.json versions): draft -> curator per field | 20 | 17 |
+| `data/learning/curator_edits.jsonl` | structure a curator decided by hand (60 curation.json versions): draft -> curator per field | 20 | 17 |
 | `data/learning/feedback.jsonl` | curator comment to the AI, sorted into fields | 0 | 5 |
 | `data/learning/blind.jsonl` | structure of a blind round (Jan-Jun 2026 releases): truth vs automation baseline 8f82d60 and current 0788a40 | 2468 | 672 |
 
@@ -25,7 +25,7 @@ Deterministic and by time. Each record's week is the ISO week (Monday) of the of
 | 2026-10-12 | 55 | train |
 | 2026-11-02 | 38 | train |
 | 2026-11-16 | 56 | heldout |
-| 2026-12-07 | 31 | heldout |
+| 2026-12-07 | 33 | heldout |
 
 ## Per snapshot
 
@@ -36,6 +36,7 @@ Deterministic and by time. Each record's week is the ISO week (Monday) of the of
 | 2026-11-16 20:30 | 2026-11-16 | heldout | 30 | 12 | 14 | 2 | 0 |
 | 2026-11-20 17:22 | 2026-11-16 | heldout | 0 | 0 | 12 | 5 | 0 |
 | 2026-12-09 15:42 | 2026-12-07 | heldout | 23 | 13 | 8 | 4 | 0 |
+| 2026-12-11 19:30 | 2026-12-07 | heldout | 0 | 0 | 2 | 0 | 0 |
 
 ## Automation draft vs official, per field
 
@@ -62,9 +63,9 @@ Curators' saved decisions vs official (structures decided by hand before they ap
 
 ## Misses: in mpstruc, never drafted
 
-66 structures. By how mpstruc lists them: daughter 22, description 12, parent 9, related 23. 6 sit under a structure the automation did draft (siblings it left out: 9WF2, 9WF3, 9WF9, 9WFC, 9WFL, 9WFN). The rest are under entries the automation never drafted; the history analysis found those to be older releases (2011-2025) mpstruc added from its back catalogue, outside the automation's 26-week PDB window, so the weekly search could not have drafted them. They are still full truth listings to run the listing code on blind.
+68 structures. By how mpstruc lists them: daughter 22, description 12, parent 11, related 23. 6 sit under a structure the automation did draft (siblings it left out: 9WF2, 9WF3, 9WF9, 9WFC, 9WFL, 9WFN). The rest are under entries the automation never drafted; the history analysis found those to be older releases (2011-2025) mpstruc added from its back catalogue, outside the automation's 26-week PDB window, so the weekly search could not have drafted them. They are still full truth listings to run the listing code on blind.
 
-Top subfamilies: G Protein-Coupled Receptors: Class A 22, Cytokine Receptors 9, Carboxylases 6, ATP Binding Cassette (ABC) Transporters 5, Solute Carrier (SLC) Transporter Superfamily 4, Cys-Loop Receptor Family 3, Electron Transport Chain Supercomplexes (Respirasome) 3, Adventitious Membrane Proteins: Beta-sheet Pore-forming Toxins/Attack Complexes 3.
+Top subfamilies: G Protein-Coupled Receptors: Class A 24, Cytokine Receptors 9, Carboxylases 6, ATP Binding Cassette (ABC) Transporters 5, Solute Carrier (SLC) Transporter Superfamily 4, Cys-Loop Receptor Family 3, Electron Transport Chain Supercomplexes (Respirasome) 3, Adventitious Membrane Proteins: Beta-sheet Pore-forming Toxins/Attack Complexes 3.
 
 | Snapshot | Misses |
 |---|---|
@@ -73,6 +74,7 @@ Top subfamilies: G Protein-Coupled Receptors: Class A 22, Cytokine Receptors 9, 
 | 2026-11-16 | 7XXH, 7XXI, 7ZI0, 8K9K, 8K9L, 8QJ2, 8TB0, 8TB7, 9WF2, 9WF3, 9WF9, 9WFC, 9WFL, 9WFN |
 | 2026-11-20 | 3UZA, 3UZC, 5JZH, 5JZT, 5JZW, 5V54, 7VKU, 8HNK, 8HNL, 8HNM, 8HNN, 9IMA |
 | 2026-12-09 | 2JM4, 9O40, 9P1S, 9P1T, 9QUQ, 9QVD, 9TGG, 9YDA |
+| 2026-12-11 | 8WSS, 8WST |
 
 ## Listings mpstruc corrected itself
 
@@ -104,32 +106,32 @@ Top subfamilies: G Protein-Coupled Receptors: Class A 22, Cytokine Receptors 9, 
 
 ## Accepted by curators, not in mpstruc yet
 
-16 structures are in Editing, approved, submitted or pushed in data/curation.json but not in the latest snapshot (lastEdit 2026-12-09, still the same export when last downloaded on 2026-12-09). Days = from the decision to that download; '-' = decided after it.
+16 structures are in Editing, approved, submitted or pushed in data/curation.json but not in the latest snapshot (lastEdit 2026-12-11, still the same export when last downloaded on 2026-12-11). Days = from the decision to that download; '-' = decided after it.
 
 | PDB | Stage | Since | Days | Released | Placement |
 |---|---|---|---|---|---|
-| 10RH | pushed | 2026-12-09 | 0 | 2026-12-02 | daughter of 7TMW |
-| 12PO | editing | 2026-12-05 | 4 | 2026-12-02 | daughter of 4PIR |
-| 12PP | editing | 2026-12-05 | 4 | 2026-12-02 | related of 12PO |
-| 12PQ | editing | 2026-12-05 | 4 | 2026-12-02 | related of 12PO |
-| 12PR | editing | 2026-12-05 | 4 | 2026-12-02 | related of 12PO |
-| 12PT | editing | 2026-12-05 | 4 | 2026-12-02 | related of 12PO |
-| 12PU | editing | 2026-12-05 | 4 | 2026-12-02 | related of 12PO |
-| 12PV | editing | 2026-12-05 | 4 | 2026-12-02 | related of 12PO |
-| 12PW | editing | 2026-12-05 | 4 | 2026-12-02 | related of 12PO |
-| 12PX | editing | 2026-12-05 | 4 | 2026-12-02 | related of 12PO |
-| 21FS | approved | 2026-11-13 | 26 | 2026-11-11 | parent |
-| 22XS | approved | 2026-11-06 | 33 | 2026-11-04 | related of 22XP |
-| 30CI | pushed | 2026-12-04 | 5 | 2026-11-25 | parent |
-| 35YU | approved | 2026-11-06 | 33 | 2026-11-04 | daughter of 6BD4 |
-| 9I1Z | approved | 2026-11-13 | 26 | 2026-07-29 | daughter of 9KH5 |
-| 9PTT | approved | 2026-11-07 | 32 | 2026-11-04 | daughter of 6BD4 |
+| 10RH | pushed | 2026-12-09 | 2 | 2026-12-02 | daughter of 7TMW |
+| 12PO | editing | 2026-12-05 | 6 | 2026-12-02 | daughter of 4PIR |
+| 12PP | editing | 2026-12-05 | 6 | 2026-12-02 | related of 12PO |
+| 12PQ | editing | 2026-12-05 | 6 | 2026-12-02 | related of 12PO |
+| 12PR | editing | 2026-12-05 | 6 | 2026-12-02 | related of 12PO |
+| 12PT | editing | 2026-12-05 | 6 | 2026-12-02 | related of 12PO |
+| 12PU | editing | 2026-12-05 | 6 | 2026-12-02 | related of 12PO |
+| 12PV | editing | 2026-12-05 | 6 | 2026-12-02 | related of 12PO |
+| 12PW | editing | 2026-12-05 | 6 | 2026-12-02 | related of 12PO |
+| 12PX | editing | 2026-12-05 | 6 | 2026-12-02 | related of 12PO |
+| 21FS | approved | 2026-11-13 | 28 | 2026-11-11 | parent |
+| 22XS | approved | 2026-11-06 | 35 | 2026-11-04 | related of 22XP |
+| 30CI | pushed | 2026-12-04 | 7 | 2026-11-25 | parent |
+| 35YU | approved | 2026-11-06 | 35 | 2026-11-04 | daughter of 6BD4 |
+| 9I1Z | approved | 2026-11-13 | 28 | 2026-07-29 | daughter of 9KH5 |
+| 9PTT | approved | 2026-11-07 | 34 | 2026-11-04 | daughter of 6BD4 |
 
 Approved once and later rejected: 22XQ.
 
 ## Curator edits (secondary signal)
 
-37 structures decided by hand in any of the 59 data/curation.json versions (approved 17, editing 9, rejected 11). Per field: how often the curator changed the automation's value, and kept it. Curator edits are not the truth (curators upload from their own document); they are a hint where mpstruc has not listed the structure yet.
+37 structures decided by hand in any of the 60 data/curation.json versions (approved 17, editing 9, rejected 11). Per field: how often the curator changed the automation's value, and kept it. Curator edits are not the truth (curators upload from their own document); they are a hint where mpstruc has not listed the structure yet.
 
 | Field | Changed | Kept | Reached mpstruc: draft right | curator right |
 |---|---|---|---|---|

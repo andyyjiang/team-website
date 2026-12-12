@@ -3,15 +3,15 @@
 Built by `python -m mpstruc.learnlog summary` from `data/learning/pairs.jsonl` (one record per structure newly in mpstruc, per edit mpstruc made, per removal).
 Curators enter listings in mpstruc from their own document, so the official listing is the truth here.
 
-Snapshots compared: 2026-10-15 18:08:31.0, 2026-11-06 16:26:16.0, 2026-11-16 20:30:10.0, 2026-11-20 17:22:23.0, 2026-12-09 15:42:46.0
+Snapshots compared: 2026-10-15 18:08:31.0, 2026-11-06 16:26:16.0, 2026-11-16 20:30:10.0, 2026-11-20 17:22:23.0, 2026-12-09 15:42:46.0, 2026-12-11 19:30:29.0
 
 | Records | Count |
 |---|---|
 | change | 13 |
-| miss | 66 |
+| miss | 68 |
 | pair | 114 |
 
-Misses (in mpstruc, never suggested) by how mpstruc lists them: daughter 22, description 12, parent 9, related 23
+Misses (in mpstruc, never suggested) by how mpstruc lists them: daughter 22, description 12, parent 11, related 23
 
 ## Automation draft vs official, per field
 
