@@ -10,7 +10,7 @@
    "by": "andyyjiang",
    "byName": "andyyjiang",
    "at": "2026-11-17T02:45:07.986Z",
-   "status": "open",
+   "status": "done",
    "context": {
     "title": "Cryo-EM structure of GGCX-proP1 complex",
     "placement": "daughter",
@@ -27,7 +27,10 @@
     "description": "cryo-EM structure",
     "relatedLine": "",
     "generated": "2026-11-13T01:52+00:00"
-   }
+   },
+   "resolution": "The same-paper change already on main finds structures of the paper released before the weekly window, so the entry for this paper now lists all the others as related lines, as mpstruc itself does under 9WFO; checked on 2026-12-15, no further code change was needed.",
+   "resolvedAt": "2026-12-15T05:40:25Z",
+   "resolvedBy": "Claude (daily check)"
   },
   {
    "id": "fb-mwo58ay6-qchu42",
@@ -55,7 +58,8 @@
     "description": "cryo-EM structure",
     "relatedLine": "",
     "generated": "2026-11-19T03:39+00:00"
-   }
+   },
+   "note": "Still open: UniProt marks two predicted membrane helices in the toxin's translocation domain, which the automation counts as resolved membrane-crossing segments, and the toxin is a partner in the listed SV2B complex 9F1R, so it was treated as the same protein. A general rule must be measured on the membrane training set and needs a curator's decision on pore-forming toxins."
   },
   {
    "id": "fb-mwo7p1p8-lkkzlg",
@@ -66,7 +70,7 @@
    "by": "andyyjiang",
    "byName": "andyyjiang",
    "at": "2026-11-19T23:59:19.004Z",
-   "status": "open",
+   "status": "done",
    "context": {
     "title": "Structural and functional evaluation of the classical RND efflux pumps inhibitor PAbN, a systematic study.",
     "placement": "related",
@@ -83,7 +87,10 @@
     "description": "x-ray structure",
     "relatedLine": "x-ray: additional structure, 3.56 &Aring;: 33WJ",
     "generated": "2026-11-19T03:39+00:00"
-   }
+   },
+   "resolution": "A related line no longer says 'additional structure' or strings loose title words together: when only the method differs it now reads 'cryo-EM structure, 2.38 Å: 32VC' as mpstruc writes such lines, otherwise only the resolution is given (listing.py; the 32VC/33WJ drafts were updated).",
+   "resolvedAt": "2026-12-15T05:40:25Z",
+   "resolvedBy": "Claude (daily check)"
   },
   {
    "id": "fb-mx88t7rb-z2ea57",
@@ -111,7 +118,8 @@
     "description": "cryo-EM structure<br /> N-terminal deletion mutant, 2.76 &Aring;: 43YG",
     "relatedLine": "",
     "generated": "2026-12-03T21:53+00:00"
-   }
+   },
+   "note": "Partly fixed on main already (resolution is written 3.00, and 'in nanodisc' without the comma). Still open: adding the gene name '(AGAP001487)', the function 'gap junction hemichannel' and ', wild-type' when the related structure is a mutant; these are not in the PDB or UniProt facts in a form the automation can use without guessing, so it needs a curator's decision on whether they become naming rules."
   },
   {
    "id": "fb-mx89la92-ohubwl",
@@ -138,7 +146,8 @@
     "description": "cryo-EM structure",
     "relatedLine": "",
     "generated": "2026-12-03T21:53+00:00"
-   }
+   },
+   "note": "Still open: the score came from two membrane helices that UniProt only predicts from the sequence of OPG070, a virion core protein; the structure has no lipid or detergent. A rule for virion core proteins must be measured on the membrane training set and needs a curator's decision."
   }
  ]
 }

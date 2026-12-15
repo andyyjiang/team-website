@@ -1470,6 +1470,15 @@ def _distinct_title(titles: list[str], i: int, covered: str, drop: set[str] = fr
     return out
 
 
+# Leftover words in three or more separate runs, two or more of them a lone ordinary word, are
+# not a description ('transporter, reference, phenylalanine-arginine beta-naphthylamide' from a
+# title that shares little with the lead's): the line then gives only what the PDB data says
+# differs (curator feedback on 33WJ / 32VC). Runs that are codes or states ('CIII2, IA, Wild,
+# cold temperature') stay: dropping every three-run line lowered the guard's token F1
+# (0.677 -> 0.676), this form leaves it unchanged.
+SALAD_RUNS, SALAD_LONE = 3, 2
+
+
 def _distinct_title_words(titles: list[str], i: int, covered: str, drop: set[str] = frozenset()) -> str | None:
     """Fallback: the run(s) of words in title i that the other titles lack.
     Decimal numbers (resolutions, '9.5 keV'), numbers with units and filler words
@@ -1533,6 +1542,8 @@ def _distinct_title_words(titles: list[str], i: int, covered: str, drop: set[str
         txt = " ".join(r)
         if txt and _norm(txt) not in cov and not re.fullmatch(r"[\d.]+", txt) and txt not in out:
             out.append(txt)
+    if len(out) >= SALAD_RUNS and sum(bool(re.fullmatch(r"[a-z]+", x)) for x in out) >= SALAD_LONE:
+        return None
     s = ", ".join(out)
     # A lone letter or number ('C' from 'channel C complex with 3') tells a reader nothing.
     if re.fullmatch(r"(?:with |under |at )?(?:[A-Za-z]|[\d.]+)", s):
@@ -2249,6 +2260,9 @@ def _line(phrase: str, res: float | None, pdb: str) -> str:
     r = f"{res:.2f} &Aring;" if res else ""
     if phrase == "additional structure" and r:
         return f"{r}: {pdb}"
+    if phrase.endswith(": additional structure"):
+        # Only the method differs: mpstruc writes 'x-ray structure, 2.70 &Aring;: 7ZL9' (7 of 7 such lines).
+        return f"{_mp(phrase[:-len(': additional structure')])} structure{', ' + r if r else ''}: {pdb}"
     return f"{_mp(phrase)}{', ' + r if r else ''}: {pdb}"
 
 

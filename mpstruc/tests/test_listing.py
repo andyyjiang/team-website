@@ -761,3 +761,20 @@ def test_same_title_different_unnamed_compound_names_its_chemical_id(monkeypatch
              ("9CI1", entry("9CI1", "Widget receptor complex", [entity("Widget receptor", ["Q1"])], [ligand("A1AA2", "WY")]))]
     d = differences(group, {"Q1"})
     assert d["9CI1"] != "additional structure"
+
+
+def test_method_only_line_and_word_salad():
+    """Curator feedback on 33WJ / 32VC: a related line never says 'additional structure', and
+    loose title words are not a description."""
+    from mpstruc.listing import _line, _distinct_title_words
+    # Only the method differs: 'x-ray structure, 2.70 &Aring;: 7ZL9' as mpstruc writes it.
+    assert _line("x-ray: additional structure", 3.56, "33WJ") == "x-ray structure, 3.56 &Aring;: 33WJ"
+    assert _line("cryo-EM: additional structure", None, "32VC") == "cryo-EM structure: 32VC"
+    titles = ["Structural and functional evaluation of the classical RND efflux pumps inhibitor PAbN, a systematic study.",
+              "Structure of the RND transporter MexB in complex with the reference inhibitor "
+              "phenylalanine-arginine beta-naphthylamide."]
+    assert _distinct_title_words(titles, 1, "", {"mexb"}) is None
+    # Codes and states in several runs are still a description.
+    titles = ["Respiratory complex CI:CIII2, type IA, Wild type mouse under cold temperature",
+              "Respiratory complex CI:CIII2, type IB, Wild type mouse under thermoneutral temperature"]
+    assert _distinct_title_words(titles, 0, "")
