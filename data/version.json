@@ -1,7 +1,7 @@
 {
- "version": "1.31",
- "pr": 31,
- "title": "OpenMP: all pending work in one merge (listing look, manual entry, 3D, daily check, daily issue recheck)",
- "mergedAt": "2026-12-09T01:25:36Z",
- "sha": "3828101d33138bd3f1a3a9471986c09309123a51"
+ "version": "1.32",
+ "pr": 32,
+ "title": "AI feedback fixes, 2026-12-15",
+ "mergedAt": "2026-12-15T05:45:17Z",
+ "sha": "af59199dcf7f7ab1afa8bce84431e02ae7f7bba3"
 }
