@@ -2,8 +2,8 @@
  "updated": "2026-12-16",
  "last": {
   "date": "2026-12-16",
-  "fixed": 0,
-  "new": 112,
+  "fixed": 112,
+  "new": 0,
   "kept": []
  },
  "open": {
@@ -141,33 +141,6 @@
    "msg": "Related 2ZDB: superseded: 2ZDB → 3B02",
    "fp": "26299e7baf8c",
    "first": "2026-10-31"
-  },
-  "21AG|pubmed_id_not_found|": {
-   "k": "G03-S051-P0098-D001",
-   "pdb": "21AG",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41619505 does not exist in PubMed",
-   "fp": "f4615f7ea8b6",
-   "first": "2026-12-16"
-  },
-  "21DU|pubmed_id_not_found|": {
-   "k": "G03-S053-P0008",
-   "pdb": "21DU",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41633965 does not exist in PubMed",
-   "fp": "955655e3185d",
-   "first": "2026-12-16"
-  },
-  "21FO|pubmed_id_not_found|": {
-   "k": "G03-S094-P0003-D007",
-   "pdb": "21FO",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41662826 does not exist in PubMed",
-   "fp": "b220010c6928",
-   "first": "2026-12-16"
   },
   "22GK|citation_differs_from_pdb|": {
    "k": "G03-S051-P0024-D001",
@@ -1789,15 +1762,6 @@
    "fp": "a19d6d4918fc",
    "first": "2026-10-31"
   },
-  "8W1Z|pubmed_id_not_found|": {
-   "k": "G03-S051-P0207",
-   "pdb": "8W1Z",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41315418 does not exist in PubMed",
-   "fp": "a19d6d4918fc",
-   "first": "2026-12-16"
-  },
   "8XDG|resolution_differs_from_pdb|": {
    "k": "G03-S045-P0006",
    "pdb": "8XDG",
@@ -1842,15 +1806,6 @@
    "msg": "Primary citation 'Gastric mucous neck cell and intestinal goblet cell phenotypes in gastric adenocarcinoma.' differs from the PDB's 'A highly conserved SusCD transporter determines the import and species-specific antagonism of Bacteroides ubiquitin homologues.' (2024)",
    "fp": "8c7af4367a88",
    "first": "2026-10-31"
-  },
-  "8YYW|pubmed_id_not_found|": {
-   "k": "G03-S051-P0205",
-   "pdb": "8YYW",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41413034 does not exist in PubMed",
-   "fp": "ae0ada4bb865",
-   "first": "2026-12-16"
   },
   "8ZBW|resolution_differs_from_pdb|": {
    "k": "G03-S051-P0057-D004",
@@ -1906,24 +1861,6 @@
    "fp": "b2c87a3a09ad",
    "first": "2026-10-31"
   },
-  "9E94|pubmed_id_not_found|": {
-   "k": "G03-S037-P0114",
-   "pdb": "9E94",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41617707 does not exist in PubMed",
-   "fp": "f007005e32e8",
-   "first": "2026-12-16"
-  },
-  "9E9D|pubmed_id_not_found|": {
-   "k": "G03-S041-P0001-D025",
-   "pdb": "9E9D",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41315228 does not exist in PubMed",
-   "fp": "3d3314e83e56",
-   "first": "2026-12-16"
-  },
   "9EGT|described_not_related|": {
    "k": "G03-S041-P0047-D002",
    "pdb": "9EGT",
@@ -1941,15 +1878,6 @@
    "msg": "Primary citation 'Cryo-EM structure of the yeast respiratory supercomplex.' differs from the PDB's 'Electron transfer in the respiratory chain at low salinity.' (2024)",
    "fp": "3a54a04fc02e",
    "first": "2026-11-06"
-  },
-  "9G49|pubmed_id_not_found|": {
-   "k": "G03-S044-P0001-D001",
-   "pdb": "9G49",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41145500 does not exist in PubMed",
-   "fp": "f1f2826995fe",
-   "first": "2026-12-16"
   },
   "9GIV|self_related|": {
    "k": "G03-S109-P0016-D001",
@@ -1969,60 +1897,6 @@
    "fp": "8b4b81a54d59",
    "first": "2026-10-31"
   },
-  "9HD7|pubmed_id_not_found|": {
-   "k": "G03-S151-P0018-D001",
-   "pdb": "9HD7",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41513636 does not exist in PubMed",
-   "fp": "d88d8d9cd9b1",
-   "first": "2026-12-16"
-  },
-  "9HQN|pubmed_id_not_found|": {
-   "k": "G03-S041-P0084",
-   "pdb": "9HQN",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41233542 does not exist in PubMed",
-   "fp": "767f8bb6030c",
-   "first": "2026-12-16"
-  },
-  "9HQP|pubmed_id_not_found|": {
-   "k": "G03-S033-P0004-D004",
-   "pdb": "9HQP",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41233542 does not exist in PubMed",
-   "fp": "5c445a245fa9",
-   "first": "2026-12-16"
-  },
-  "9HUG|pubmed_id_not_found|": {
-   "k": "G03-S102-P0107",
-   "pdb": "9HUG",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41698908 does not exist in PubMed",
-   "fp": "61852e41ae9f",
-   "first": "2026-12-16"
-  },
-  "9I3R|pubmed_id_not_found|": {
-   "k": "G03-S039-P0012-D003",
-   "pdb": "9I3R",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41372170 does not exist in PubMed",
-   "fp": "627ee81e26f6",
-   "first": "2026-12-16"
-  },
-  "9I5L|pubmed_id_not_found|": {
-   "k": "G03-S067-P0002",
-   "pdb": "9I5L",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41392315 does not exist in PubMed",
-   "fp": "251e9a8d1036",
-   "first": "2026-12-16"
-  },
   "9I5L|resolution_differs_from_pdb|": {
    "k": "G03-S067-P0002",
    "pdb": "9I5L",
@@ -2031,15 +1905,6 @@
    "msg": "mpstruc resolution 3.2 Å, PDB reports 3.4 Å",
    "fp": "251e9a8d1036",
    "first": "2026-10-31"
-  },
-  "9I78|pubmed_id_not_found|": {
-   "k": "G03-S035-P0034",
-   "pdb": "9I78",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41162385 does not exist in PubMed",
-   "fp": "b6b0d9264cbc",
-   "first": "2026-12-16"
   },
   "9IJZ|resolution_differs_from_pdb|": {
    "k": "G03-S102-P0091-D001",
@@ -2059,96 +1924,6 @@
    "fp": "3c28e14a4b43",
    "first": "2026-10-31"
   },
-  "9JEL|pubmed_id_not_found|": {
-   "k": "G03-S102-P0115-D001",
-   "pdb": "9JEL",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41505557 does not exist in PubMed",
-   "fp": "88e7419c1f73",
-   "first": "2026-12-16"
-  },
-  "9K3Y|pubmed_id_not_found|": {
-   "k": "G03-S116-P0053",
-   "pdb": "9K3Y",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41634007 does not exist in PubMed",
-   "fp": "299857eb5ffb",
-   "first": "2026-12-16"
-  },
-  "9KHI|pubmed_id_not_found|": {
-   "k": "G03-S039-P0044",
-   "pdb": "9KHI",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41372144 does not exist in PubMed",
-   "fp": "37f250c3606e",
-   "first": "2026-12-16"
-  },
-  "9KHJ|pubmed_id_not_found|": {
-   "k": "G03-S039-P0006-D003",
-   "pdb": "9KHJ",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41372144 does not exist in PubMed",
-   "fp": "a55e211218e1",
-   "first": "2026-12-16"
-  },
-  "9KTS|pubmed_id_not_found|": {
-   "k": "G03-S102-P0102-D005",
-   "pdb": "9KTS",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41269860 does not exist in PubMed",
-   "fp": "78352b864573",
-   "first": "2026-12-16"
-  },
-  "9KUY|pubmed_id_not_found|": {
-   "k": "G03-S102-P0113",
-   "pdb": "9KUY",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41136424 does not exist in PubMed",
-   "fp": "77c383d43ee3",
-   "first": "2026-12-16"
-  },
-  "9KZG|pubmed_id_not_found|": {
-   "k": "G03-S154-P0004-D001",
-   "pdb": "9KZG",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41611047 does not exist in PubMed",
-   "fp": "4d65fea34c29",
-   "first": "2026-12-16"
-  },
-  "9KZH|pubmed_id_not_found|": {
-   "k": "G03-S154-P0006-D002",
-   "pdb": "9KZH",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41611047 does not exist in PubMed",
-   "fp": "dbcaa056c48e",
-   "first": "2026-12-16"
-  },
-  "9L0B|pubmed_id_not_found|": {
-   "k": "G03-S102-P0043-D001",
-   "pdb": "9L0B",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41381736 does not exist in PubMed",
-   "fp": "1d1a469a10c7",
-   "first": "2026-12-16"
-  },
-  "9L0I|pubmed_id_not_found|": {
-   "k": "G03-S082-P0003",
-   "pdb": "9L0I",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41513850 does not exist in PubMed",
-   "fp": "106caf3f745b",
-   "first": "2026-12-16"
-  },
   "9L0I|self_related|": {
    "k": "G03-S082-P0003",
    "pdb": "9L0I",
@@ -2157,87 +1932,6 @@
    "msg": "Entry lists itself as related",
    "fp": "106caf3f745b",
    "first": "2026-10-31"
-  },
-  "9L74|pubmed_id_not_found|": {
-   "k": "G03-S051-P0069-D002",
-   "pdb": "9L74",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41252158 does not exist in PubMed",
-   "fp": "f8597fed98bb",
-   "first": "2026-12-16"
-  },
-  "9L8W|pubmed_id_not_found|": {
-   "k": "G03-S037-P0098-D003",
-   "pdb": "9L8W",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41442279 does not exist in PubMed",
-   "fp": "ca276c0992a9",
-   "first": "2026-12-16"
-  },
-  "9L9O|pubmed_id_not_found|": {
-   "k": "G03-S051-P0010",
-   "pdb": "9L9O",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41666959 does not exist in PubMed",
-   "fp": "0ba627e30869",
-   "first": "2026-12-16"
-  },
-  "9LT4|pubmed_id_not_found|": {
-   "k": "G03-S150-P0009",
-   "pdb": "9LT4",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41274286 does not exist in PubMed",
-   "fp": "404fa1f6df95",
-   "first": "2026-12-16"
-  },
-  "9LTI|pubmed_id_not_found|": {
-   "k": "G03-S154-P0013",
-   "pdb": "9LTI",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41274286 does not exist in PubMed",
-   "fp": "6e4a9d862c2e",
-   "first": "2026-12-16"
-  },
-  "9LUU|pubmed_id_not_found|": {
-   "k": "G03-S151-P0008",
-   "pdb": "9LUU",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41644713 does not exist in PubMed",
-   "fp": "e8c6ed7bb5bd",
-   "first": "2026-12-16"
-  },
-  "9LW1|pubmed_id_not_found|": {
-   "k": "G03-S071-P0005",
-   "pdb": "9LW1",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41422090 does not exist in PubMed",
-   "fp": "0a1ea89aa912",
-   "first": "2026-12-16"
-  },
-  "9M42|pubmed_id_not_found|": {
-   "k": "G03-S051-P0017-D001",
-   "pdb": "9M42",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41365886 does not exist in PubMed",
-   "fp": "741ff4f14e58",
-   "first": "2026-12-16"
-  },
-  "9M7R|pubmed_id_not_found|": {
-   "k": "G03-S041-P0081",
-   "pdb": "9M7R",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41407702 does not exist in PubMed",
-   "fp": "7acb6cd8bcaa",
-   "first": "2026-12-16"
   },
   "9M88|resolution_differs_from_pdb|": {
    "k": "G03-S051-P0190-D003",
@@ -2248,204 +1942,6 @@
    "fp": "1cf6f94f99b2",
    "first": "2026-10-31"
   },
-  "9MCR|pubmed_id_not_found|": {
-   "k": "G03-S102-P0108",
-   "pdb": "9MCR",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41731698 does not exist in PubMed",
-   "fp": "dfcec5b195c6",
-   "first": "2026-12-16"
-  },
-  "9MCU|pubmed_id_not_found|": {
-   "k": "G03-S102-P0109",
-   "pdb": "9MCU",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41731698 does not exist in PubMed",
-   "fp": "631c39decbea",
-   "first": "2026-12-16"
-  },
-  "9MNG|pubmed_id_not_found|": {
-   "k": "G03-S107-P0001-D004",
-   "pdb": "9MNG",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41298479 does not exist in PubMed",
-   "fp": "cb529ac20e13",
-   "first": "2026-12-16"
-  },
-  "9MTA|pubmed_id_not_found|": {
-   "k": "G03-S039-P0012-D005",
-   "pdb": "9MTA",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41174278 does not exist in PubMed",
-   "fp": "a7645e7d705c",
-   "first": "2026-12-16"
-  },
-  "9NK6|pubmed_id_not_found|": {
-   "k": "G02-S008-P0007-D001",
-   "pdb": "9NK6",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41266328 does not exist in PubMed",
-   "fp": "4ccfb78fe5a6",
-   "first": "2026-12-16"
-  },
-  "9NNZ|pubmed_id_not_found|": {
-   "k": "G03-S051-P0001-D026",
-   "pdb": "9NNZ",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41650224 does not exist in PubMed",
-   "fp": "40efb1c4d9fb",
-   "first": "2026-12-16"
-  },
-  "9NQ9|pubmed_id_not_found|": {
-   "k": "G03-S039-P0035-D007",
-   "pdb": "9NQ9",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41198662 does not exist in PubMed",
-   "fp": "dcf618f40ac7",
-   "first": "2026-12-16"
-  },
-  "9NVN|pubmed_id_not_found|": {
-   "k": "G03-S039-P0045",
-   "pdb": "9NVN",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41392056 does not exist in PubMed",
-   "fp": "7fac6aad1652",
-   "first": "2026-12-16"
-  },
-  "9NWW|pubmed_id_not_found|": {
-   "k": "G03-S078-P0004",
-   "pdb": "9NWW",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41298376 does not exist in PubMed",
-   "fp": "63e7dd746d65",
-   "first": "2026-12-16"
-  },
-  "9NX0|pubmed_id_not_found|": {
-   "k": "G03-S048-P0022-D006",
-   "pdb": "9NX0",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41468893 does not exist in PubMed",
-   "fp": "6189c7509cdb",
-   "first": "2026-12-16"
-  },
-  "9NX2|pubmed_id_not_found|": {
-   "k": "G03-S048-P0022-D007",
-   "pdb": "9NX2",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41468893 does not exist in PubMed",
-   "fp": "3cfb900a1534",
-   "first": "2026-12-16"
-  },
-  "9O7S|pubmed_id_not_found|": {
-   "k": "G03-S037-P0117-D001",
-   "pdb": "9O7S",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41507196 does not exist in PubMed",
-   "fp": "4272a9af87b6",
-   "first": "2026-12-16"
-  },
-  "9OA8|pubmed_id_not_found|": {
-   "k": "G03-S037-P0037-D001",
-   "pdb": "9OA8",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41507196 does not exist in PubMed",
-   "fp": "e3ac16af6869",
-   "first": "2026-12-16"
-  },
-  "9ODE|pubmed_id_not_found|": {
-   "k": "G03-S051-P0079-D003",
-   "pdb": "9ODE",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41430437 does not exist in PubMed",
-   "fp": "98541bbb4af6",
-   "first": "2026-12-16"
-  },
-  "9OIC|pubmed_id_not_found|": {
-   "k": "G03-S037-P0016-D002",
-   "pdb": "9OIC",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41261088 does not exist in PubMed",
-   "fp": "d68d4e565ccf",
-   "first": "2026-12-16"
-  },
-  "9OKF|pubmed_id_not_found|": {
-   "k": "G03-S102-P0105",
-   "pdb": "9OKF",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41315229 does not exist in PubMed",
-   "fp": "853249eae6df",
-   "first": "2026-12-16"
-  },
-  "9OL6|pubmed_id_not_found|": {
-   "k": "G03-S038-P0013-D011",
-   "pdb": "9OL6",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41266329 does not exist in PubMed",
-   "fp": "4c72ce1069ba",
-   "first": "2026-12-16"
-  },
-  "9OO8|pubmed_id_not_found|": {
-   "k": "G03-S075-P0006-D001",
-   "pdb": "9OO8",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41225132 does not exist in PubMed",
-   "fp": "cea8efd85bcd",
-   "first": "2026-12-16"
-  },
-  "9OOQ|pubmed_id_not_found|": {
-   "k": "G03-S041-P0085",
-   "pdb": "9OOQ",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41162707 does not exist in PubMed",
-   "fp": "119be7dde64a",
-   "first": "2026-12-16"
-  },
-  "9OQG|pubmed_id_not_found|": {
-   "k": "G03-S041-P0064-D008",
-   "pdb": "9OQG",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41381453 does not exist in PubMed",
-   "fp": "66791b8dd3a8",
-   "first": "2026-12-16"
-  },
-  "9P1T|pubmed_id_not_found|": {
-   "k": "G03-S051-P0038-D034",
-   "pdb": "9P1T",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41366530 does not exist in PubMed",
-   "fp": "5efe89db03ae",
-   "first": "2026-12-16"
-  },
-  "9P24|pubmed_id_not_found|": {
-   "k": "G03-S037-P0068-D003",
-   "pdb": "9P24",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41698958 does not exist in PubMed",
-   "fp": "a2d50cae5087",
-   "first": "2026-12-16"
-  },
   "9P6B|citation_differs_from_pdb|": {
    "k": "G03-S039-P0024-D001",
    "pdb": "9P6B",
@@ -2454,15 +1950,6 @@
    "msg": "Primary citation 'Structural basis for excitatory neuropeptide signaling.' differs from the PDB's 'Structural basis of the inhibition of TRPV1 by analgesic sesquiterpenes.' (2025)",
    "fp": "06a7b80cebff",
    "first": "2026-10-31"
-  },
-  "9P81|pubmed_id_not_found|": {
-   "k": "G03-S051-P0086-D005",
-   "pdb": "9P81",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41813894 does not exist in PubMed",
-   "fp": "626d3343973f",
-   "first": "2026-12-16"
   },
   "9PJK|missing_field|": {
    "k": "G03-S051-P0094-D004",
@@ -2491,60 +1978,6 @@
    "fp": "87716c4a11e6",
    "first": "2026-12-10"
   },
-  "9PNS|pubmed_id_not_found|": {
-   "k": "G03-S100-P0001-D002",
-   "pdb": "9PNS",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41712624 does not exist in PubMed",
-   "fp": "a189d4bb926e",
-   "first": "2026-12-16"
-  },
-  "9PPQ|pubmed_id_not_found|": {
-   "k": "G03-S051-P0079-D004",
-   "pdb": "9PPQ",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41712624 does not exist in PubMed",
-   "fp": "2a3d17d992c1",
-   "first": "2026-12-16"
-  },
-  "9PQD|pubmed_id_not_found|": {
-   "k": "G03-S051-P0030-D003",
-   "pdb": "9PQD",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41712624 does not exist in PubMed",
-   "fp": "8a859ff219f2",
-   "first": "2026-12-16"
-  },
-  "9PR5|pubmed_id_not_found|": {
-   "k": "G03-S037-P0115",
-   "pdb": "9PR5",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41672996 does not exist in PubMed",
-   "fp": "3f5b47fbc648",
-   "first": "2026-12-16"
-  },
-  "9PWO|pubmed_id_not_found|": {
-   "k": "G03-S038-P0025",
-   "pdb": "9PWO",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41266329 does not exist in PubMed",
-   "fp": "e4f82e92f3a8",
-   "first": "2026-12-16"
-  },
-  "9PXV|pubmed_id_not_found|": {
-   "k": "G03-S051-P0079-D002",
-   "pdb": "9PXV",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41193810 does not exist in PubMed",
-   "fp": "a7097ad2a16e",
-   "first": "2026-12-16"
-  },
   "9PYM|missing_field|": {
    "k": "G03-S115-P0003",
    "pdb": "9PYM",
@@ -2553,78 +1986,6 @@
    "msg": "species is empty",
    "fp": "37a82c3b8c92",
    "first": "2026-10-31"
-  },
-  "9PYM|pubmed_id_not_found|": {
-   "k": "G03-S115-P0003",
-   "pdb": "9PYM",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41197622 does not exist in PubMed",
-   "fp": "37a82c3b8c92",
-   "first": "2026-12-16"
-  },
-  "9Q1Y|pubmed_id_not_found|": {
-   "k": "G03-S114-P0069-D001",
-   "pdb": "9Q1Y",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41249510 does not exist in PubMed",
-   "fp": "1960c6680383",
-   "first": "2026-12-16"
-  },
-  "9QDL|pubmed_id_not_found|": {
-   "k": "G03-S143-P0009",
-   "pdb": "9QDL",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41606097 does not exist in PubMed",
-   "fp": "21406860379a",
-   "first": "2026-12-16"
-  },
-  "9QNT|pubmed_id_not_found|": {
-   "k": "G03-S040-P0014",
-   "pdb": "9QNT",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41350533 does not exist in PubMed",
-   "fp": "0d45249f8e81",
-   "first": "2026-12-16"
-  },
-  "9QO8|pubmed_id_not_found|": {
-   "k": "G03-S100-P0004-D001",
-   "pdb": "9QO8",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41611703 does not exist in PubMed",
-   "fp": "6e47fb4b9256",
-   "first": "2026-12-16"
-  },
-  "9QSX|pubmed_id_not_found|": {
-   "k": "G03-S043-P0007",
-   "pdb": "9QSX",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41429774 does not exist in PubMed",
-   "fp": "30b26b354c10",
-   "first": "2026-12-16"
-  },
-  "9QTN|pubmed_id_not_found|": {
-   "k": "G03-S048-P0022-D005",
-   "pdb": "9QTN",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41576092 does not exist in PubMed",
-   "fp": "9d4a747f5682",
-   "first": "2026-12-16"
-  },
-  "9QUQ|pubmed_id_not_found|": {
-   "k": "G03-S041-P0078-D004",
-   "pdb": "9QUQ",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41184225 does not exist in PubMed",
-   "fp": "049932a3fc1a",
-   "first": "2026-12-16"
   },
   "9QUQ|resolution_differs_from_pdb|": {
    "k": "G03-S041-P0078-D004",
@@ -2644,60 +2005,6 @@
    "fp": "90b3ba7793d8",
    "first": "2026-10-31"
   },
-  "9QZQ|pubmed_id_not_found|": {
-   "k": "G03-S112-P0003-D004",
-   "pdb": "9QZQ",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41138719 does not exist in PubMed",
-   "fp": "90b3ba7793d8",
-   "first": "2026-12-16"
-  },
-  "9R1G|pubmed_id_not_found|": {
-   "k": "G03-S094-P0024",
-   "pdb": "9R1G",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41145429 does not exist in PubMed",
-   "fp": "b6580641f122",
-   "first": "2026-12-16"
-  },
-  "9RHG|pubmed_id_not_found|": {
-   "k": "G03-S056-P0008-D002",
-   "pdb": "9RHG",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41392205 does not exist in PubMed",
-   "fp": "f4d9931533ef",
-   "first": "2026-12-16"
-  },
-  "9RSJ|pubmed_id_not_found|": {
-   "k": "G03-S094-P0008-D002",
-   "pdb": "9RSJ",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41260293 does not exist in PubMed",
-   "fp": "9e45ee362946",
-   "first": "2026-12-16"
-  },
-  "9S3O|pubmed_id_not_found|": {
-   "k": "G03-S041-P0079",
-   "pdb": "9S3O",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41379938 does not exist in PubMed",
-   "fp": "f6945a82f7c2",
-   "first": "2026-12-16"
-  },
-  "9S3Z|pubmed_id_not_found|": {
-   "k": "G03-S041-P0080",
-   "pdb": "9S3Z",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41379938 does not exist in PubMed",
-   "fp": "a2baad341cc0",
-   "first": "2026-12-16"
-  },
   "9SIE|described_not_related|": {
    "k": "G03-S131-P0008",
    "pdb": "9SIE",
@@ -2706,15 +2013,6 @@
    "msg": "Description cites 9XB9 but its related list does not include it (listed elsewhere: 9XB9 at G03-S037-P0098-D003-R003)",
    "fp": "f50474b05d9d",
    "first": "2026-10-31"
-  },
-  "9SMF|pubmed_id_not_found|": {
-   "k": "G03-S142-P0004-D005",
-   "pdb": "9SMF",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41786699 does not exist in PubMed",
-   "fp": "650c7b6d9b83",
-   "first": "2026-12-16"
   },
   "9T7P|described_not_related|": {
    "k": "G03-S051-P0060-D004",
@@ -2734,15 +2032,6 @@
    "fp": "4ba744e54d83",
    "first": "2026-10-31"
   },
-  "9U81|pubmed_id_not_found|": {
-   "k": "G03-S051-P0143-D004",
-   "pdb": "9U81",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41188237 does not exist in PubMed",
-   "fp": "9a41211e2938",
-   "first": "2026-12-16"
-  },
   "9UOT|described_not_related|": {
    "k": "G03-S051-P0116-D001",
    "pdb": "9UOT",
@@ -2751,15 +2040,6 @@
    "msg": "Description cites 9UVQ, 9UTP, 9UTO but its related list does not include them",
    "fp": "52722dd9256e",
    "first": "2026-11-12"
-  },
-  "9UOX|pubmed_id_not_found|": {
-   "k": "G03-S036-P0023",
-   "pdb": "9UOX",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41296570 does not exist in PubMed",
-   "fp": "a0ef20eccc8e",
-   "first": "2026-12-16"
   },
   "9UPY|described_not_related|": {
    "k": "G03-S051-P0013-D002",
@@ -2770,42 +2050,6 @@
    "fp": "57f71c643fdd",
    "first": "2026-11-19"
   },
-  "9UTU|pubmed_id_not_found|": {
-   "k": "G03-S068-P0011-D002",
-   "pdb": "9UTU",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41354657 does not exist in PubMed",
-   "fp": "ba80d05568fa",
-   "first": "2026-12-16"
-  },
-  "9V3S|pubmed_id_not_found|": {
-   "k": "G03-S037-P0068-D002",
-   "pdb": "9V3S",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41807386 does not exist in PubMed",
-   "fp": "34172823e65b",
-   "first": "2026-12-16"
-  },
-  "9V7T|pubmed_id_not_found|": {
-   "k": "G03-S151-P0017",
-   "pdb": "9V7T",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41790873 does not exist in PubMed",
-   "fp": "23a98f420108",
-   "first": "2026-12-16"
-  },
-  "9VAT|pubmed_id_not_found|": {
-   "k": "G03-S051-P0086-D006",
-   "pdb": "9VAT",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41813902 does not exist in PubMed",
-   "fp": "9b27fb20eb0e",
-   "first": "2026-12-16"
-  },
   "9VDJ|resolution_differs_from_pdb|": {
    "k": "G03-S146-P0005-D001",
    "pdb": "9VDJ",
@@ -2815,105 +2059,6 @@
    "fp": "5287c54aa71c",
    "first": "2026-10-31"
   },
-  "9VIF|pubmed_id_not_found|": {
-   "k": "G03-S051-P0090",
-   "pdb": "9VIF",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41206054 does not exist in PubMed",
-   "fp": "92fbaff869a6",
-   "first": "2026-12-16"
-  },
-  "9VJ4|pubmed_id_not_found|": {
-   "k": "G03-S071-P0003-D001",
-   "pdb": "9VJ4",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41708645 does not exist in PubMed",
-   "fp": "7cfb5e77bbe3",
-   "first": "2026-12-16"
-  },
-  "9VJ5|pubmed_id_not_found|": {
-   "k": "G03-S051-P0094-D007",
-   "pdb": "9VJ5",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41232528 does not exist in PubMed",
-   "fp": "9f1d512cf0b3",
-   "first": "2026-12-16"
-  },
-  "9VKP|pubmed_id_not_found|": {
-   "k": "G03-S132-P0030",
-   "pdb": "9VKP",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41475343 does not exist in PubMed",
-   "fp": "0ec0bac1c1e9",
-   "first": "2026-12-16"
-  },
-  "9VO2|pubmed_id_not_found|": {
-   "k": "G03-S051-P0205-D002",
-   "pdb": "9VO2",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41791372 does not exist in PubMed",
-   "fp": "a11116599d8d",
-   "first": "2026-12-16"
-  },
-  "9VOR|pubmed_id_not_found|": {
-   "k": "G03-S054-P0012-D002",
-   "pdb": "9VOR",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41588006 does not exist in PubMed",
-   "fp": "ee40c6977bb3",
-   "first": "2026-12-16"
-  },
-  "9VSL|pubmed_id_not_found|": {
-   "k": "G03-S133-P0022-D007",
-   "pdb": "9VSL",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41237907 does not exist in PubMed",
-   "fp": "39b758b2645a",
-   "first": "2026-12-16"
-  },
-  "9VU9|pubmed_id_not_found|": {
-   "k": "G03-S037-P0116",
-   "pdb": "9VU9",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41540047 does not exist in PubMed",
-   "fp": "ce0b95e1ec01",
-   "first": "2026-12-16"
-  },
-  "9VVO|pubmed_id_not_found|": {
-   "k": "G03-S133-P0019-D005",
-   "pdb": "9VVO",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41536160 does not exist in PubMed",
-   "fp": "bb57e4fb6e13",
-   "first": "2026-12-16"
-  },
-  "9W1N|pubmed_id_not_found|": {
-   "k": "G03-S102-P0113-D001",
-   "pdb": "9W1N",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41225049 does not exist in PubMed",
-   "fp": "0d67d6db4801",
-   "first": "2026-12-16"
-  },
-  "9W33|pubmed_id_not_found|": {
-   "k": "G03-S051-P0155-D002",
-   "pdb": "9W33",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41417603 does not exist in PubMed",
-   "fp": "f9fd523456a8",
-   "first": "2026-12-16"
-  },
   "9W4L|missing_field|": {
    "k": "G03-S045-P0004-D002",
    "pdb": "9W4L",
@@ -2922,15 +2067,6 @@
    "msg": "species is empty",
    "fp": "e56106920b9e",
    "first": "2026-10-31"
-  },
-  "9W6W|pubmed_id_not_found|": {
-   "k": "G03-S051-P0104-D001",
-   "pdb": "9W6W",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41222804 does not exist in PubMed",
-   "fp": "f1ba5fb0ff31",
-   "first": "2026-12-16"
   },
   "9W7D|described_not_related|": {
    "k": "G03-S149-P0014-D013",
@@ -2950,15 +2086,6 @@
    "fp": "5ea581f7bc09",
    "first": "2026-10-31"
   },
-  "9WE7|pubmed_id_not_found|": {
-   "k": "G03-S062-P0002",
-   "pdb": "9WE7",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41481136 does not exist in PubMed",
-   "fp": "2250599c45f4",
-   "first": "2026-12-16"
-  },
   "9WE7|resolution_differs_from_pdb|": {
    "k": "G03-S062-P0002",
    "pdb": "9WE7",
@@ -2977,69 +2104,6 @@
    "fp": "c2194667e9e3",
    "first": "2026-11-19"
   },
-  "9WNO|pubmed_id_not_found|": {
-   "k": "G03-S068-P0012",
-   "pdb": "9WNO",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41295199 does not exist in PubMed",
-   "fp": "fd09193cb037",
-   "first": "2026-12-16"
-  },
-  "9WSV|pubmed_id_not_found|": {
-   "k": "G03-S051-P0078-D011",
-   "pdb": "9WSV",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41199005 does not exist in PubMed",
-   "fp": "506a7442cc01",
-   "first": "2026-12-16"
-  },
-  "9WXM|pubmed_id_not_found|": {
-   "k": "G03-S051-P0195-D001",
-   "pdb": "9WXM",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41321630 does not exist in PubMed",
-   "fp": "b905d3a055f2",
-   "first": "2026-12-16"
-  },
-  "9WXV|pubmed_id_not_found|": {
-   "k": "G03-S036-P0015-D003",
-   "pdb": "9WXV",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41617699 does not exist in PubMed",
-   "fp": "2240e4e7a5bc",
-   "first": "2026-12-16"
-  },
-  "9WY1|pubmed_id_not_found|": {
-   "k": "G03-S068-P0011-D003",
-   "pdb": "9WY1",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41639077 does not exist in PubMed",
-   "fp": "1f3eaa064b4d",
-   "first": "2026-12-16"
-  },
-  "9WZT|pubmed_id_not_found|": {
-   "k": "G03-S068-P0013",
-   "pdb": "9WZT",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41639077 does not exist in PubMed",
-   "fp": "c046fcaa2d53",
-   "first": "2026-12-16"
-  },
-  "9XB1|pubmed_id_not_found|": {
-   "k": "G03-S051-P0197",
-   "pdb": "9XB1",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41545407 does not exist in PubMed",
-   "fp": "7280cf2f5b2e",
-   "first": "2026-12-16"
-  },
   "9XFI|resolution_differs_from_pdb|": {
    "k": "G03-S051-P0120-D002",
    "pdb": "9XFI",
@@ -3049,24 +2113,6 @@
    "fp": "455e136d9509",
    "first": "2026-10-31"
   },
-  "9XQC|pubmed_id_not_found|": {
-   "k": "G03-S051-P0198",
-   "pdb": "9XQC",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41545757 does not exist in PubMed",
-   "fp": "0ae71cf22cd3",
-   "first": "2026-12-16"
-  },
-  "9XRO|pubmed_id_not_found|": {
-   "k": "G03-S114-P0075-D003",
-   "pdb": "9XRO",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41663437 does not exist in PubMed",
-   "fp": "c2722533ccd6",
-   "first": "2026-12-16"
-  },
   "9Y2A|citation_differs_from_pdb|": {
    "k": "G03-S039-P0012-D004",
    "pdb": "9Y2A",
@@ -3075,42 +2121,6 @@
    "msg": "Primary citation 'Shape-shifting conotoxins reveal divergent pore-targeting mechanisms in nicotinic receptors.' differs from the PDB's 'Noncanonical calcium-independent TRPM4 activation governs intestinal fluid homeostasis.' (2026)",
    "fp": "f28a8bfb9a4e",
    "first": "2026-10-31"
-  },
-  "9Y2A|pubmed_id_not_found|": {
-   "k": "G03-S039-P0012-D004",
-   "pdb": "9Y2A",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41468893 does not exist in PubMed",
-   "fp": "f28a8bfb9a4e",
-   "first": "2026-12-16"
-  },
-  "9YDA|pubmed_id_not_found|": {
-   "k": "G03-S051-P0202-D001",
-   "pdb": "9YDA",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41329744 does not exist in PubMed",
-   "fp": "c8a136e86feb",
-   "first": "2026-12-16"
-  },
-  "9YDU|pubmed_id_not_found|": {
-   "k": "G03-S051-P0188-D001",
-   "pdb": "9YDU",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41272298 does not exist in PubMed",
-   "fp": "bd7e23158de2",
-   "first": "2026-12-16"
-  },
-  "9YGY|pubmed_id_not_found|": {
-   "k": "G03-S035-P0008-D003",
-   "pdb": "9YGY",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41261126 does not exist in PubMed",
-   "fp": "87e45b150135",
-   "first": "2026-12-16"
   },
   "9YKK|malformed_markup|": {
    "k": "G03-S038-P0017-D004",
@@ -3129,24 +2139,6 @@
    "msg": "Description cites 9YWU but its related list does not include it",
    "fp": "2320d3af9b84",
    "first": "2026-11-19"
-  },
-  "9Z6U|pubmed_id_not_found|": {
-   "k": "G03-S041-P0002-D001",
-   "pdb": "9Z6U",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41578975 does not exist in PubMed",
-   "fp": "776bed6a475e",
-   "first": "2026-12-16"
-  },
-  "9Z9B|pubmed_id_not_found|": {
-   "k": "G03-S040-P0005-D002",
-   "pdb": "9Z9B",
-   "check": "pubmed_id_not_found",
-   "sev": "w",
-   "msg": "primary PubMed ID 41526355 does not exist in PubMed",
-   "fp": "78372f3bb362",
-   "first": "2026-12-16"
   },
   "9ZJD|repeated_in_subgroup|": {
    "k": "G03-S051-P0152-D001",
@@ -3222,6 +2214,1238 @@
   }
  },
  "resolved": [
+  {
+   "id": "9Z9B|pubmed_id_not_found|",
+   "pdb": "9Z9B",
+   "k": "G03-S040-P0005-D002",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41526355 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9Z6U|pubmed_id_not_found|",
+   "pdb": "9Z6U",
+   "k": "G03-S041-P0002-D001",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41578975 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9YGY|pubmed_id_not_found|",
+   "pdb": "9YGY",
+   "k": "G03-S035-P0008-D003",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41261126 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9YDU|pubmed_id_not_found|",
+   "pdb": "9YDU",
+   "k": "G03-S051-P0188-D001",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41272298 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9YDA|pubmed_id_not_found|",
+   "pdb": "9YDA",
+   "k": "G03-S051-P0202-D001",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41329744 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9Y2A|pubmed_id_not_found|",
+   "pdb": "9Y2A",
+   "k": "G03-S039-P0012-D004",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41468893 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9XRO|pubmed_id_not_found|",
+   "pdb": "9XRO",
+   "k": "G03-S114-P0075-D003",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41663437 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9XQC|pubmed_id_not_found|",
+   "pdb": "9XQC",
+   "k": "G03-S051-P0198",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41545757 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9XB1|pubmed_id_not_found|",
+   "pdb": "9XB1",
+   "k": "G03-S051-P0197",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41545407 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9WZT|pubmed_id_not_found|",
+   "pdb": "9WZT",
+   "k": "G03-S068-P0013",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41639077 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9WY1|pubmed_id_not_found|",
+   "pdb": "9WY1",
+   "k": "G03-S068-P0011-D003",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41639077 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9WXV|pubmed_id_not_found|",
+   "pdb": "9WXV",
+   "k": "G03-S036-P0015-D003",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41617699 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9WXM|pubmed_id_not_found|",
+   "pdb": "9WXM",
+   "k": "G03-S051-P0195-D001",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41321630 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9WSV|pubmed_id_not_found|",
+   "pdb": "9WSV",
+   "k": "G03-S051-P0078-D011",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41199005 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9WNO|pubmed_id_not_found|",
+   "pdb": "9WNO",
+   "k": "G03-S068-P0012",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41295199 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9WE7|pubmed_id_not_found|",
+   "pdb": "9WE7",
+   "k": "G03-S062-P0002",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41481136 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9W6W|pubmed_id_not_found|",
+   "pdb": "9W6W",
+   "k": "G03-S051-P0104-D001",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41222804 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9W33|pubmed_id_not_found|",
+   "pdb": "9W33",
+   "k": "G03-S051-P0155-D002",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41417603 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9W1N|pubmed_id_not_found|",
+   "pdb": "9W1N",
+   "k": "G03-S102-P0113-D001",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41225049 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9VVO|pubmed_id_not_found|",
+   "pdb": "9VVO",
+   "k": "G03-S133-P0019-D005",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41536160 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9VU9|pubmed_id_not_found|",
+   "pdb": "9VU9",
+   "k": "G03-S037-P0116",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41540047 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9VSL|pubmed_id_not_found|",
+   "pdb": "9VSL",
+   "k": "G03-S133-P0022-D007",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41237907 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9VOR|pubmed_id_not_found|",
+   "pdb": "9VOR",
+   "k": "G03-S054-P0012-D002",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41588006 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9VO2|pubmed_id_not_found|",
+   "pdb": "9VO2",
+   "k": "G03-S051-P0205-D002",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41791372 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9VKP|pubmed_id_not_found|",
+   "pdb": "9VKP",
+   "k": "G03-S132-P0030",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41475343 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9VJ5|pubmed_id_not_found|",
+   "pdb": "9VJ5",
+   "k": "G03-S051-P0094-D007",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41232528 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9VJ4|pubmed_id_not_found|",
+   "pdb": "9VJ4",
+   "k": "G03-S071-P0003-D001",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41708645 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9VIF|pubmed_id_not_found|",
+   "pdb": "9VIF",
+   "k": "G03-S051-P0090",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41206054 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9VAT|pubmed_id_not_found|",
+   "pdb": "9VAT",
+   "k": "G03-S051-P0086-D006",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41813902 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9V7T|pubmed_id_not_found|",
+   "pdb": "9V7T",
+   "k": "G03-S151-P0017",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41790873 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9V3S|pubmed_id_not_found|",
+   "pdb": "9V3S",
+   "k": "G03-S037-P0068-D002",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41807386 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9UTU|pubmed_id_not_found|",
+   "pdb": "9UTU",
+   "k": "G03-S068-P0011-D002",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41354657 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9UOX|pubmed_id_not_found|",
+   "pdb": "9UOX",
+   "k": "G03-S036-P0023",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41296570 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9U81|pubmed_id_not_found|",
+   "pdb": "9U81",
+   "k": "G03-S051-P0143-D004",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41188237 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9SMF|pubmed_id_not_found|",
+   "pdb": "9SMF",
+   "k": "G03-S142-P0004-D005",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41786699 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9S3Z|pubmed_id_not_found|",
+   "pdb": "9S3Z",
+   "k": "G03-S041-P0080",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41379938 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9S3O|pubmed_id_not_found|",
+   "pdb": "9S3O",
+   "k": "G03-S041-P0079",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41379938 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9RSJ|pubmed_id_not_found|",
+   "pdb": "9RSJ",
+   "k": "G03-S094-P0008-D002",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41260293 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9RHG|pubmed_id_not_found|",
+   "pdb": "9RHG",
+   "k": "G03-S056-P0008-D002",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41392205 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9R1G|pubmed_id_not_found|",
+   "pdb": "9R1G",
+   "k": "G03-S094-P0024",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41145429 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9QZQ|pubmed_id_not_found|",
+   "pdb": "9QZQ",
+   "k": "G03-S112-P0003-D004",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41138719 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9QUQ|pubmed_id_not_found|",
+   "pdb": "9QUQ",
+   "k": "G03-S041-P0078-D004",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41184225 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9QTN|pubmed_id_not_found|",
+   "pdb": "9QTN",
+   "k": "G03-S048-P0022-D005",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41576092 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9QSX|pubmed_id_not_found|",
+   "pdb": "9QSX",
+   "k": "G03-S043-P0007",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41429774 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9QO8|pubmed_id_not_found|",
+   "pdb": "9QO8",
+   "k": "G03-S100-P0004-D001",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41611703 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9QNT|pubmed_id_not_found|",
+   "pdb": "9QNT",
+   "k": "G03-S040-P0014",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41350533 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9QDL|pubmed_id_not_found|",
+   "pdb": "9QDL",
+   "k": "G03-S143-P0009",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41606097 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9Q1Y|pubmed_id_not_found|",
+   "pdb": "9Q1Y",
+   "k": "G03-S114-P0069-D001",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41249510 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9PYM|pubmed_id_not_found|",
+   "pdb": "9PYM",
+   "k": "G03-S115-P0003",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41197622 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9PXV|pubmed_id_not_found|",
+   "pdb": "9PXV",
+   "k": "G03-S051-P0079-D002",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41193810 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9PWO|pubmed_id_not_found|",
+   "pdb": "9PWO",
+   "k": "G03-S038-P0025",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41266329 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9PR5|pubmed_id_not_found|",
+   "pdb": "9PR5",
+   "k": "G03-S037-P0115",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41672996 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9PQD|pubmed_id_not_found|",
+   "pdb": "9PQD",
+   "k": "G03-S051-P0030-D003",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41712624 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9PPQ|pubmed_id_not_found|",
+   "pdb": "9PPQ",
+   "k": "G03-S051-P0079-D004",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41712624 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9PNS|pubmed_id_not_found|",
+   "pdb": "9PNS",
+   "k": "G03-S100-P0001-D002",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41712624 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9P81|pubmed_id_not_found|",
+   "pdb": "9P81",
+   "k": "G03-S051-P0086-D005",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41813894 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9P24|pubmed_id_not_found|",
+   "pdb": "9P24",
+   "k": "G03-S037-P0068-D003",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41698958 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9P1T|pubmed_id_not_found|",
+   "pdb": "9P1T",
+   "k": "G03-S051-P0038-D034",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41366530 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9OQG|pubmed_id_not_found|",
+   "pdb": "9OQG",
+   "k": "G03-S041-P0064-D008",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41381453 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9OOQ|pubmed_id_not_found|",
+   "pdb": "9OOQ",
+   "k": "G03-S041-P0085",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41162707 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9OO8|pubmed_id_not_found|",
+   "pdb": "9OO8",
+   "k": "G03-S075-P0006-D001",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41225132 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9OL6|pubmed_id_not_found|",
+   "pdb": "9OL6",
+   "k": "G03-S038-P0013-D011",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41266329 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9OKF|pubmed_id_not_found|",
+   "pdb": "9OKF",
+   "k": "G03-S102-P0105",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41315229 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9OIC|pubmed_id_not_found|",
+   "pdb": "9OIC",
+   "k": "G03-S037-P0016-D002",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41261088 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9ODE|pubmed_id_not_found|",
+   "pdb": "9ODE",
+   "k": "G03-S051-P0079-D003",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41430437 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9OA8|pubmed_id_not_found|",
+   "pdb": "9OA8",
+   "k": "G03-S037-P0037-D001",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41507196 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9O7S|pubmed_id_not_found|",
+   "pdb": "9O7S",
+   "k": "G03-S037-P0117-D001",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41507196 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9NX2|pubmed_id_not_found|",
+   "pdb": "9NX2",
+   "k": "G03-S048-P0022-D007",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41468893 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9NX0|pubmed_id_not_found|",
+   "pdb": "9NX0",
+   "k": "G03-S048-P0022-D006",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41468893 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9NWW|pubmed_id_not_found|",
+   "pdb": "9NWW",
+   "k": "G03-S078-P0004",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41298376 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9NVN|pubmed_id_not_found|",
+   "pdb": "9NVN",
+   "k": "G03-S039-P0045",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41392056 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9NQ9|pubmed_id_not_found|",
+   "pdb": "9NQ9",
+   "k": "G03-S039-P0035-D007",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41198662 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9NNZ|pubmed_id_not_found|",
+   "pdb": "9NNZ",
+   "k": "G03-S051-P0001-D026",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41650224 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9NK6|pubmed_id_not_found|",
+   "pdb": "9NK6",
+   "k": "G02-S008-P0007-D001",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41266328 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9MTA|pubmed_id_not_found|",
+   "pdb": "9MTA",
+   "k": "G03-S039-P0012-D005",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41174278 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9MNG|pubmed_id_not_found|",
+   "pdb": "9MNG",
+   "k": "G03-S107-P0001-D004",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41298479 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9MCU|pubmed_id_not_found|",
+   "pdb": "9MCU",
+   "k": "G03-S102-P0109",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41731698 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9MCR|pubmed_id_not_found|",
+   "pdb": "9MCR",
+   "k": "G03-S102-P0108",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41731698 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9M7R|pubmed_id_not_found|",
+   "pdb": "9M7R",
+   "k": "G03-S041-P0081",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41407702 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9M42|pubmed_id_not_found|",
+   "pdb": "9M42",
+   "k": "G03-S051-P0017-D001",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41365886 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9LW1|pubmed_id_not_found|",
+   "pdb": "9LW1",
+   "k": "G03-S071-P0005",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41422090 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9LUU|pubmed_id_not_found|",
+   "pdb": "9LUU",
+   "k": "G03-S151-P0008",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41644713 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9LTI|pubmed_id_not_found|",
+   "pdb": "9LTI",
+   "k": "G03-S154-P0013",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41274286 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9LT4|pubmed_id_not_found|",
+   "pdb": "9LT4",
+   "k": "G03-S150-P0009",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41274286 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9L9O|pubmed_id_not_found|",
+   "pdb": "9L9O",
+   "k": "G03-S051-P0010",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41666959 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9L8W|pubmed_id_not_found|",
+   "pdb": "9L8W",
+   "k": "G03-S037-P0098-D003",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41442279 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9L74|pubmed_id_not_found|",
+   "pdb": "9L74",
+   "k": "G03-S051-P0069-D002",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41252158 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9L0I|pubmed_id_not_found|",
+   "pdb": "9L0I",
+   "k": "G03-S082-P0003",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41513850 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9L0B|pubmed_id_not_found|",
+   "pdb": "9L0B",
+   "k": "G03-S102-P0043-D001",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41381736 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9KZH|pubmed_id_not_found|",
+   "pdb": "9KZH",
+   "k": "G03-S154-P0006-D002",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41611047 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9KZG|pubmed_id_not_found|",
+   "pdb": "9KZG",
+   "k": "G03-S154-P0004-D001",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41611047 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9KUY|pubmed_id_not_found|",
+   "pdb": "9KUY",
+   "k": "G03-S102-P0113",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41136424 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9KTS|pubmed_id_not_found|",
+   "pdb": "9KTS",
+   "k": "G03-S102-P0102-D005",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41269860 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9KHJ|pubmed_id_not_found|",
+   "pdb": "9KHJ",
+   "k": "G03-S039-P0006-D003",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41372144 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9KHI|pubmed_id_not_found|",
+   "pdb": "9KHI",
+   "k": "G03-S039-P0044",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41372144 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9K3Y|pubmed_id_not_found|",
+   "pdb": "9K3Y",
+   "k": "G03-S116-P0053",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41634007 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9JEL|pubmed_id_not_found|",
+   "pdb": "9JEL",
+   "k": "G03-S102-P0115-D001",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41505557 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9I78|pubmed_id_not_found|",
+   "pdb": "9I78",
+   "k": "G03-S035-P0034",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41162385 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9I5L|pubmed_id_not_found|",
+   "pdb": "9I5L",
+   "k": "G03-S067-P0002",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41392315 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9I3R|pubmed_id_not_found|",
+   "pdb": "9I3R",
+   "k": "G03-S039-P0012-D003",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41372170 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9HUG|pubmed_id_not_found|",
+   "pdb": "9HUG",
+   "k": "G03-S102-P0107",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41698908 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9HQP|pubmed_id_not_found|",
+   "pdb": "9HQP",
+   "k": "G03-S033-P0004-D004",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41233542 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9HQN|pubmed_id_not_found|",
+   "pdb": "9HQN",
+   "k": "G03-S041-P0084",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41233542 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9HD7|pubmed_id_not_found|",
+   "pdb": "9HD7",
+   "k": "G03-S151-P0018-D001",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41513636 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9G49|pubmed_id_not_found|",
+   "pdb": "9G49",
+   "k": "G03-S044-P0001-D001",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41145500 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9E9D|pubmed_id_not_found|",
+   "pdb": "9E9D",
+   "k": "G03-S041-P0001-D025",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41315228 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "9E94|pubmed_id_not_found|",
+   "pdb": "9E94",
+   "k": "G03-S037-P0114",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41617707 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "8YYW|pubmed_id_not_found|",
+   "pdb": "8YYW",
+   "k": "G03-S051-P0205",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41413034 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "8W1Z|pubmed_id_not_found|",
+   "pdb": "8W1Z",
+   "k": "G03-S051-P0207",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41315418 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "21FO|pubmed_id_not_found|",
+   "pdb": "21FO",
+   "k": "G03-S094-P0003-D007",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41662826 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "21DU|pubmed_id_not_found|",
+   "pdb": "21DU",
+   "k": "G03-S053-P0008",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41633965 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
+  {
+   "id": "21AG|pubmed_id_not_found|",
+   "pdb": "21AG",
+   "k": "G03-S051-P0098-D001",
+   "check": "pubmed_id_not_found",
+   "sev": "w",
+   "msg": "primary PubMed ID 41619505 does not exist in PubMed",
+   "first": "2026-12-16",
+   "fixed": "2026-12-16",
+   "by": "pdb"
+  },
   {
    "id": "8INZ|resolution_differs_from_pdb|",
    "pdb": "8INZ",
