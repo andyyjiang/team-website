@@ -22316,7 +22316,7 @@
    "title": "Cryo-EM structure of EAV DMV pore complex",
    "released": "2026-12-09",
    "organism": "Equine arteritis virus Bucyrus",
-   "res": 3.0,
+   "res": 3,
    "method": "ELECTRON MICROSCOPY",
    "pmid": null,
    "doi": null,
@@ -22677,7 +22677,7 @@
    "title": "Structure of E. coli WbaP in complex with a megabody in the presence of UDP-Gal processed in C2 symmetry",
    "released": "2026-07-01",
    "organism": "Escherichia coli",
-   "res": 3.0,
+   "res": 3,
    "method": "ELECTRON MICROSCOPY",
    "pmid": null,
    "doi": null,
@@ -24004,6 +24004,45 @@
    "suggestedSubgroup": null,
    "suggestedOwner": "",
    "membrane": 0.63
+  },
+  "10TL": {
+   "status": "approved",
+   "placement": "daughter",
+   "subgroup": "G03-S051",
+   "owner": "8EF5",
+   "at": "2026-11-02T23:57:02.926Z",
+   "title": "Cryo-EM structure of human MOR bound with DAMGO and BMS986187",
+   "released": "2026-05-27",
+   "organism": "Homo sapiens",
+   "res": 3.5,
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "Mu-type opioid receptor",
+    "species": "Homo sapiens",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "Spodoptera frugiperda",
+    "resolution": "3.5",
+    "description": "cryo-EM structure<br /> in complex with TYR-DAL-GLY-MEA-ETA, with bound A1D6B<br /> in complex with TYR-DAL-GLY-MEA-ETA, 3.00 &Aring;: 10TM<br /> in complex with G protein heterotrimer and DAMGO, with bound A1D6B, 3.50 &Aring;: 9PU5<br /> in complex with G protein heterotrimer and DAMGO, 3.00 &Aring;: 9PUD",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Zhang H, Zilberg G, Parpounas A, Warren AL, Wacker D, &amp; Abraham A",
+     "year": null,
+     "title": "cryo-EM structure of human MOR-Gi1 complex protein bound with DAMGO and BMS986187",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo-EM structure of human MOR bound with DAMGO and BMS986187"
+   },
+   "suggested": "daughter",
+   "suggestedSubgroup": "G03-S051",
+   "suggestedOwner": "8EF5",
+   "membrane": 0.949,
+   "by": "gye_won_han",
+   "byName": "gyewonhan"
   }
  },
  "log": [
@@ -29516,6 +29555,14 @@
    "action": "auto-unreject",
    "pdb": "9Z5S",
    "detail": "Paper for 9Z5S is now published (2026-12-10): back in To decide"
+  },
+  {
+   "at": "2026-12-16T20:20:32.921Z",
+   "by": "gye_won_han",
+   "byName": "gyewonhan",
+   "action": "approve",
+   "pdb": "10TL",
+   "detail": "Added 10TL as a daughter of 8EF5 in G Protein-Coupled Receptors: Class A (G03-S051) (decided in this browser on 2 Nov 2026, uploaded)"
   }
  ],
  "curators": {
