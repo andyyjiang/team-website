@@ -520,46 +520,6 @@
    "suggestedOwner": "",
    "membrane": 0.942
   },
-  "12KE": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-06T20:54:48.661Z",
-   "auto": true,
-   "title": "Mycobacterial NDH-2 (type II NADH:quinone oxidoreductase) with tricyclic spirolactam inhibitor",
-   "released": "2026-09-30",
-   "organism": "Mycolicibacterium smegmatis MC2 155",
-   "res": 3,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "NADH:ubiquinone reductase (non-electrogenic)",
-    "species": "Mycolicibacterium smegmatis MC2 155",
-    "taxonomicDomain": "Bacteria",
-    "expressedInSpecies": "Mycolicibacterium smegmatis MC2 155",
-    "resolution": "3",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Liang Y, &amp; Rubinstein JL",
-     "year": null,
-     "title": "Mycobacterial NDH-2 (type II NADH:quinone oxidoreductase) with tricyclic spirolactam inhibitor",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "Mycobacterial NDH-2 (type II NADH:quinone oxidoreductase) with tricyclic spirolactam inhibitor"
-   },
-   "suggested": "parent",
-   "suggestedSubgroup": "G01-S011",
-   "suggestedOwner": "",
-   "membrane": 0.326
-  },
   "13JV": {
    "status": "rejected",
    "reasonCode": "unpublished",
@@ -1042,497 +1002,6 @@
    "suggestedSubgroup": "G03-S048",
    "suggestedOwner": "",
    "membrane": 0.944
-  },
-  "22AY": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-06T20:54:48.661Z",
-   "auto": true,
-   "title": "KCNQ2 homotetramer in apo state",
-   "released": "2026-06-03",
-   "organism": "Homo sapiens",
-   "res": 2.3,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "KCNQ2 rectifier K<sup>+</sup> channel, apo form",
-    "species": "Homo sapiens",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Homo sapiens",
-    "resolution": "2.3",
-    "description": "cryo-EM structure<br /> with bound 3:1 stoichiometry, state 1, 2.70 &Aring;: 22AZ<br /> with bound 3:1 stoichiometry, state 2, 2.90 &Aring;: 22BA<br /> with bound 3:1 stoichiometry, state 3, 2.80 &Aring;: 22BC<br /> with bound 2:2 stoichiometry, 3.00 &Aring;: 22BD<br /> with bound azetukalner, state 1, 2.60 &Aring;: 22BE<br /> with bound azetukalner, state 2, 2.50 &Aring;: 22BF<br /> with bound azetukalner, state 3, 2.50 &Aring;: 22BG<br /> with bound azetukalner, state 4, 2.80 &Aring;: 22BH<br /> with bound azetukalner, 2.60 &Aring;: 22BI<br /> KCNQ2/3 heterotetramer with 3:1 stoichiometry, 2.40 &Aring;: 22BJ<br /> KCNQ2/3 heterotetramer with 2:2 stoichiometry, 2.70 &Aring;: 22BK",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Lu F, Huang X, Cai G, Xie Y, Fan X, &amp; Huang J",
-     "year": null,
-     "title": "Structural basis for the assembly and modulation of human M-channels",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "KCNQ2 homotetramer in apo state"
-   },
-   "suggested": "daughter",
-   "suggestedSubgroup": "G03-S037",
-   "suggestedOwner": "7CR3",
-   "membrane": 0.949
-  },
-  "22AZ": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-06T20:54:48.661Z",
-   "auto": true,
-   "title": "ICA-1103811 bound KCNQ2/3 heteromer with 3:1 stoichiometry, state 1",
-   "released": "2026-06-03",
-   "organism": "Homo sapiens",
-   "res": 2.7,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "Potassium voltage-gated channel subfamily KQT member 3 / Potassium voltage-gated channel subfamily KQT member 2 with bound 3:1 stoichiometry",
-    "species": "Homo sapiens",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Homo sapiens",
-    "resolution": "2.7",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Lu F, Huang X, Cai G, Xie Y, Fan X, &amp; Huang J",
-     "year": null,
-     "title": "Structural basis for the assembly and modulation of human M-channels",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "ICA-1103811 bound KCNQ2/3 heteromer with 3:1 stoichiometry, state 1",
-    "relatedLine": "with bound 3:1 stoichiometry, state 1, 2.70 &Aring;: 22AZ"
-   },
-   "suggested": "related",
-   "suggestedSubgroup": "G03-S037",
-   "suggestedOwner": "22AY",
-   "membrane": 0.949
-  },
-  "22BA": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-06T20:54:48.661Z",
-   "auto": true,
-   "title": "ICA-1103811 bound KCNQ2/3 heteromer with 3:1 stoichiometry, state 2",
-   "released": "2026-06-03",
-   "organism": "Homo sapiens",
-   "res": 2.9,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "Potassium voltage-gated channel subfamily KQT member 3 / Potassium voltage-gated channel subfamily KQT member 2 with bound 3:1 stoichiometry",
-    "species": "Homo sapiens",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Homo sapiens",
-    "resolution": "2.9",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Lu F, Huang X, Cai G, Xie Y, Fan X, &amp; Huang J",
-     "year": null,
-     "title": "Structural basis for the assembly and modulation of human M-channels",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "ICA-1103811 bound KCNQ2/3 heteromer with 3:1 stoichiometry, state 2",
-    "relatedLine": "with bound 3:1 stoichiometry, state 2, 2.90 &Aring;: 22BA"
-   },
-   "suggested": "related",
-   "suggestedSubgroup": "G03-S037",
-   "suggestedOwner": "22AY",
-   "membrane": 0.949
-  },
-  "22BC": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-06T20:54:48.661Z",
-   "auto": true,
-   "title": "ICA-1103811 bound KCNQ2/3 heteromer with 3:1 stoichiometry, state 3",
-   "released": "2026-06-03",
-   "organism": "Homo sapiens",
-   "res": 2.8,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "Potassium voltage-gated channel subfamily KQT member 3 / Potassium voltage-gated channel subfamily KQT member 2 with bound 3:1 stoichiometry",
-    "species": "Homo sapiens",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Homo sapiens",
-    "resolution": "2.8",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Lu F, Huang X, Cai G, Xie Y, Fan X, &amp; Huang J",
-     "year": null,
-     "title": "Structural basis for the assembly and modulation of human M-channels",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "ICA-1103811 bound KCNQ2/3 heteromer with 3:1 stoichiometry, state 3",
-    "relatedLine": "with bound 3:1 stoichiometry, state 3, 2.80 &Aring;: 22BC"
-   },
-   "suggested": "related",
-   "suggestedSubgroup": "G03-S037",
-   "suggestedOwner": "22AY",
-   "membrane": 0.949
-  },
-  "22BD": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-06T20:54:48.661Z",
-   "auto": true,
-   "title": "ICA-1103811 bound KCNQ2/3 heteromer with 2:2 stoichiometry",
-   "released": "2026-06-03",
-   "organism": "Homo sapiens",
-   "res": 3,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "Potassium voltage-gated channel subfamily KQT member 3 / Potassium voltage-gated channel subfamily KQT member 2 with bound 2:2 stoichiometry",
-    "species": "Homo sapiens",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Homo sapiens",
-    "resolution": "3",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Lu F, Huang X, Cai G, Xie Y, Fan X, &amp; Huang J",
-     "year": null,
-     "title": "Structural basis for the assembly and modulation of human M-channels",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "ICA-1103811 bound KCNQ2/3 heteromer with 2:2 stoichiometry",
-    "relatedLine": "with bound 2:2 stoichiometry, 3.00 &Aring;: 22BD"
-   },
-   "suggested": "related",
-   "suggestedSubgroup": "G03-S037",
-   "suggestedOwner": "22AY",
-   "membrane": 0.949
-  },
-  "22BE": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-06T20:54:48.661Z",
-   "auto": true,
-   "title": "XEN1101 bound KCNQ2/3 heteromer with 3:1 stoichiometry, state 1",
-   "released": "2026-06-03",
-   "organism": "Homo sapiens",
-   "res": 2.6,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "Potassium voltage-gated channel subfamily KQT member 3 / Potassium voltage-gated channel subfamily KQT member 2 with bound azetukalner",
-    "species": "Homo sapiens",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Homo sapiens",
-    "resolution": "2.6",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Lu F, Huang X, Cai G, Xie Y, Fan X, &amp; Huang J",
-     "year": null,
-     "title": "Structural basis for the assembly and modulation of human M-channels",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "XEN1101 bound KCNQ2/3 heteromer with 3:1 stoichiometry, state 1",
-    "relatedLine": "with bound azetukalner, state 1, 2.60 &Aring;: 22BE"
-   },
-   "suggested": "related",
-   "suggestedSubgroup": "G03-S037",
-   "suggestedOwner": "22AY",
-   "membrane": 0.949
-  },
-  "22BF": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-06T20:54:48.661Z",
-   "auto": true,
-   "title": "XEN1101 bound KCNQ2/3 heteromer with 3:1 stoichiometry, state 2",
-   "released": "2026-06-03",
-   "organism": "Homo sapiens",
-   "res": 2.5,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "Potassium voltage-gated channel subfamily KQT member 2 / Potassium voltage-gated channel subfamily KQT member 3 with bound azetukalner",
-    "species": "Homo sapiens",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Homo sapiens",
-    "resolution": "2.5",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Lu F, Huang X, Cai G, Xie Y, Fan X, &amp; Huang J",
-     "year": null,
-     "title": "Structural basis for the assembly and modulation of human M-channels",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "XEN1101 bound KCNQ2/3 heteromer with 3:1 stoichiometry, state 2",
-    "relatedLine": "with bound azetukalner, state 2, 2.50 &Aring;: 22BF"
-   },
-   "suggested": "related",
-   "suggestedSubgroup": "G03-S037",
-   "suggestedOwner": "22AY",
-   "membrane": 0.949
-  },
-  "22BG": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-06T20:54:48.661Z",
-   "auto": true,
-   "title": "XEN1101 bound KCNQ2/3 heteromer with 3:1 stoichiometry, state 3",
-   "released": "2026-06-03",
-   "organism": "Homo sapiens",
-   "res": 2.5,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "Potassium voltage-gated channel subfamily KQT member 2 / Potassium voltage-gated channel subfamily KQT member 3 with bound azetukalner",
-    "species": "Homo sapiens",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Homo sapiens",
-    "resolution": "2.5",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Lu F, Huang X, Cai G, Xie Y, Fan X, &amp; Huang J",
-     "year": null,
-     "title": "Structural basis for the assembly and modulation of human M-channels",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "XEN1101 bound KCNQ2/3 heteromer with 3:1 stoichiometry, state 3",
-    "relatedLine": "with bound azetukalner, state 3, 2.50 &Aring;: 22BG"
-   },
-   "suggested": "related",
-   "suggestedSubgroup": "G03-S037",
-   "suggestedOwner": "22AY",
-   "membrane": 0.949
-  },
-  "22BH": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-06T20:54:48.661Z",
-   "auto": true,
-   "title": "XEN1101 bound KCNQ2/3 heteromer with 3:1 stoichiometry, state 4",
-   "released": "2026-06-03",
-   "organism": "Homo sapiens",
-   "res": 2.8,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "Potassium voltage-gated channel subfamily KQT member 3 / Potassium voltage-gated channel subfamily KQT member 2 with bound azetukalner",
-    "species": "Homo sapiens",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Homo sapiens",
-    "resolution": "2.8",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Lu F, Huang X, Cai G, Xie Y, Fan X, &amp; Huang J",
-     "year": null,
-     "title": "Structural basis for the assembly and modulation of human M-channels",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "XEN1101 bound KCNQ2/3 heteromer with 3:1 stoichiometry, state 4",
-    "relatedLine": "with bound azetukalner, state 4, 2.80 &Aring;: 22BH"
-   },
-   "suggested": "related",
-   "suggestedSubgroup": "G03-S037",
-   "suggestedOwner": "22AY",
-   "membrane": 0.949
-  },
-  "22BI": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-06T20:54:48.661Z",
-   "auto": true,
-   "title": "XEN1101 bound KCNQ2/3 heteromer with 2:2 stoichiometry",
-   "released": "2026-06-03",
-   "organism": "Homo sapiens",
-   "res": 2.6,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "Potassium voltage-gated channel subfamily KQT member 3 / Potassium voltage-gated channel subfamily KQT member 2 with bound azetukalner",
-    "species": "Homo sapiens",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Homo sapiens",
-    "resolution": "2.6",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Lu F, Huang X, Cai G, Xie Y, Fan X, &amp; Huang J",
-     "year": null,
-     "title": "Structural basis for the assembly and modulation of human M-channels",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "XEN1101 bound KCNQ2/3 heteromer with 2:2 stoichiometry",
-    "relatedLine": "with bound azetukalner, 2.60 &Aring;: 22BI"
-   },
-   "suggested": "related",
-   "suggestedSubgroup": "G03-S037",
-   "suggestedOwner": "22AY",
-   "membrane": 0.949
-  },
-  "22BJ": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-06T20:54:48.661Z",
-   "auto": true,
-   "title": "KCNQ2/3 heterotetramer with 3:1 stoichiometry",
-   "released": "2026-06-03",
-   "organism": "Homo sapiens",
-   "res": 2.4,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "Potassium voltage-gated channel subfamily KQT member 3 / Potassium voltage-gated channel subfamily KQT member 2",
-    "species": "Homo sapiens",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Homo sapiens",
-    "resolution": "2.4",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Lu F, Huang X, Cai G, Xie Y, Fan X, &amp; Huang J",
-     "year": null,
-     "title": "Structural basis for the assembly and modulation of human M-channels",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "KCNQ2/3 heterotetramer with 3:1 stoichiometry",
-    "relatedLine": "KCNQ2/3 heterotetramer with 3:1 stoichiometry, 2.40 &Aring;: 22BJ"
-   },
-   "suggested": "related",
-   "suggestedSubgroup": "G03-S037",
-   "suggestedOwner": "22AY",
-   "membrane": 0.949
-  },
-  "22BK": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-06T20:54:48.661Z",
-   "auto": true,
-   "title": "KCNQ2/3 heterotetramer with 2:2 stoichiometry",
-   "released": "2026-06-03",
-   "organism": "Homo sapiens",
-   "res": 2.7,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "Potassium voltage-gated channel subfamily KQT member 3 / Potassium voltage-gated channel subfamily KQT member 2",
-    "species": "Homo sapiens",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Homo sapiens",
-    "resolution": "2.7",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Lu F, Huang X, Cai G, Xie Y, Fan X, &amp; Huang J",
-     "year": null,
-     "title": "Structural basis for the assembly and modulation of human M-channels",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "KCNQ2/3 heterotetramer with 2:2 stoichiometry",
-    "relatedLine": "KCNQ2/3 heterotetramer with 2:2 stoichiometry, 2.70 &Aring;: 22BK"
-   },
-   "suggested": "related",
-   "suggestedSubgroup": "G03-S037",
-   "suggestedOwner": "22AY",
-   "membrane": 0.949
   },
   "22JX": {
    "status": "rejected",
@@ -2258,46 +1727,6 @@
    "suggestedSubgroup": "G03-S051",
    "suggestedOwner": "8G59",
    "membrane": 0.938
-  },
-  "24RC": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-06T20:54:48.661Z",
-   "auto": true,
-   "title": "Cryo-EM structure of human sodium pump W931R mutant in K+-occluded E2-Pi state",
-   "released": "2026-05-27",
-   "organism": "Homo sapiens",
-   "res": 2.61,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "Na,K-ATPase, W931R mutant with bound K<sup>+</sup> and AlF<sub>4</sub><sup>-</sup>, E2-Pi state",
-    "species": "Homo sapiens",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Homo sapiens",
-    "resolution": "2.61",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Artigas P, &amp; Abe K",
-     "year": null,
-     "title": "On the mechanism of hypomagnesimia with treatment-resistant seizures cansed by variants of the Na+,K+-ATPase alpha1 subunit (ATP1A1)",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "Cryo-EM structure of human sodium pump W931R mutant in K+-occluded E2-Pi state"
-   },
-   "suggested": "review",
-   "suggestedSubgroup": "G03-S133",
-   "suggestedOwner": "7E1Z",
-   "membrane": 0.949
   },
   "24XB": {
    "status": "rejected",
@@ -4536,87 +3965,6 @@
    "suggestedSubgroup": null,
    "suggestedOwner": "37BM",
    "membrane": 0.696
-  },
-  "37NP": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-06T20:54:48.661Z",
-   "auto": true,
-   "title": "Tetrameric structure of TM6SF2",
-   "released": "2026-10-14",
-   "organism": "Mus musculus",
-   "res": 3.64,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "Tm6sf2 Transmembrane 6 superfamily member 2, tetrameric form",
-    "species": "Mus musculus",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Homo sapiens",
-    "resolution": "3.64",
-    "description": "cryo-EM structure<br /> E167K mutant, 3.58 &Aring;: 37NQ",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Hong S, &amp; Li X",
-     "year": null,
-     "title": "Tetrameric structure of TM6SF2",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "Tetrameric structure of TM6SF2"
-   },
-   "suggested": "parent",
-   "suggestedSubgroup": "G03-S026",
-   "suggestedOwner": "",
-   "membrane": 0.922
-  },
-  "37NQ": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-06T20:54:48.661Z",
-   "auto": true,
-   "title": "Tetrameric structure of the TM6SF2 E167K variant",
-   "released": "2026-10-14",
-   "organism": "Mus musculus",
-   "res": 3.58,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "Tm6sf2 Transmembrane 6 superfamily member 2, E167K mutant, tetrameric form",
-    "species": "Mus musculus",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Homo sapiens",
-    "resolution": "3.58",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Hong S, &amp; Li X",
-     "year": null,
-     "title": "Tetrameric structure of the TM6SF2 E167K variant",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "Tetrameric structure of the TM6SF2 E167K variant",
-    "relatedLine": "E167K mutant, 3.58 &Aring;: 37NQ"
-   },
-   "suggested": "related",
-   "suggestedSubgroup": "G03-S026",
-   "suggestedOwner": "37NP",
-   "membrane": 0.846
   },
   "38LP": {
    "status": "rejected",
@@ -11955,87 +11303,6 @@
    "suggestedOwner": "9W8B",
    "membrane": 0.949
   },
-  "9WAJ": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-06T20:54:48.661Z",
-   "auto": true,
-   "title": "Cryo-EM structure of a human sodium pump wildtype in ouabain-bound E2P state",
-   "released": "2026-05-27",
-   "organism": "Homo sapiens",
-   "res": 2.39,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "Na,K-ATPase with bound ouabain and BeF<sub>3</sub><sup>-</sup>, E2P state",
-    "species": "Homo sapiens",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Homo sapiens",
-    "resolution": "2.39",
-    "description": "cryo-EM structure<br /> W931R mutant, 2.86 &Aring;: 9WAK",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Artigas P, &amp; Abe K",
-     "year": null,
-     "title": "Passive aberrant currents are induced by all Na pump variants causing hypomagnesemia",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "Cryo-EM structure of a human sodium pump wildtype in ouabain-bound E2P state"
-   },
-   "suggested": "review",
-   "suggestedSubgroup": "G03-S133",
-   "suggestedOwner": "7E1Z",
-   "membrane": 0.949
-  },
-  "9WAK": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-06T20:54:48.661Z",
-   "auto": true,
-   "title": "Cryo-EM structure of a human sodium pump W931R mutant in ouabain-bound E2P state",
-   "released": "2026-05-27",
-   "organism": "Homo sapiens",
-   "res": 2.86,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "Sodium/potassium-transporting ATPase subunit beta-1 / Sodium/potassium-transporting ATPase subunit alpha-1, W931R mutant with bound ouabain and BeF<sub>3</sub><sup>-</sup>, E2P state",
-    "species": "Homo sapiens",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Homo sapiens",
-    "resolution": "2.86",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Artigas P, &amp; Abe K",
-     "year": null,
-     "title": "Passive aberrant currents are induced by all Na pump variants causing hypomagnesemia",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "Cryo-EM structure of a human sodium pump W931R mutant in ouabain-bound E2P state",
-    "relatedLine": "W931R mutant, 2.86 &Aring;: 9WAK"
-   },
-   "suggested": "related",
-   "suggestedSubgroup": "G03-S133",
-   "suggestedOwner": "9WAJ",
-   "membrane": 0.949
-  },
   "9WEU": {
    "status": "rejected",
    "reasonCode": "unpublished",
@@ -12075,128 +11342,6 @@
    "suggestedSubgroup": "G03-S051",
    "suggestedOwner": "9I52",
    "membrane": 0.946
-  },
-  "9WFG": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-06T20:54:48.661Z",
-   "auto": true,
-   "title": "Cryo-EM structure of Arabidopsis thaliana fatty acid transporter CTS",
-   "released": "2026-06-03",
-   "organism": "Arabidopsis thaliana",
-   "res": 3.2,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "ABCD1 ABC transporter D family member 1",
-    "species": "Arabidopsis thaliana",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Homo sapiens",
-    "resolution": "3.2",
-    "description": "cryo-EM structure<br /> C12:0 CoA-bound, 3.40 &Aring;: 9WFR<br /> with bound ATP, 3.20 &Aring;: 9WFU<br /> with bound IBA-CoA, 3.20 &Aring;: 9WG2<br /> with bound 4-DB-CoA, 3.50 &Aring;: 9WG8",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Zha ZH, Chen ZP, Hou WT, &amp; Chen YX",
-     "year": null,
-     "title": "Cryo-EM structure of Arabidopsis thaliana fatty acid transporter CTS",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "Cryo-EM structure of Arabidopsis thaliana fatty acid transporter CTS"
-   },
-   "suggested": "parent",
-   "suggestedSubgroup": "G03-S114",
-   "suggestedOwner": "",
-   "membrane": 0.949
-  },
-  "9WFR": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-06T20:54:48.661Z",
-   "auto": true,
-   "title": "Cryo-EM structure of C12:0-CoA-bound Arabidopsis thaliana fatty acid transporter CTS",
-   "released": "2026-06-03",
-   "organism": "Arabidopsis thaliana",
-   "res": 3.4,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "ABCD1 ABC transporter D family member 1",
-    "species": "Arabidopsis thaliana",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Homo sapiens",
-    "resolution": "3.4",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Zha ZH, Chen ZP, Hou WT, &amp; Chen YX",
-     "year": null,
-     "title": "Cryo-EM structure of C12:0-CoA-bound Arabidopsis thaliana fatty acid transporter CTS",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "Cryo-EM structure of C12:0-CoA-bound Arabidopsis thaliana fatty acid transporter CTS",
-    "relatedLine": "C12:0 CoA-bound, 3.40 &Aring;: 9WFR"
-   },
-   "suggested": "related",
-   "suggestedSubgroup": "G03-S114",
-   "suggestedOwner": "9WFG",
-   "membrane": 0.949
-  },
-  "9WFU": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-06T20:54:48.661Z",
-   "auto": true,
-   "title": "Cryo-EM structure of ATP-bound Arabidopsis thaliana fatty acid transporter CTS",
-   "released": "2026-06-03",
-   "organism": "Arabidopsis thaliana",
-   "res": 3.2,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "ABCD1 ABC transporter D family member 1 with bound ATP",
-    "species": "Arabidopsis thaliana",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Homo sapiens",
-    "resolution": "3.2",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Zha ZH, Chen ZP, Hou WT, &amp; Chen YX",
-     "year": null,
-     "title": "Cryo-EM structure of ATP-bound Arabidopsis thaliana fatty acid transporter CTS",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "Cryo-EM structure of ATP-bound Arabidopsis thaliana fatty acid transporter CTS",
-    "relatedLine": "with bound ATP, 3.20 &Aring;: 9WFU"
-   },
-   "suggested": "related",
-   "suggestedSubgroup": "G03-S114",
-   "suggestedOwner": "9WFG",
-   "membrane": 0.949
   },
   "9WG0": {
    "status": "rejected",
@@ -12238,47 +11383,6 @@
    "suggestedSubgroup": "G03-S051",
    "suggestedOwner": "9WEU",
    "membrane": 0.944
-  },
-  "9WG2": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-06T20:54:48.661Z",
-   "auto": true,
-   "title": "Cryo-EM structure of IBA-CoA-bound Arabidopsis thaliana fatty acid transporter CTS",
-   "released": "2026-06-03",
-   "organism": "Arabidopsis thaliana",
-   "res": 3.2,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "ABCD1 ABC transporter D family member 1 with bound IBA-CoA",
-    "species": "Arabidopsis thaliana",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Homo sapiens",
-    "resolution": "3.2",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Zha ZH, Chen ZP, Hou WT, &amp; Chen YX",
-     "year": null,
-     "title": "Cryo-EM structure of IBA-CoA-bound Arabidopsis thaliana fatty acid transporter CTS",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "Cryo-EM structure of IBA-CoA-bound Arabidopsis thaliana fatty acid transporter CTS",
-    "relatedLine": "with bound IBA-CoA, 3.20 &Aring;: 9WG2"
-   },
-   "suggested": "related",
-   "suggestedSubgroup": "G03-S114",
-   "suggestedOwner": "9WFG",
-   "membrane": 0.949
   },
   "9WG4": {
    "status": "rejected",
@@ -12360,47 +11464,6 @@
    "suggestedSubgroup": "G03-S051",
    "suggestedOwner": "9WEU",
    "membrane": 0.944
-  },
-  "9WG8": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-06T20:54:48.661Z",
-   "auto": true,
-   "title": "Cryo-EM structure of 2,4-DB-CoA-bound Arabidopsis thaliana fatty acid transporter CTS",
-   "released": "2026-06-03",
-   "organism": "Arabidopsis thaliana",
-   "res": 3.5,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "ABCD1 ABC transporter D family member 1 with bound 4-DB-CoA",
-    "species": "Arabidopsis thaliana",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Homo sapiens",
-    "resolution": "3.5",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Zha ZH, Chen ZP, Hou WT, &amp; Chen YX",
-     "year": null,
-     "title": "Cryo-EM structure of 2,4-DB-CoA-bound Arabidopsis thaliana fatty acid transporter CTS",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "Cryo-EM structure of 2,4-DB-CoA-bound Arabidopsis thaliana fatty acid transporter CTS",
-    "relatedLine": "with bound 4-DB-CoA, 3.50 &Aring;: 9WG8"
-   },
-   "suggested": "related",
-   "suggestedSubgroup": "G03-S114",
-   "suggestedOwner": "9WFG",
-   "membrane": 0.949
   },
   "9WIX": {
    "status": "rejected",
@@ -19393,60 +18456,6 @@
    "suggestedOwner": "",
    "membrane": 0.135
   },
-  "9TXM": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-26T04:30:28.456Z",
-   "auto": true,
-   "title": "Crystal structure of the inward-open state of the L-galactonate:proton symporter from E.coli",
-   "released": "2026-11-25",
-   "organism": "Escherichia coli",
-   "res": 2.21,
-   "method": "X-RAY DIFFRACTION",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "Probable L-galactonate transporter, inward-open state",
-    "species": "Escherichia coli",
-    "taxonomicDomain": "Bacteria",
-    "expressedInSpecies": "Escherichia coli",
-    "resolution": "2.21",
-    "description": "x-ray structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Bartels K, Loew C, Jungnickel KEJ, Steinke J, &amp; Joel S",
-     "year": null,
-     "title": "Structural basis of substrate recognition and transport in bacterial ACS transporters",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "Crystal structure of the inward-open state of the L-galactonate:proton symporter from E.coli",
-    "ligandNotes": [
-     {
-      "id": "GOL",
-      "name": "GLYCEROL",
-      "decision": "omitted",
-      "why": "curators named GLYCEROL in 1 of the 251 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "SO4",
-      "name": "SULFATE ION",
-      "decision": "omitted",
-      "why": "curators named SULFATE ION in 0 of the 309 mpstruc structures that have it and where the PDB title does not mention it"
-     }
-    ]
-   },
-   "suggested": "parent",
-   "suggestedSubgroup": "G03-S102",
-   "suggestedOwner": "",
-   "membrane": 0.906
-  },
   "9XQV": {
    "status": "rejected",
    "reasonCode": "unpublished",
@@ -24043,6 +23052,2193 @@
    "membrane": 0.949,
    "by": "gye_won_han",
    "byName": "gyewonhan"
+  },
+  "21AB": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "Structure of the ALKA channel",
+   "released": "2026-12-16",
+   "organism": "Drosophila melanogaster",
+   "res": 2.9,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "Alkaliphile",
+    "species": "Drosophila melanogaster",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "HEK293 cells",
+    "resolution": "2.90",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Gong DS",
+     "year": null,
+     "title": "Structure of the ALKA channel",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Structure of the ALKA channel",
+    "ligandNotes": [
+     {
+      "id": "CL",
+      "name": "CHLORIDE ION",
+      "decision": "omitted",
+      "why": "curators named CHLORIDE ION in 2 of the 560 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ]
+   },
+   "suggested": "parent",
+   "suggestedSubgroup": "G03-S048",
+   "suggestedOwner": "",
+   "membrane": 0.95
+  },
+  "21GK": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "Kv1.3 transmembrane domain binding to PAP-1, inactivated state",
+   "released": "2026-12-16",
+   "organism": "Homo sapiens",
+   "res": 2.76,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "K<sub>v</sub>1.3 lymphocyte Voltage-gated potassium Channel, inactivated state",
+    "species": "Homo sapiens",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "S. frugiperda",
+    "resolution": "2.76",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Yao F, Zhang Y, Zheng Y, Zhou R, Liu T, Wang L, Wang G, Yu Q, Sun D, Liu S, Tian C, &amp; Hu W",
+     "year": null,
+     "title": "Kv1.3 blocker PAP-1 alleviates imiquimod-induced psoriasis-like dermatitis in rats via inhibiting inflammatory response and angiogenesis.",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Kv1.3 transmembrane domain binding to PAP-1, inactivated state",
+    "ligandNotes": [
+     {
+      "id": "K",
+      "name": "POTASSIUM ION",
+      "decision": "omitted",
+      "why": "curators named POTASSIUM ION in 4 of the 436 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ]
+   },
+   "suggested": "daughter",
+   "suggestedSubgroup": "G03-S037",
+   "suggestedOwner": "7EJ1",
+   "membrane": 0.92
+  },
+  "21HX": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "The cryo-EM structure of GSDME",
+   "released": "2026-12-16",
+   "organism": "Homo sapiens",
+   "res": 3.51,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "Gasdermin-E, N-terminal",
+    "species": "Homo sapiens",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "E. coli",
+    "resolution": "3.51",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Dong CJ, &amp; Mo F",
+     "year": null,
+     "title": "The cryo-EM structure of GSDME",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "The cryo-EM structure of GSDME",
+    "ligandNotes": []
+   },
+   "suggested": "parent",
+   "suggestedSubgroup": "G02-S017",
+   "suggestedOwner": "",
+   "membrane": 0.137
+  },
+  "21JR": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "Cryo-EM structure of the (dimeric) insect ATP synthase-human Pgp complex (at rotary state 2)",
+   "released": "2026-12-16",
+   "organism": "Homo sapiens",
+   "res": 4.72,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "P-Glycoprotein multi-drug transporter (ABCB1), dimeric form",
+    "species": "Spodoptera frugiperda",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": null,
+    "resolution": "4.72",
+    "description": "cryo-EM structure<br /> state 3, 3.98 &Aring;: 21JS<br /> synthase F<sub>o</sub>-human, 3.47 &Aring;: 21JT",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Kai S, &amp; Min L",
+     "year": null,
+     "title": "Cryo-EM structure of the (dimeric) insect ATP synthase-human Pgp complex (at rotary state 2)",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo-EM structure of the (dimeric) insect ATP synthase-human Pgp complex (at rotary state 2)",
+    "ligandNotes": []
+   },
+   "suggested": "review",
+   "suggestedSubgroup": "G03-S114",
+   "suggestedOwner": "6C0V",
+   "membrane": 0.832
+  },
+  "21JS": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "Cryo-EM structure of the (dimeric) insect ATP synthase-human Pgp complex (at rotary state 3)",
+   "released": "2026-12-16",
+   "organism": "Homo sapiens",
+   "res": 3.98,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "ATP synthase subunit a / ATPase protein 9, dimeric form",
+    "species": "Spodoptera frugiperda",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": null,
+    "resolution": "3.98",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Kai S, &amp; Min L",
+     "year": null,
+     "title": "Cryo-EM structure of the (dimeric) insect ATP synthase-human Pgp complex (at rotary state 3)",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo-EM structure of the (dimeric) insect ATP synthase-human Pgp complex (at rotary state 3)",
+    "ligandNotes": [],
+    "relatedLine": "state 3, 3.98 &Aring;: 21JS"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S114",
+   "suggestedOwner": "21JR",
+   "membrane": 0.832
+  },
+  "21JT": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "Cryo-EM structure of the (dimeric) insect ATP synthase Fo-human Pgp complex",
+   "released": "2026-12-16",
+   "organism": "Homo sapiens",
+   "res": 3.47,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "ATP synthase, dimeric form",
+    "species": "Spodoptera frugiperda",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": null,
+    "resolution": "3.47",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Kai S, &amp; Min L",
+     "year": null,
+     "title": "Cryo-EM structure of the (dimeric) insect ATP synthase Fo-human Pgp complex",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo-EM structure of the (dimeric) insect ATP synthase Fo-human Pgp complex",
+    "ligandNotes": [],
+    "relatedLine": "F<sub>o</sub>-human, 3.47 &Aring;: 21JT"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S114",
+   "suggestedOwner": "21JR",
+   "membrane": 0.847
+  },
+  "22GN": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "Btcap14 in apo state",
+   "released": "2026-12-16",
+   "organism": "Bacillus thuringiensis",
+   "res": 3.4,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "Btcap14 protein, apo state",
+    "species": "Bacillus thuringiensis",
+    "taxonomicDomain": "Bacteria",
+    "expressedInSpecies": "E. coli",
+    "resolution": "3.40",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Wang WH, &amp; Feng Y",
+     "year": null,
+     "title": "Btcap14 in apo state",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Btcap14 in apo state",
+    "ligandNotes": []
+   },
+   "suggested": "review",
+   "suggestedSubgroup": null,
+   "suggestedOwner": "",
+   "membrane": 0.719
+  },
+  "22LB": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "First cryo-EM conformational class of LHCII after pressure incubation of 1.3 GPa, named as LHCII (more detergent).",
+   "released": "2026-12-16",
+   "organism": "Spinacia oleracea",
+   "res": 2.98,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "Light-Harvesting Complex LHC-II in detergent",
+    "species": "Spinacia oleracea",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": null,
+    "resolution": "2.98",
+    "description": "cryo-EM structure<br /> Second, less, 3.68 &Aring;: 22MD",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Liao GH, Weng YX, &amp; Ding W",
+     "year": null,
+     "title": "First cryo-EM conformational class of LHCII after pressure incubation of 1.3 GPa, named as LHCII (more detergent).",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "First cryo-EM conformational class of LHCII after pressure incubation of 1.3 GPa, named as LHCII (more detergent).",
+    "ligandNotes": [
+     {
+      "id": "CHL",
+      "name": "CHLOROPHYLL B",
+      "decision": "omitted",
+      "why": "curators named CHLOROPHYLL B in 0 of the 58 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "CLA",
+      "name": "CHLOROPHYLL A",
+      "decision": "omitted",
+      "why": "curators named CHLOROPHYLL A in 2 of the 195 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "LUT",
+      "name": "(3R,3'R,6S)-4,5-DIDEHYDRO-5,6-DIHYDRO-BETA,BETA-CAROTENE-3,3'-DIOL",
+      "decision": "omitted",
+      "why": "curators named (3R,3'R,6S)-4,5-DIDEHYDRO-5,6-DIHYDRO-BETA,BETA-CAROTENE-3,3'-DIOL in 0 of the 56 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "NEX",
+      "name": "(1R,3R)-6-{(3E,5E,7E,9E,11E,13E,15E,17E)-18-[(1S,4R,6R)-4-HYDROXY-2,2,6-TRIMETHYL-7-OXABICYCLO[4.1.0]HEPT-1-YL]-3,7,12,16-TETRAMETHYLOCTADECA-1,3,5,7,9,11,13,15,17-NONAENYLIDENE}-1,5,5-TRIMETHYLCYCLOHEXANE-1,3-DIOL",
+      "decision": "omitted",
+      "why": "curators named (1R,3R)-6-{(3E,5E,7E,9E,11E,13E,15E,17E)-18-[(1S,4R,6R)-4-HYDROXY-2,2,6-TRIMETHYL-7-OXABICYCLO[4.1.0]HEPT-1-YL]-3,7,12,16-TETRAMETHYLOCTADECA-1,3,5,7,9,11,13,15,17-NONAENYLIDENE}-1,5,5-TRIMETHYLCYCLOHEXANE-1,3-DIOL in 0 of the 34 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "LHG",
+      "name": "1,2-DIPALMITOYL-PHOSPHATIDYL-GLYCEROLE",
+      "decision": "omitted",
+      "why": "curators named 1,2-DIPALMITOYL-PHOSPHATIDYL-GLYCEROLE in 0 of the 198 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "XAT",
+      "name": "(3S,5R,6S,3'S,5'R,6'S)-5,6,5',6'-DIEPOXY-5,6,5',6'- TETRAHYDRO-BETA,BETA-CAROTENE-3,3'-DIOL",
+      "decision": "omitted",
+      "why": "curators named (3S,5R,6S,3'S,5'R,6'S)-5,6,5',6'-DIEPOXY-5,6,5',6'- TETRAHYDRO-BETA,BETA-CAROTENE-3,3'-DIOL in 0 of the 50 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ]
+   },
+   "suggested": "daughter",
+   "suggestedSubgroup": "G03-S150",
+   "suggestedOwner": "1RWT",
+   "membrane": 0.949
+  },
+  "22MD": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "Second cryo-EM conformational class of LHCII after pressure incubation of 1.3 GPa, named as LHCII (less detergent).",
+   "released": "2026-12-16",
+   "organism": "Spinacia oleracea",
+   "res": 3.68,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "Light-Harvesting Complex LHC-II in detergent",
+    "species": "Spinacia oleracea",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": null,
+    "resolution": "3.68",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Liao GH, Weng YX, &amp; Ding W",
+     "year": null,
+     "title": "Second cryo-EM conformational class of LHCII after pressure incubation of 1.3 GPa, named as LHCII (less detergent).",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Second cryo-EM conformational class of LHCII after pressure incubation of 1.3 GPa, named as LHCII (less detergent).",
+    "ligandNotes": [
+     {
+      "id": "CHL",
+      "name": "CHLOROPHYLL B",
+      "decision": "omitted",
+      "why": "curators named CHLOROPHYLL B in 0 of the 58 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "CLA",
+      "name": "CHLOROPHYLL A",
+      "decision": "omitted",
+      "why": "curators named CHLOROPHYLL A in 2 of the 195 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "LUT",
+      "name": "(3R,3'R,6S)-4,5-DIDEHYDRO-5,6-DIHYDRO-BETA,BETA-CAROTENE-3,3'-DIOL",
+      "decision": "omitted",
+      "why": "curators named (3R,3'R,6S)-4,5-DIDEHYDRO-5,6-DIHYDRO-BETA,BETA-CAROTENE-3,3'-DIOL in 0 of the 56 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "NEX",
+      "name": "(1R,3R)-6-{(3E,5E,7E,9E,11E,13E,15E,17E)-18-[(1S,4R,6R)-4-HYDROXY-2,2,6-TRIMETHYL-7-OXABICYCLO[4.1.0]HEPT-1-YL]-3,7,12,16-TETRAMETHYLOCTADECA-1,3,5,7,9,11,13,15,17-NONAENYLIDENE}-1,5,5-TRIMETHYLCYCLOHEXANE-1,3-DIOL",
+      "decision": "omitted",
+      "why": "curators named (1R,3R)-6-{(3E,5E,7E,9E,11E,13E,15E,17E)-18-[(1S,4R,6R)-4-HYDROXY-2,2,6-TRIMETHYL-7-OXABICYCLO[4.1.0]HEPT-1-YL]-3,7,12,16-TETRAMETHYLOCTADECA-1,3,5,7,9,11,13,15,17-NONAENYLIDENE}-1,5,5-TRIMETHYLCYCLOHEXANE-1,3-DIOL in 0 of the 34 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "LHG",
+      "name": "1,2-DIPALMITOYL-PHOSPHATIDYL-GLYCEROLE",
+      "decision": "omitted",
+      "why": "curators named 1,2-DIPALMITOYL-PHOSPHATIDYL-GLYCEROLE in 0 of the 198 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "XAT",
+      "name": "(3S,5R,6S,3'S,5'R,6'S)-5,6,5',6'-DIEPOXY-5,6,5',6'- TETRAHYDRO-BETA,BETA-CAROTENE-3,3'-DIOL",
+      "decision": "omitted",
+      "why": "curators named (3S,5R,6S,3'S,5'R,6'S)-5,6,5',6'-DIEPOXY-5,6,5',6'- TETRAHYDRO-BETA,BETA-CAROTENE-3,3'-DIOL in 0 of the 50 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ],
+    "relatedLine": "Second, less, 3.68 &Aring;: 22MD"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S150",
+   "suggestedOwner": "22LB",
+   "membrane": 0.949
+  },
+  "22UJ": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "Cryo-EM structure of B0AT2 in apo state",
+   "released": "2026-12-16",
+   "organism": "Homo sapiens",
+   "res": 2.84,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "SLC6A15 Sodium-dependent neutral amino acid transporter B(0)AT2, apo state",
+    "species": "Homo sapiens",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "HEK293 cells",
+    "resolution": "2.84",
+    "description": "cryo-EM structure<br /> with bound methionine, 2.92 &Aring;: 22VB<br /> with bound loratadine, 2.74 &Aring;: 22WA<br /> with bound leucine, 2.91 &Aring;: 22WU<br /> with bound proline, 2.83 &Aring;: 22XA<br /> with bound tiagabine, 3.51 &Aring;: 22XL",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Cao YL, Cao YL, &amp; Lei M",
+     "year": null,
+     "title": "Cryo-EM structure of B0AT2 in apo state",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo-EM structure of B0AT2 in apo state",
+    "ligandNotes": [
+     {
+      "id": "NAG",
+      "name": "2-acetamido-2-deoxy-beta-D-glucopyranose",
+      "decision": "omitted",
+      "why": "curators named 2-acetamido-2-deoxy-beta-D-glucopyranose in 5 of the 1147 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ]
+   },
+   "suggested": "parent",
+   "suggestedSubgroup": "G03-S102",
+   "suggestedOwner": "",
+   "membrane": 0.95
+  },
+  "22VB": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "Cryo-EM structure of methionine-bound B0AT2",
+   "released": "2026-12-16",
+   "organism": "Homo sapiens",
+   "res": 2.92,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "SLC6A15 Sodium-dependent neutral amino acid transporter B(0)AT2 with bound methionine",
+    "species": "Homo sapiens",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "HEK293 cells",
+    "resolution": "2.92",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Cao YL, Cao YL, &amp; Lei M",
+     "year": null,
+     "title": "Cryo-EM structure of methionine-bound B0AT2",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo-EM structure of methionine-bound B0AT2",
+    "ligandNotes": [
+     {
+      "id": "NAG",
+      "name": "2-acetamido-2-deoxy-beta-D-glucopyranose",
+      "decision": "omitted",
+      "why": "curators named 2-acetamido-2-deoxy-beta-D-glucopyranose in 5 of the 1147 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "MET",
+      "name": "METHIONINE",
+      "decision": "named",
+      "why": "amino acid: curators name such ligands in 83% of mpstruc structures when the PDB title mentions them; mpstruc has this one in 4 such structures, named in 4"
+     }
+    ],
+    "relatedLine": "with bound methionine, 2.92 &Aring;: 22VB"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S102",
+   "suggestedOwner": "22UJ",
+   "membrane": 0.946
+  },
+  "22WA": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "Cryo-EM structure of Loratadine-bound B0AT2",
+   "released": "2026-12-16",
+   "organism": "Homo sapiens",
+   "res": 2.74,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "SLC6A15 Sodium-dependent neutral amino acid transporter B(0)AT2 with bound loratadine",
+    "species": "Homo sapiens",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "HEK293 cells",
+    "resolution": "2.74",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Cao YL, Cao YL, &amp; Lei M",
+     "year": null,
+     "title": "Cryo-EM structure of Loratadine-bound B0AT2",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo-EM structure of Loratadine-bound B0AT2",
+    "ligandNotes": [
+     {
+      "id": "NAG",
+      "name": "2-acetamido-2-deoxy-beta-D-glucopyranose",
+      "decision": "omitted",
+      "why": "curators named 2-acetamido-2-deoxy-beta-D-glucopyranose in 5 of the 1147 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "A1E4U",
+      "name": "Loratadine",
+      "decision": "named",
+      "why": "small-molecule ligand: curators name such ligands in 96% of mpstruc structures when the PDB title mentions them; mpstruc has not seen this one"
+     }
+    ],
+    "relatedLine": "with bound loratadine, 2.74 &Aring;: 22WA"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S102",
+   "suggestedOwner": "22UJ",
+   "membrane": 0.946
+  },
+  "22WU": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "Cryo-EM structure of Leucine-bound B0AT2",
+   "released": "2026-12-16",
+   "organism": "Homo sapiens",
+   "res": 2.91,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "SLC6A15 Sodium-dependent neutral amino acid transporter B(0)AT2 with bound leucine",
+    "species": "Homo sapiens",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "HEK293 cells",
+    "resolution": "2.91",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Cao YL, Cao YL, &amp; Lei M",
+     "year": null,
+     "title": "Cryo-EM structure of Leucine-bound B0AT2",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo-EM structure of Leucine-bound B0AT2",
+    "ligandNotes": [
+     {
+      "id": "NAG",
+      "name": "2-acetamido-2-deoxy-beta-D-glucopyranose",
+      "decision": "omitted",
+      "why": "curators named 2-acetamido-2-deoxy-beta-D-glucopyranose in 5 of the 1147 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "LEU",
+      "name": "LEUCINE",
+      "decision": "named",
+      "why": "curators named LEUCINE in 9 of the 14 mpstruc structures that have it and where the PDB title mentions it"
+     },
+     {
+      "id": "Y01",
+      "name": "CHOLESTEROL HEMISUCCINATE",
+      "decision": "omitted",
+      "why": "curators named CHOLESTEROL HEMISUCCINATE in 1 of the 337 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ],
+    "relatedLine": "with bound leucine, 2.91 &Aring;: 22WU"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S102",
+   "suggestedOwner": "22UJ",
+   "membrane": 0.955
+  },
+  "22XA": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "Cryo-EM structure of Proline-bound B0AT2",
+   "released": "2026-12-16",
+   "organism": "Homo sapiens",
+   "res": 2.83,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "SLC6A15 Sodium-dependent neutral amino acid transporter B(0)AT2 with bound proline",
+    "species": "Homo sapiens",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "HEK293 cells",
+    "resolution": "2.83",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Cao YL, Cao YL, &amp; Lei M",
+     "year": null,
+     "title": "Cryo-EM structure of proline-bound human B0AT2 transporter",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo-EM structure of Proline-bound B0AT2",
+    "ligandNotes": [
+     {
+      "id": "NAG",
+      "name": "2-acetamido-2-deoxy-beta-D-glucopyranose",
+      "decision": "omitted",
+      "why": "curators named 2-acetamido-2-deoxy-beta-D-glucopyranose in 5 of the 1147 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "PRO",
+      "name": "PROLINE",
+      "decision": "named",
+      "why": "amino acid: curators name such ligands in 83% of mpstruc structures when the PDB title mentions them; mpstruc has this one in 1 such structure, named in 1"
+     }
+    ],
+    "relatedLine": "with bound proline, 2.83 &Aring;: 22XA"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S102",
+   "suggestedOwner": "22UJ",
+   "membrane": 0.946
+  },
+  "22XL": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "Cryo-EM structure of Tiagabine-bound B0AT2",
+   "released": "2026-12-16",
+   "organism": "Homo sapiens",
+   "res": 3.51,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "SLC6A15 Sodium-dependent neutral amino acid transporter B(0)AT2 with bound tiagabine",
+    "species": "Homo sapiens",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "HEK293 cells",
+    "resolution": "3.51",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Cao YL, Cao YL, &amp; Lei M",
+     "year": null,
+     "title": "Cryo-EM structure of Tiagabine-bound B0AT2",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo-EM structure of Tiagabine-bound B0AT2",
+    "ligandNotes": [
+     {
+      "id": "TGI",
+      "name": "Tiagabine",
+      "decision": "named",
+      "why": "small-molecule ligand: curators name such ligands in 96% of mpstruc structures when the PDB title mentions them; mpstruc has this one in 3 such structures, named in 3"
+     }
+    ],
+    "relatedLine": "with bound tiagabine, 3.51 &Aring;: 22XL"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S102",
+   "suggestedOwner": "22UJ",
+   "membrane": 0.946
+  },
+  "23QZ": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "Cryo-EM structure of STING-cGAMP-C92 complex",
+   "released": "2026-12-16",
+   "organism": "Homo sapiens",
+   "res": 3.07,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "STING (aka TMEM173, MITA, ERIS, or MPHYS) with bound cGAMP and C92",
+    "species": "Homo sapiens",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "HEK293 cells",
+    "resolution": "3.07",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Lu DF",
+     "year": null,
+     "title": "Cryo-EM structure of STING-cGAMP-C92 complex",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo-EM structure of STING-cGAMP-C92 complex",
+    "ligandNotes": [
+     {
+      "id": "A1E5W",
+      "name": "(4~{S})-1-[(2-chloranyl-6-fluoranyl-phenyl)methyl]-3,4-dimethyl-2-oxidanylidene-~{N}-[[2,4,6-tris(fluoranyl)phenyl]methyl]-4~{H}-quinazoline-7-carboxamide",
+      "decision": "named",
+      "why": "small-molecule ligand: curators name such ligands in 45% of mpstruc structures when the PDB title does not mention them; mpstruc has not seen this one"
+     },
+     {
+      "id": "1SY",
+      "name": "cGAMP",
+      "decision": "named",
+      "why": "curators named cGAMP in 7 of the 7 mpstruc structures that have it and where the PDB title mentions it"
+     }
+    ]
+   },
+   "suggested": "daughter",
+   "suggestedSubgroup": "G03-S059",
+   "suggestedOwner": "6NT5",
+   "membrane": 0.7
+  },
+  "37PM": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "Human NHE6 at pH6.5",
+   "released": "2026-12-16",
+   "organism": "Homo sapiens",
+   "res": 3.2,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "SLC9A6 Sodium/hydrogen exchanger 6, pH 6.5",
+    "species": "Homo sapiens",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "HEK293 cells",
+    "resolution": "3.20",
+    "description": "cryo-EM structure<br /> pH 7.5, 2.93 &Aring;: 37PN<br /> low salt conditions, 3.27 &Aring;: 37PR",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Schmiege P, &amp; Li X",
+     "year": null,
+     "title": "Human NHE6 at pH6.5",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Human NHE6 at pH6.5",
+    "ligandNotes": [
+     {
+      "id": "POV",
+      "name": "(2S)-3-(hexadecanoyloxy)-2-[(9Z)-octadec-9-enoyloxy]propyl 2-(trimethylammonio)ethyl phosphate",
+      "decision": "omitted",
+      "why": "curators named (2S)-3-(hexadecanoyloxy)-2-[(9Z)-octadec-9-enoyloxy]propyl 2-(trimethylammonio)ethyl phosphate in 1 of the 278 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "CLR",
+      "name": "CHOLESTEROL",
+      "decision": "omitted",
+      "why": "curators named CHOLESTEROL in 4 of the 742 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "P5S",
+      "name": "O-[(R)-{[(2R)-2,3-bis(octadecanoyloxy)propyl]oxy}(hydroxy)phosphoryl]-L-serine",
+      "decision": "omitted",
+      "why": "curators named O-[(R)-{[(2R)-2,3-bis(octadecanoyloxy)propyl]oxy}(hydroxy)phosphoryl]-L-serine in 0 of the 49 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ]
+   },
+   "suggested": "parent",
+   "suggestedSubgroup": "G03-S102",
+   "suggestedOwner": "",
+   "membrane": 0.952
+  },
+  "37PN": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "Human NHE6 at pH7.5",
+   "released": "2026-12-16",
+   "organism": "Homo sapiens",
+   "res": 2.93,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "SLC9A6 Sodium/hydrogen exchanger 6, pH 7.5",
+    "species": "Homo sapiens",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "HEK293 cells",
+    "resolution": "2.93",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Schmiege P, &amp; Li X",
+     "year": null,
+     "title": "Human NHE6 at pH7.5",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Human NHE6 at pH7.5",
+    "ligandNotes": [
+     {
+      "id": "P5S",
+      "name": "O-[(R)-{[(2R)-2,3-bis(octadecanoyloxy)propyl]oxy}(hydroxy)phosphoryl]-L-serine",
+      "decision": "omitted",
+      "why": "curators named O-[(R)-{[(2R)-2,3-bis(octadecanoyloxy)propyl]oxy}(hydroxy)phosphoryl]-L-serine in 0 of the 49 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "POV",
+      "name": "(2S)-3-(hexadecanoyloxy)-2-[(9Z)-octadec-9-enoyloxy]propyl 2-(trimethylammonio)ethyl phosphate",
+      "decision": "omitted",
+      "why": "curators named (2S)-3-(hexadecanoyloxy)-2-[(9Z)-octadec-9-enoyloxy]propyl 2-(trimethylammonio)ethyl phosphate in 1 of the 278 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "CLR",
+      "name": "CHOLESTEROL",
+      "decision": "omitted",
+      "why": "curators named CHOLESTEROL in 4 of the 742 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ],
+    "relatedLine": "pH 7.5, 2.93 &Aring;: 37PN"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S102",
+   "suggestedOwner": "37PM",
+   "membrane": 0.952
+  },
+  "37PR": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "Human NHE6 in low salt conditions",
+   "released": "2026-12-16",
+   "organism": "Homo sapiens",
+   "res": 3.27,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "SLC9A6 Sodium/hydrogen exchanger 6",
+    "species": "Homo sapiens",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "HEK293 cells",
+    "resolution": "3.27",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Schmiege P, &amp; Li X",
+     "year": null,
+     "title": "Human NHE6 in low salt conditions",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Human NHE6 in low salt conditions",
+    "ligandNotes": [
+     {
+      "id": "POV",
+      "name": "(2S)-3-(hexadecanoyloxy)-2-[(9Z)-octadec-9-enoyloxy]propyl 2-(trimethylammonio)ethyl phosphate",
+      "decision": "omitted",
+      "why": "curators named (2S)-3-(hexadecanoyloxy)-2-[(9Z)-octadec-9-enoyloxy]propyl 2-(trimethylammonio)ethyl phosphate in 1 of the 278 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "P5S",
+      "name": "O-[(R)-{[(2R)-2,3-bis(octadecanoyloxy)propyl]oxy}(hydroxy)phosphoryl]-L-serine",
+      "decision": "omitted",
+      "why": "curators named O-[(R)-{[(2R)-2,3-bis(octadecanoyloxy)propyl]oxy}(hydroxy)phosphoryl]-L-serine in 0 of the 49 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "CLR",
+      "name": "CHOLESTEROL",
+      "decision": "omitted",
+      "why": "curators named CHOLESTEROL in 4 of the 742 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ],
+    "relatedLine": "low salt conditions, 3.27 &Aring;: 37PR"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S102",
+   "suggestedOwner": "37PM",
+   "membrane": 0.95
+  },
+  "9MZQ": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "cryoEM structure of GluK2 ATD in the non-active state",
+   "released": "2026-12-16",
+   "organism": "Rattus norvegicus",
+   "res": 3.7,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "GluK2 Glutamate receptor (Kainate-subtype)",
+    "species": "Rattus norvegicus",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "HEK293 cells",
+    "resolution": "3.70",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Chang PZ, &amp; Nami T",
+     "year": null,
+     "title": "cryoEM structure of GluK2 ATD in the non-active state",
+     "journal": "To be published",
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "cryoEM structure of GluK2 ATD in the non-active state",
+    "ligandNotes": [
+     {
+      "id": "NAG",
+      "name": "2-acetamido-2-deoxy-beta-D-glucopyranose",
+      "decision": "omitted",
+      "why": "curators named 2-acetamido-2-deoxy-beta-D-glucopyranose in 5 of the 1147 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ]
+   },
+   "suggested": "daughter",
+   "suggestedSubgroup": "G03-S041",
+   "suggestedOwner": "4UQQ",
+   "membrane": 0.279
+  },
+  "9O7N": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "CryoEM Structure of Gq-coupled MRGPRX1 in coupled with de novo protein mM1_068 (F8)",
+   "released": "2026-12-16",
+   "organism": "Homo sapiens",
+   "res": 3.29,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "mas-related GPCR (MRGPRX) receptor - G<sub>q</sub> complex with bound mM1_068",
+    "species": "Homo sapiens",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "S. frugiperda",
+    "resolution": "3.29",
+    "description": "cryo-EM structure<br /> with bound mM1_060, 3.13 &Aring;: 9O8L",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Krumm BE, &amp; Roth BL",
+     "year": null,
+     "title": "CryoEM Structure of Gq-coupled MRGPRX1 in coupled with de novo protein F8",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "CryoEM Structure of Gq-coupled MRGPRX1 in coupled with de novo protein mM1_068 (F8)",
+    "ligandNotes": []
+   },
+   "suggested": "daughter",
+   "suggestedSubgroup": "G03-S051",
+   "suggestedOwner": "8DWC",
+   "membrane": 0.93
+  },
+  "9P1L": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (accepted, not out yet)",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "Mouse Liver NDUFS4 Knockout Open Supercomplex I +III2 with assembly factor NDUFAF2",
+   "released": "2026-12-16",
+   "organism": "Mus musculus",
+   "res": 3.3,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "Respiratory supercomplex I-III<sub>2</sub>, open state",
+    "species": "Mus musculus",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": null,
+    "resolution": "3.30",
+    "description": "cryo-EM structure<br /> with partial NDUFS6, 3.90 &Aring;: 9P2S<br /> with bound NDUFS6, 3.70 &Aring;: 9P2T<br /> with bound NDUFA6, intermediate state, 3.90 &Aring;: 9P2V<br /> intermediate state, 3.50 &Aring;: 9P2W<br /> closed state, 3.20 &Aring;: 9P32",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Ayala-Hernandez MG, Letts JA, &amp; Padavannil A",
+     "year": "2027",
+     "title": "Toxic intermediates in respiratory complex I assembly contribute to mitochondrial disease",
+     "journal": "Science",
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Mouse Liver NDUFS4 Knockout Open Supercomplex I +III2 with assembly factor NDUFAF2",
+    "ligandNotes": [
+     {
+      "id": "3PE",
+      "name": "1,2-Distearoyl-sn-glycerophosphoethanolamine",
+      "decision": "omitted",
+      "why": "curators named 1,2-Distearoyl-sn-glycerophosphoethanolamine in 0 of the 253 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "CDL",
+      "name": "CARDIOLIPIN",
+      "decision": "omitted",
+      "why": "curators named CARDIOLIPIN in 1 of the 353 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "HEC",
+      "name": "HEME C",
+      "decision": "omitted",
+      "why": "curators named HEME C in 0 of the 215 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "PC1",
+      "name": "1,2-DIACYL-SN-GLYCERO-3-PHOSPHOCHOLINE",
+      "decision": "omitted",
+      "why": "curators named 1,2-DIACYL-SN-GLYCERO-3-PHOSPHOCHOLINE in 0 of the 243 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "NDP",
+      "name": "NADPH DIHYDRO-NICOTINAMIDE-ADENINE-DINUCLEOTIDE PHOSPHATE",
+      "decision": "omitted",
+      "why": "curators named NADPH DIHYDRO-NICOTINAMIDE-ADENINE-DINUCLEOTIDE PHOSPHATE in 0 of the 145 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "DU0",
+      "name": "2-[2-[(1~{S},2~{S},4~{S},5'~{R},6~{R},7~{S},8~{R},9~{S},12~{S},13~{R},16~{S})-5',7,9,13-tetramethylspiro[5-oxapentacyclo[10.8.0.0^{2,9}.0^{4,8}.0^{13,18}]icos-18-ene-6,2'-oxane]-16-yl]oxyethyl]propane-1,3-diol",
+      "decision": "omitted",
+      "why": "curators named 2-[2-[(1~{S},2~{S},4~{S},5'~{R},6~{R},7~{S},8~{R},9~{S},12~{S},13~{R},16~{S})-5',7,9,13-tetramethylspiro[5-oxapentacyclo[10.8.0.0^{2,9}.0^{4,8}.0^{13,18}]icos-18-ene-6,2'-oxane]-16-yl]oxyethyl]propane-1,3-diol in 1 of the 18 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "FES",
+      "name": "FE2/S2 (INORGANIC) CLUSTER",
+      "decision": "omitted",
+      "why": "curators named FE2/S2 (INORGANIC) CLUSTER in 0 of the 352 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "FMN",
+      "name": "FLAVIN MONONUCLEOTIDE",
+      "decision": "omitted",
+      "why": "curators named FLAVIN MONONUCLEOTIDE in 0 of the 222 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "SF4",
+      "name": "IRON/SULFUR CLUSTER",
+      "decision": "omitted",
+      "why": "curators named IRON/SULFUR CLUSTER in 0 of the 357 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "EHZ",
+      "name": "~{S}-[2-[3-[[(2~{R})-3,3-dimethyl-2-oxidanyl-4-phosphonooxy-butanoyl]amino]propanoylamino]ethyl] (3~{S})-3-oxidanyltetradecanethioate",
+      "decision": "omitted",
+      "why": "curators named ~{S}-[2-[3-[[(2~{R})-3,3-dimethyl-2-oxidanyl-4-phosphonooxy-butanoyl]amino]propanoylamino]ethyl] (3~{S})-3-oxidanyltetradecanethioate in 0 of the 59 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "HEM",
+      "name": "PROTOPORPHYRIN IX CONTAINING FE",
+      "decision": "omitted",
+      "why": "curators named PROTOPORPHYRIN IX CONTAINING FE in 2 of the 299 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ]
+   },
+   "suggested": "daughter",
+   "suggestedSubgroup": "G03-S147",
+   "suggestedOwner": "8IAO",
+   "membrane": 0.863
+  },
+  "9P2S": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (accepted, not out yet)",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "Mouse Liver NDUFS4 Knockout Supercomplex I +III2 with partial NDUFS6",
+   "released": "2026-12-16",
+   "organism": "Mus musculus",
+   "res": 3.9,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "Respiratory supercomplex I-III<sub>2</sub>",
+    "species": "Mus musculus",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": null,
+    "resolution": "3.90",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Ayala-Hernandez MG, Letts JA, &amp; Padavannil A",
+     "year": "2027",
+     "title": "Toxic intermediates in respiratory complex I assembly contribute to mitochondrial disease",
+     "journal": "Science",
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Mouse Liver NDUFS4 Knockout Supercomplex I +III2 with partial NDUFS6",
+    "ligandNotes": [
+     {
+      "id": "3PE",
+      "name": "1,2-Distearoyl-sn-glycerophosphoethanolamine",
+      "decision": "omitted",
+      "why": "curators named 1,2-Distearoyl-sn-glycerophosphoethanolamine in 0 of the 253 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "CDL",
+      "name": "CARDIOLIPIN",
+      "decision": "omitted",
+      "why": "curators named CARDIOLIPIN in 1 of the 353 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "HEM",
+      "name": "PROTOPORPHYRIN IX CONTAINING FE",
+      "decision": "omitted",
+      "why": "curators named PROTOPORPHYRIN IX CONTAINING FE in 2 of the 299 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "HEC",
+      "name": "HEME C",
+      "decision": "omitted",
+      "why": "curators named HEME C in 0 of the 215 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "PC1",
+      "name": "1,2-DIACYL-SN-GLYCERO-3-PHOSPHOCHOLINE",
+      "decision": "omitted",
+      "why": "curators named 1,2-DIACYL-SN-GLYCERO-3-PHOSPHOCHOLINE in 0 of the 243 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "DU0",
+      "name": "2-[2-[(1~{S},2~{S},4~{S},5'~{R},6~{R},7~{S},8~{R},9~{S},12~{S},13~{R},16~{S})-5',7,9,13-tetramethylspiro[5-oxapentacyclo[10.8.0.0^{2,9}.0^{4,8}.0^{13,18}]icos-18-ene-6,2'-oxane]-16-yl]oxyethyl]propane-1,3-diol",
+      "decision": "omitted",
+      "why": "curators would name a ligand like this, but the PDB gives it no readable name and the title names no compound for it"
+     },
+     {
+      "id": "EHZ",
+      "name": "~{S}-[2-[3-[[(2~{R})-3,3-dimethyl-2-oxidanyl-4-phosphonooxy-butanoyl]amino]propanoylamino]ethyl] (3~{S})-3-oxidanyltetradecanethioate",
+      "decision": "omitted",
+      "why": "curators named ~{S}-[2-[3-[[(2~{R})-3,3-dimethyl-2-oxidanyl-4-phosphonooxy-butanoyl]amino]propanoylamino]ethyl] (3~{S})-3-oxidanyltetradecanethioate in 0 of the 59 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "NDP",
+      "name": "NADPH DIHYDRO-NICOTINAMIDE-ADENINE-DINUCLEOTIDE PHOSPHATE",
+      "decision": "omitted",
+      "why": "curators named NADPH DIHYDRO-NICOTINAMIDE-ADENINE-DINUCLEOTIDE PHOSPHATE in 0 of the 145 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "DGT",
+      "name": "2'-DEOXYGUANOSINE-5'-TRIPHOSPHATE",
+      "decision": "omitted",
+      "why": "curators named 2'-DEOXYGUANOSINE-5'-TRIPHOSPHATE in 0 of the 14 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "9Z9",
+      "name": "(3beta,14beta,17beta,25R)-3-[4-methoxy-3-(methoxymethyl)butoxy]spirost-5-en",
+      "decision": "omitted",
+      "why": "curators named (3beta,14beta,17beta,25R)-3-[4-methoxy-3-(methoxymethyl)butoxy]spirost-5-en in 0 of the 49 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "FES",
+      "name": "FE2/S2 (INORGANIC) CLUSTER",
+      "decision": "omitted",
+      "why": "curators named FE2/S2 (INORGANIC) CLUSTER in 0 of the 352 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "ZN",
+      "name": "ZINC ION",
+      "decision": "omitted",
+      "why": "curators named ZINC ION in 8 of the 622 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "FMN",
+      "name": "FLAVIN MONONUCLEOTIDE",
+      "decision": "omitted",
+      "why": "curators named FLAVIN MONONUCLEOTIDE in 0 of the 222 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "SF4",
+      "name": "IRON/SULFUR CLUSTER",
+      "decision": "omitted",
+      "why": "curators named IRON/SULFUR CLUSTER in 0 of the 357 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ],
+    "relatedLine": "with partial NDUFS6, 3.90 &Aring;: 9P2S"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S147",
+   "suggestedOwner": "9P1L",
+   "membrane": 0.872
+  },
+  "9P2T": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (accepted, not out yet)",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "Mouse Liver NDUFS4 Knockout Supercomplex I +III2 with NDUFS6 and NDUFA12, Fully Assembled",
+   "released": "2026-12-16",
+   "organism": "Mus musculus",
+   "res": 3.7,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "Liver NDUFS4 Knockout Supercomplex I +III<sub>2</sub> with bound NDUFS6",
+    "species": "Mus musculus",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": null,
+    "resolution": "3.70",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Ayala-Hernandez MG, Letts JA, &amp; Padavannil A",
+     "year": "2027",
+     "title": "Toxic intermediates in respiratory complex I assembly contribute to mitochondrial disease",
+     "journal": "Science",
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Mouse Liver NDUFS4 Knockout Supercomplex I +III2 with NDUFS6 and NDUFA12, Fully Assembled",
+    "ligandNotes": [
+     {
+      "id": "3PE",
+      "name": "1,2-Distearoyl-sn-glycerophosphoethanolamine",
+      "decision": "omitted",
+      "why": "curators named 1,2-Distearoyl-sn-glycerophosphoethanolamine in 0 of the 253 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "CDL",
+      "name": "CARDIOLIPIN",
+      "decision": "omitted",
+      "why": "curators named CARDIOLIPIN in 1 of the 353 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "HEM",
+      "name": "PROTOPORPHYRIN IX CONTAINING FE",
+      "decision": "omitted",
+      "why": "curators named PROTOPORPHYRIN IX CONTAINING FE in 2 of the 299 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "HEC",
+      "name": "HEME C",
+      "decision": "omitted",
+      "why": "curators named HEME C in 0 of the 215 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "PC1",
+      "name": "1,2-DIACYL-SN-GLYCERO-3-PHOSPHOCHOLINE",
+      "decision": "omitted",
+      "why": "curators named 1,2-DIACYL-SN-GLYCERO-3-PHOSPHOCHOLINE in 0 of the 243 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "NDP",
+      "name": "NADPH DIHYDRO-NICOTINAMIDE-ADENINE-DINUCLEOTIDE PHOSPHATE",
+      "decision": "omitted",
+      "why": "curators named NADPH DIHYDRO-NICOTINAMIDE-ADENINE-DINUCLEOTIDE PHOSPHATE in 0 of the 145 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "9Z9",
+      "name": "(3beta,14beta,17beta,25R)-3-[4-methoxy-3-(methoxymethyl)butoxy]spirost-5-en",
+      "decision": "omitted",
+      "why": "curators named (3beta,14beta,17beta,25R)-3-[4-methoxy-3-(methoxymethyl)butoxy]spirost-5-en in 0 of the 49 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "FES",
+      "name": "FE2/S2 (INORGANIC) CLUSTER",
+      "decision": "omitted",
+      "why": "curators named FE2/S2 (INORGANIC) CLUSTER in 0 of the 352 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "ZN",
+      "name": "ZINC ION",
+      "decision": "omitted",
+      "why": "curators named ZINC ION in 8 of the 622 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "FMN",
+      "name": "FLAVIN MONONUCLEOTIDE",
+      "decision": "omitted",
+      "why": "curators named FLAVIN MONONUCLEOTIDE in 0 of the 222 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "SF4",
+      "name": "IRON/SULFUR CLUSTER",
+      "decision": "omitted",
+      "why": "curators named IRON/SULFUR CLUSTER in 0 of the 357 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "DGT",
+      "name": "2'-DEOXYGUANOSINE-5'-TRIPHOSPHATE",
+      "decision": "named",
+      "why": "nucleotide: curators name such ligands in 71% of mpstruc structures when the PDB title names a compound that may be them; mpstruc has not seen this one"
+     },
+     {
+      "id": "EHZ",
+      "name": "~{S}-[2-[3-[[(2~{R})-3,3-dimethyl-2-oxidanyl-4-phosphonooxy-butanoyl]amino]propanoylamino]ethyl] (3~{S})-3-oxidanyltetradecanethioate",
+      "decision": "omitted",
+      "why": "curators named ~{S}-[2-[3-[[(2~{R})-3,3-dimethyl-2-oxidanyl-4-phosphonooxy-butanoyl]amino]propanoylamino]ethyl] (3~{S})-3-oxidanyltetradecanethioate in 0 of the 59 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ],
+    "relatedLine": "with bound NDUFS6, 3.70 &Aring;: 9P2T"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S147",
+   "suggestedOwner": "9P1L",
+   "membrane": 0.872
+  },
+  "9P2V": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (accepted, not out yet)",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "Mouse Liver NDUFS4 Knockout Supercomplex Complex I Q/P subassembly intermediate (N-less), with NDUFA6, NDUFAB1-a and assembly factor NDUFAF2 +III2",
+   "released": "2026-12-16",
+   "organism": "Mus musculus",
+   "res": 3.9,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "Respiratory supercomplex I-III<sub>2</sub> with bound NDUFA6, intermediate state",
+    "species": "Mus musculus",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": null,
+    "resolution": "3.90",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Ayala-Hernandez MG, Letts JA, &amp; Padavannil A",
+     "year": "2027",
+     "title": "Toxic intermediates in respiratory complex I assembly contribute to mitochondrial disease",
+     "journal": "Science",
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Mouse Liver NDUFS4 Knockout Supercomplex Complex I Q/P subassembly intermediate (N-less), with NDUFA6, NDUFAB1-a and assembly factor NDUFAF2 +III2",
+    "ligandNotes": [
+     {
+      "id": "3PE",
+      "name": "1,2-Distearoyl-sn-glycerophosphoethanolamine",
+      "decision": "omitted",
+      "why": "curators named 1,2-Distearoyl-sn-glycerophosphoethanolamine in 0 of the 253 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "CDL",
+      "name": "CARDIOLIPIN",
+      "decision": "omitted",
+      "why": "curators named CARDIOLIPIN in 1 of the 353 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "HEM",
+      "name": "PROTOPORPHYRIN IX CONTAINING FE",
+      "decision": "omitted",
+      "why": "curators named PROTOPORPHYRIN IX CONTAINING FE in 2 of the 299 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "HEC",
+      "name": "HEME C",
+      "decision": "omitted",
+      "why": "curators named HEME C in 0 of the 215 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "EHZ",
+      "name": "~{S}-[2-[3-[[(2~{R})-3,3-dimethyl-2-oxidanyl-4-phosphonooxy-butanoyl]amino]propanoylamino]ethyl] (3~{S})-3-oxidanyltetradecanethioate",
+      "decision": "omitted",
+      "why": "curators named ~{S}-[2-[3-[[(2~{R})-3,3-dimethyl-2-oxidanyl-4-phosphonooxy-butanoyl]amino]propanoylamino]ethyl] (3~{S})-3-oxidanyltetradecanethioate in 0 of the 59 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "NDP",
+      "name": "NADPH DIHYDRO-NICOTINAMIDE-ADENINE-DINUCLEOTIDE PHOSPHATE",
+      "decision": "omitted",
+      "why": "curators named NADPH DIHYDRO-NICOTINAMIDE-ADENINE-DINUCLEOTIDE PHOSPHATE in 0 of the 145 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "9Z9",
+      "name": "(3beta,14beta,17beta,25R)-3-[4-methoxy-3-(methoxymethyl)butoxy]spirost-5-en",
+      "decision": "omitted",
+      "why": "curators named (3beta,14beta,17beta,25R)-3-[4-methoxy-3-(methoxymethyl)butoxy]spirost-5-en in 0 of the 49 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "DU0",
+      "name": "2-[2-[(1~{S},2~{S},4~{S},5'~{R},6~{R},7~{S},8~{R},9~{S},12~{S},13~{R},16~{S})-5',7,9,13-tetramethylspiro[5-oxapentacyclo[10.8.0.0^{2,9}.0^{4,8}.0^{13,18}]icos-18-ene-6,2'-oxane]-16-yl]oxyethyl]propane-1,3-diol",
+      "decision": "named",
+      "why": "curators named 2-[2-[(1~{S},2~{S},4~{S},5'~{R},6~{R},7~{S},8~{R},9~{S},12~{S},13~{R},16~{S})-5',7,9,13-tetramethylspiro[5-oxapentacyclo[10.8.0.0^{2,9}.0^{4,8}.0^{13,18}]icos-18-ene-6,2'-oxane]-16-yl]oxyethyl]propane-1,3-diol in 2 of the 5 mpstruc structures that have it and where the PDB title names a compound that no ligand's name explains, which may be this one"
+     },
+     {
+      "id": "SF4",
+      "name": "IRON/SULFUR CLUSTER",
+      "decision": "omitted",
+      "why": "curators named IRON/SULFUR CLUSTER in 0 of the 357 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "PC1",
+      "name": "1,2-DIACYL-SN-GLYCERO-3-PHOSPHOCHOLINE",
+      "decision": "omitted",
+      "why": "curators named 1,2-DIACYL-SN-GLYCERO-3-PHOSPHOCHOLINE in 0 of the 243 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ],
+    "relatedLine": "with bound NDUFA6, intermediate state, 3.90 &Aring;: 9P2V"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S147",
+   "suggestedOwner": "9P1L",
+   "membrane": 0.828
+  },
+  "9P2W": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (accepted, not out yet)",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "Mouse Liver NDUFS4 Knockout Supercomplex Complex I Q/P subassembly intermediate (N-less), with assembly factor NDUFAF2 +III2",
+   "released": "2026-12-16",
+   "organism": "Mus musculus",
+   "res": 3.5,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "Respiratory supercomplex I-III<sub>2</sub>, intermediate state",
+    "species": "Mus musculus",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": null,
+    "resolution": "3.50",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Ayala-Hernandez MG, Letts JA, &amp; Padavannil A",
+     "year": "2027",
+     "title": "Toxic intermediates in respiratory complex I assembly contribute to mitochondrial disease",
+     "journal": "Science",
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Mouse Liver NDUFS4 Knockout Supercomplex Complex I Q/P subassembly intermediate (N-less), with assembly factor NDUFAF2 +III2",
+    "ligandNotes": [
+     {
+      "id": "3PE",
+      "name": "1,2-Distearoyl-sn-glycerophosphoethanolamine",
+      "decision": "omitted",
+      "why": "curators named 1,2-Distearoyl-sn-glycerophosphoethanolamine in 0 of the 253 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "CDL",
+      "name": "CARDIOLIPIN",
+      "decision": "omitted",
+      "why": "curators named CARDIOLIPIN in 1 of the 353 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "HEM",
+      "name": "PROTOPORPHYRIN IX CONTAINING FE",
+      "decision": "omitted",
+      "why": "curators named PROTOPORPHYRIN IX CONTAINING FE in 2 of the 299 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "HEC",
+      "name": "HEME C",
+      "decision": "omitted",
+      "why": "curators named HEME C in 0 of the 215 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "PC1",
+      "name": "1,2-DIACYL-SN-GLYCERO-3-PHOSPHOCHOLINE",
+      "decision": "omitted",
+      "why": "curators named 1,2-DIACYL-SN-GLYCERO-3-PHOSPHOCHOLINE in 0 of the 243 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "NDP",
+      "name": "NADPH DIHYDRO-NICOTINAMIDE-ADENINE-DINUCLEOTIDE PHOSPHATE",
+      "decision": "omitted",
+      "why": "curators named NADPH DIHYDRO-NICOTINAMIDE-ADENINE-DINUCLEOTIDE PHOSPHATE in 0 of the 145 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "EHZ",
+      "name": "~{S}-[2-[3-[[(2~{R})-3,3-dimethyl-2-oxidanyl-4-phosphonooxy-butanoyl]amino]propanoylamino]ethyl] (3~{S})-3-oxidanyltetradecanethioate",
+      "decision": "omitted",
+      "why": "curators named ~{S}-[2-[3-[[(2~{R})-3,3-dimethyl-2-oxidanyl-4-phosphonooxy-butanoyl]amino]propanoylamino]ethyl] (3~{S})-3-oxidanyltetradecanethioate in 0 of the 59 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "SF4",
+      "name": "IRON/SULFUR CLUSTER",
+      "decision": "omitted",
+      "why": "curators named IRON/SULFUR CLUSTER in 0 of the 357 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "DU0",
+      "name": "2-[2-[(1~{S},2~{S},4~{S},5'~{R},6~{R},7~{S},8~{R},9~{S},12~{S},13~{R},16~{S})-5',7,9,13-tetramethylspiro[5-oxapentacyclo[10.8.0.0^{2,9}.0^{4,8}.0^{13,18}]icos-18-ene-6,2'-oxane]-16-yl]oxyethyl]propane-1,3-diol",
+      "decision": "omitted",
+      "why": "curators named 2-[2-[(1~{S},2~{S},4~{S},5'~{R},6~{R},7~{S},8~{R},9~{S},12~{S},13~{R},16~{S})-5',7,9,13-tetramethylspiro[5-oxapentacyclo[10.8.0.0^{2,9}.0^{4,8}.0^{13,18}]icos-18-ene-6,2'-oxane]-16-yl]oxyethyl]propane-1,3-diol in 1 of the 18 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ],
+    "relatedLine": "intermediate state, 3.50 &Aring;: 9P2W"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S147",
+   "suggestedOwner": "9P1L",
+   "membrane": 0.828
+  },
+  "9P32": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (accepted, not out yet)",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "Mouse Liver NDUFS4 Knockout Closed Supercomplex I +III2 with assembly factor NDUFAF2",
+   "released": "2026-12-16",
+   "organism": "Mus musculus",
+   "res": 3.2,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "Respiratory supercomplex I-III<sub>2</sub>, closed state",
+    "species": "Mus musculus",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": null,
+    "resolution": "3.20",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Ayala-Hernandez MG, Letts JA, &amp; Padavannil A",
+     "year": "2027",
+     "title": "Toxic intermediates in respiratory complex I assembly contribute to mitochondrial disease",
+     "journal": "Science",
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Mouse Liver NDUFS4 Knockout Closed Supercomplex I +III2 with assembly factor NDUFAF2",
+    "ligandNotes": [
+     {
+      "id": "3PE",
+      "name": "1,2-Distearoyl-sn-glycerophosphoethanolamine",
+      "decision": "omitted",
+      "why": "curators named 1,2-Distearoyl-sn-glycerophosphoethanolamine in 0 of the 253 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "PC1",
+      "name": "1,2-DIACYL-SN-GLYCERO-3-PHOSPHOCHOLINE",
+      "decision": "omitted",
+      "why": "curators named 1,2-DIACYL-SN-GLYCERO-3-PHOSPHOCHOLINE in 0 of the 243 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "CDL",
+      "name": "CARDIOLIPIN",
+      "decision": "omitted",
+      "why": "curators named CARDIOLIPIN in 1 of the 353 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "HEM",
+      "name": "PROTOPORPHYRIN IX CONTAINING FE",
+      "decision": "omitted",
+      "why": "curators named PROTOPORPHYRIN IX CONTAINING FE in 2 of the 299 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "HEC",
+      "name": "HEME C",
+      "decision": "omitted",
+      "why": "curators named HEME C in 0 of the 215 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "EHZ",
+      "name": "~{S}-[2-[3-[[(2~{R})-3,3-dimethyl-2-oxidanyl-4-phosphonooxy-butanoyl]amino]propanoylamino]ethyl] (3~{S})-3-oxidanyltetradecanethioate",
+      "decision": "omitted",
+      "why": "curators named ~{S}-[2-[3-[[(2~{R})-3,3-dimethyl-2-oxidanyl-4-phosphonooxy-butanoyl]amino]propanoylamino]ethyl] (3~{S})-3-oxidanyltetradecanethioate in 0 of the 59 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "NDP",
+      "name": "NADPH DIHYDRO-NICOTINAMIDE-ADENINE-DINUCLEOTIDE PHOSPHATE",
+      "decision": "omitted",
+      "why": "curators named NADPH DIHYDRO-NICOTINAMIDE-ADENINE-DINUCLEOTIDE PHOSPHATE in 0 of the 145 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "DU0",
+      "name": "2-[2-[(1~{S},2~{S},4~{S},5'~{R},6~{R},7~{S},8~{R},9~{S},12~{S},13~{R},16~{S})-5',7,9,13-tetramethylspiro[5-oxapentacyclo[10.8.0.0^{2,9}.0^{4,8}.0^{13,18}]icos-18-ene-6,2'-oxane]-16-yl]oxyethyl]propane-1,3-diol",
+      "decision": "omitted",
+      "why": "curators named 2-[2-[(1~{S},2~{S},4~{S},5'~{R},6~{R},7~{S},8~{R},9~{S},12~{S},13~{R},16~{S})-5',7,9,13-tetramethylspiro[5-oxapentacyclo[10.8.0.0^{2,9}.0^{4,8}.0^{13,18}]icos-18-ene-6,2'-oxane]-16-yl]oxyethyl]propane-1,3-diol in 1 of the 18 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "SF4",
+      "name": "IRON/SULFUR CLUSTER",
+      "decision": "omitted",
+      "why": "curators named IRON/SULFUR CLUSTER in 0 of the 357 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "FES",
+      "name": "FE2/S2 (INORGANIC) CLUSTER",
+      "decision": "omitted",
+      "why": "curators named FE2/S2 (INORGANIC) CLUSTER in 0 of the 352 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "FMN",
+      "name": "FLAVIN MONONUCLEOTIDE",
+      "decision": "omitted",
+      "why": "curators named FLAVIN MONONUCLEOTIDE in 0 of the 222 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "DGT",
+      "name": "2'-DEOXYGUANOSINE-5'-TRIPHOSPHATE",
+      "decision": "omitted",
+      "why": "curators named 2'-DEOXYGUANOSINE-5'-TRIPHOSPHATE in 0 of the 14 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ],
+    "relatedLine": "closed state, 3.20 &Aring;: 9P32"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S147",
+   "suggestedOwner": "9P1L",
+   "membrane": 0.854
+  },
+  "9THA": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "Plasmodium falciparum Niemann-Pick type C1-related protein (apo)",
+   "released": "2026-12-16",
+   "organism": "Plasmodium falciparum 3D7",
+   "res": 3.1,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "NCR1 Niemann-Pick type C1-related protein, apo form",
+    "species": "Plasmodium falciparum",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "HEK293 cells",
+    "resolution": "3.10",
+    "description": "cryo-EM structure<br /> with bound MMV009108, 3.89 &Aring;: 9THB<br /> with bound MMV028038, 3.69 &Aring;: 9THC<br /> with bound MMV019662, 3.73 &Aring;: 9THD<br /> G856-4236, 3.78 &Aring;: 9THE",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Kohling A, &amp; Korkhov VM",
+     "year": null,
+     "title": "Plasmodium falciparum Niemann-Pick type C1-related protein (apo)",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Plasmodium falciparum Niemann-Pick type C1-related protein (apo)",
+    "ligandNotes": [
+     {
+      "id": "Y01",
+      "name": "CHOLESTEROL HEMISUCCINATE",
+      "decision": "omitted",
+      "why": "curators named CHOLESTEROL HEMISUCCINATE in 1 of the 337 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ]
+   },
+   "suggested": "parent",
+   "suggestedSubgroup": "G03-S094",
+   "suggestedOwner": "",
+   "membrane": 0.951
+  },
+  "9THB": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "Plasmodium falciparum Niemann-Pick type C1-related protein bound to MMV009108",
+   "released": "2026-12-16",
+   "organism": "Plasmodium falciparum 3D7",
+   "res": 3.89,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "NCR1 Niemann-Pick type C1-related protein with bound MMV009108",
+    "species": "Plasmodium falciparum",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "HEK293 cells",
+    "resolution": "3.89",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Kohling A, &amp; Korkhov VM",
+     "year": null,
+     "title": "Plasmodium falciparum Niemann-Pick type C1-related protein bound to MMV009108",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Plasmodium falciparum Niemann-Pick type C1-related protein bound to MMV009108",
+    "ligandNotes": [
+     {
+      "id": "Y6F",
+      "name": "MMV009108",
+      "decision": "named",
+      "why": "small-molecule ligand: curators name such ligands in 85% of mpstruc structures when the PDB title names a compound that may be them; mpstruc has not seen this one"
+     },
+     {
+      "id": "Y01",
+      "name": "CHOLESTEROL HEMISUCCINATE",
+      "decision": "omitted",
+      "why": "curators named CHOLESTEROL HEMISUCCINATE in 1 of the 337 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ],
+    "relatedLine": "with bound MMV009108, 3.89 &Aring;: 9THB"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S094",
+   "suggestedOwner": "9THA",
+   "membrane": 0.947
+  },
+  "9THC": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "Plasmodium falciparum Niemann-Pick type C1-related protein bound to MMV028038",
+   "released": "2026-12-16",
+   "organism": "Plasmodium falciparum 3D7",
+   "res": 3.69,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "NCR1 Niemann-Pick type C1-related protein with bound MMV028038",
+    "species": "Plasmodium falciparum",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "HEK293 cells",
+    "resolution": "3.69",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Kohling A, &amp; Korkhov VM",
+     "year": null,
+     "title": "Plasmodium falciparum Niemann-Pick type C1-related protein bound to MMV028038",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Plasmodium falciparum Niemann-Pick type C1-related protein bound to MMV028038",
+    "ligandNotes": [
+     {
+      "id": "A1JV7",
+      "name": "(3~{R})-~{N}-[(~{R})-cyclopentyl-(3-propan-2-ylphenyl)methyl]-2-(3-morpholin-4-ylphenyl)carbonyl-3,4-dihydro-1~{H}-isoquinoline-3-carboxamide",
+      "decision": "named",
+      "why": "small-molecule ligand: curators name such ligands in 85% of mpstruc structures when the PDB title names a compound that may be them; mpstruc has not seen this one"
+     }
+    ],
+    "relatedLine": "with bound MMV028038, 3.69 &Aring;: 9THC"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S094",
+   "suggestedOwner": "9THA",
+   "membrane": 0.885
+  },
+  "9THD": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "Plasmodium falciparum Niemann-Pick type C1-related protein bound to MMV019662",
+   "released": "2026-12-16",
+   "organism": "Plasmodium falciparum 3D7",
+   "res": 3.73,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "NCR1 Niemann-Pick type C1-related protein with bound MMV019662",
+    "species": "Plasmodium falciparum",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "HEK293 cells",
+    "resolution": "3.73",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Kohling A, &amp; Korkhov VM",
+     "year": null,
+     "title": "Plasmodium falciparum Niemann-Pick type C1-related protein bound to MMV019662",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Plasmodium falciparum Niemann-Pick type C1-related protein bound to MMV019662",
+    "ligandNotes": [
+     {
+      "id": "A1JV6",
+      "name": "~{N}-[(2~{R})-2-(1,3-benzodioxol-5-yl)-2-[4-(4-methoxyphenyl)piperazin-1-yl]ethyl]cyclohexanecarboxamide",
+      "decision": "named",
+      "why": "small-molecule ligand: curators name such ligands in 85% of mpstruc structures when the PDB title names a compound that may be them; mpstruc has not seen this one"
+     },
+     {
+      "id": "Y01",
+      "name": "CHOLESTEROL HEMISUCCINATE",
+      "decision": "omitted",
+      "why": "curators named CHOLESTEROL HEMISUCCINATE in 1 of the 337 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ],
+    "relatedLine": "with bound MMV019662, 3.73 &Aring;: 9THD"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S094",
+   "suggestedOwner": "9THA",
+   "membrane": 0.947
+  },
+  "9THE": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "Plasmodium falciparum Niemann-Pick type C1-related protein bound to G856-4236",
+   "released": "2026-12-16",
+   "organism": "Plasmodium falciparum 3D7",
+   "res": 3.78,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "NCR1 Niemann-Pick type C1-related protein",
+    "species": "Plasmodium falciparum",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "HEK293 cells",
+    "resolution": "3.78",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Kohling A, &amp; Korkhov VM",
+     "year": null,
+     "title": "Plasmodium falciparum Niemann-Pick type C1-related protein bound to G856-4236",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Plasmodium falciparum Niemann-Pick type C1-related protein bound to G856-4236",
+    "ligandNotes": [
+     {
+      "id": "Y01",
+      "name": "CHOLESTEROL HEMISUCCINATE",
+      "decision": "omitted",
+      "why": "curators named CHOLESTEROL HEMISUCCINATE in 1 of the 337 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "A1JV5",
+      "name": "~{N}-[(2~{S})-2-(1,3-benzodioxol-5-yl)-2-[4-(4-methoxyphenyl)piperazin-1-yl]ethyl]-2,6-bis(fluoranyl)benzamide",
+      "decision": "omitted",
+      "why": "curators would name a ligand like this, but the PDB gives it no readable name and the title names no compound for it"
+     }
+    ],
+    "relatedLine": "G856-4236, 3.78 &Aring;: 9THE"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S094",
+   "suggestedOwner": "9THA",
+   "membrane": 0.947
+  },
+  "9TIY": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "Cryo-EM structure of PfHT1 in complex with WU-1",
+   "released": "2026-12-16",
+   "organism": "Plasmodium falciparum",
+   "res": 3.33,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "HT1 Hexose transporter 1 with bound WU-1",
+    "species": "Plasmodium falciparum",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "S. cerevisiae",
+    "resolution": "3.33",
+    "description": "cryo-EM structure<br /> with bound MMV12, 3.78 &Aring;: 9TJ0<br /> with bound C3361, 3.21 &Aring;: 9TJM",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Suades A, Gulati A, McComas SE, Bonaccorsi M, Clowes S, Qureshi AA, Matsuoka R, Brock J, Claesson M, Wildman G, Delemotte L, Pantos D, &amp; Drew D",
+     "year": null,
+     "title": "Substrate promiscuity leds to inhibition susceptibility in a malarial parasite sugar transporter",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo-EM structure of PfHT1 in complex with WU-1",
+    "ligandNotes": [
+     {
+      "id": "A1JWJ",
+      "name": "3-[2,6-bis(chloranyl)phenyl]-5-methyl-N-[2-(4-methylphenyl)sulfonylethyl]-1,2-oxazole-4-carboxamide",
+      "decision": "named",
+      "why": "small-molecule ligand: curators name such ligands in 85% of mpstruc structures when the PDB title names a compound that may be them; mpstruc has not seen this one"
+     }
+    ]
+   },
+   "suggested": "parent",
+   "suggestedSubgroup": "G03-S116",
+   "suggestedOwner": "",
+   "membrane": 0.944
+  },
+  "9TJ0": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "Cryo-EM structure of PfHT1 in complex with MMV12",
+   "released": "2026-12-16",
+   "organism": "Plasmodium falciparum",
+   "res": 3.78,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "HT1 Hexose transporter 1 with bound MMV12",
+    "species": "Plasmodium falciparum",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "S. cerevisiae",
+    "resolution": "3.78",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Suades A, Gulati A, McComas SE, Bonaccorsi M, Clowes S, Qureshi AA, Matsuoka R, Brock J, Claesson M, Wildman G, Delemotte L, Pantos D, &amp; Drew D",
+     "year": null,
+     "title": "Substrate promiscuity leds to inhibition susceptibility in a malarial parasite sugar transporter",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo-EM structure of PfHT1 in complex with MMV12",
+    "ligandNotes": [
+     {
+      "id": "A1JWI",
+      "name": "2-(4-hydroxybutyl)-7-(5-hydroxypentyl)benzo[lmn][3,8]phenanthroline-1,3,6,8-(2H,7H)-tetraone",
+      "decision": "named",
+      "why": "small-molecule ligand: curators name such ligands in 85% of mpstruc structures when the PDB title names a compound that may be them; mpstruc has not seen this one"
+     }
+    ],
+    "relatedLine": "with bound MMV12, 3.78 &Aring;: 9TJ0"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S116",
+   "suggestedOwner": "9TIY",
+   "membrane": 0.944
+  },
+  "9TJM": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-17T02:43:39.105Z",
+   "auto": true,
+   "title": "Cryo-EM structure of PfHT1 in complex with C3361",
+   "released": "2026-12-16",
+   "organism": "Plasmodium falciparum",
+   "res": 3.21,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "HT1 Hexose transporter 1",
+    "species": "Plasmodium falciparum",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "S. cerevisiae",
+    "resolution": "3.21",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Suades A, Gulati A, McComas SE, Bonaccorsi M, Clowes S, Qureshi AA, Matsuoka R, Brock J, Claesson M, Wildman G, Delemotte L, Pantos D, &amp; Drew D",
+     "year": null,
+     "title": "Substrate promiscuity leds to inhibition susceptibility in a malarial parasite sugar transporter",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo-EM structure of PfHT1 in complex with C3361",
+    "ligandNotes": [
+     {
+      "id": "F00",
+      "name": "(2S,3R,4S,5R,6R)-6-(hydroxymethyl)-4-undec-10-enoxy-oxane-2,3,5-triol",
+      "decision": "omitted",
+      "why": "lipid or fatty acyl chain: curators name such ligands in 3% of mpstruc structures when the PDB title does not mention them; mpstruc has this one in 1 such structure, named in 0"
+     }
+    ],
+    "relatedLine": "with bound C3361, 3.21 &Aring;: 9TJM"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S116",
+   "suggestedOwner": "9TIY",
+   "membrane": 0.944
   }
  },
  "log": [
@@ -29563,6 +30759,478 @@
    "action": "approve",
    "pdb": "10TL",
    "detail": "Added 10TL as a daughter of 8EF5 in G Protein-Coupled Receptors: Class A (G03-S051) (decided in this browser on 2 Nov 2026, uploaded)"
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "21AB",
+   "detail": "Rejected 21AB automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "21GK",
+   "detail": "Rejected 21GK automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "21HX",
+   "detail": "Rejected 21HX automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "21JR",
+   "detail": "Rejected 21JR automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "21JS",
+   "detail": "Rejected 21JS automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "21JT",
+   "detail": "Rejected 21JT automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "22GN",
+   "detail": "Rejected 22GN automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "22LB",
+   "detail": "Rejected 22LB automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "22MD",
+   "detail": "Rejected 22MD automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "22UJ",
+   "detail": "Rejected 22UJ automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "22VB",
+   "detail": "Rejected 22VB automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "22WA",
+   "detail": "Rejected 22WA automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "22WU",
+   "detail": "Rejected 22WU automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "22XA",
+   "detail": "Rejected 22XA automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "22XL",
+   "detail": "Rejected 22XL automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "23QZ",
+   "detail": "Rejected 23QZ automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "37PM",
+   "detail": "Rejected 37PM automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "37PN",
+   "detail": "Rejected 37PN automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "37PR",
+   "detail": "Rejected 37PR automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "9MZQ",
+   "detail": "Rejected 9MZQ automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "9O7N",
+   "detail": "Rejected 9O7N automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "9P1L",
+   "detail": "Rejected 9P1L automatically: not published yet (accepted, but not out yet). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "9P2S",
+   "detail": "Rejected 9P2S automatically: not published yet (accepted, but not out yet). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "9P2T",
+   "detail": "Rejected 9P2T automatically: not published yet (accepted, but not out yet). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "9P2V",
+   "detail": "Rejected 9P2V automatically: not published yet (accepted, but not out yet). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "9P2W",
+   "detail": "Rejected 9P2W automatically: not published yet (accepted, but not out yet). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "9P32",
+   "detail": "Rejected 9P32 automatically: not published yet (accepted, but not out yet). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "9THA",
+   "detail": "Rejected 9THA automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "9THB",
+   "detail": "Rejected 9THB automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "9THC",
+   "detail": "Rejected 9THC automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "9THD",
+   "detail": "Rejected 9THD automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "9THE",
+   "detail": "Rejected 9THE automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "9TIY",
+   "detail": "Rejected 9TIY automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "9TJ0",
+   "detail": "Rejected 9TJ0 automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "9TJM",
+   "detail": "Rejected 9TJM automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "12KE",
+   "detail": "Paper for 12KE is now published (2026-12-17): back in To decide"
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "22AY",
+   "detail": "Paper for 22AY is now published (2026-12-17): back in To decide"
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "22AZ",
+   "detail": "Paper for 22AZ is now published (2026-12-17): back in To decide"
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "22BA",
+   "detail": "Paper for 22BA is now published (2026-12-17): back in To decide"
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "22BC",
+   "detail": "Paper for 22BC is now published (2026-12-17): back in To decide"
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "22BD",
+   "detail": "Paper for 22BD is now published (2026-12-17): back in To decide"
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "22BE",
+   "detail": "Paper for 22BE is now published (2026-12-17): back in To decide"
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "22BF",
+   "detail": "Paper for 22BF is now published (2026-12-17): back in To decide"
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "22BG",
+   "detail": "Paper for 22BG is now published (2026-12-17): back in To decide"
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "22BH",
+   "detail": "Paper for 22BH is now published (2026-12-17): back in To decide"
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "22BI",
+   "detail": "Paper for 22BI is now published (2026-12-17): back in To decide"
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "22BJ",
+   "detail": "Paper for 22BJ is now published (2026-12-17): back in To decide"
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "22BK",
+   "detail": "Paper for 22BK is now published (2026-12-17): back in To decide"
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "24RC",
+   "detail": "Paper for 24RC is now published (2026-12-17): back in To decide"
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "37NP",
+   "detail": "Paper for 37NP is now published (2026-12-17): back in To decide"
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "37NQ",
+   "detail": "Paper for 37NQ is now published (2026-12-17): back in To decide"
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "9TXM",
+   "detail": "Paper for 9TXM is now published (2026-12-17): back in To decide"
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "9WAJ",
+   "detail": "Paper for 9WAJ is now published (2026-12-17): back in To decide"
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "9WAK",
+   "detail": "Paper for 9WAK is now published (2026-12-17): back in To decide"
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "9WFG",
+   "detail": "Paper for 9WFG is now published (2026-12-17): back in To decide"
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "9WFR",
+   "detail": "Paper for 9WFR is now published (2026-12-17): back in To decide"
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "9WFU",
+   "detail": "Paper for 9WFU is now published (2026-12-17): back in To decide"
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "9WG2",
+   "detail": "Paper for 9WG2 is now published (2026-12-17): back in To decide"
+  },
+  {
+   "at": "2026-12-17T02:43:39.105Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "9WG8",
+   "detail": "Paper for 9WG8 is now published (2026-12-17): back in To decide"
   }
  ],
  "curators": {
