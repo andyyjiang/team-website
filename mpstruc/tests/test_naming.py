@@ -198,3 +198,30 @@ def test_megabody_not_named(rules):
     mb = entity("Megabody Mb7", length=380)
     e = entry("9ZZB", "Widget opsin in complex with Mb7", [entity("Widget opsin", ["P1"]), mb])
     assert "Mb7" not in name_condition(e, {"P1"}) and "megabody" not in name_condition(e, {"P1"})
+
+
+def test_a_state_the_title_names_with_an_unlisted_word_is_kept(rules):
+    """'<qualifier> state' with a qualifier outside the fixed state list (invented titles)."""
+    f = listing.title_facets
+    assert f("Widget receptor 1 in the two-pulse state")["state"] == ["two-pulse state"]
+    assert f("The warm-open state of widget receptor 1")["state"] == ["warm-open state"]
+    assert f("Widget receptor 1 in nanodiscs, Stretched State")["state"] == ["stretched state"]
+    assert f("Widget pump in the E2-AlF state")["state"] == ["E2-AlF state"]      # a code keeps its capitals
+    assert f("Widget rotor, torsional state 2")["state"] == ["torsional state 2"]
+    assert "cls" not in f("Widget rotor, torsional state 2")                       # 'state 2' is said once
+    assert f("Widget receptor 1 in the dark state")["state"] == ["dark state"]
+    # A word the fixed list already reads is not written twice.
+    assert f("Widget receptor 1 in the inward-open state")["state"] == ["inward-open state"]
+    # Not a state: a bound ligand, a protein or mutation code, a protein name, a study word, a noun.
+    for title in ("Widget receptor 1 in the XYZ-bound state", "Widget receptor 1 D454N-EDTA state",
+                  "Intact W-ATPase State 1 with partner", "A newly identified state of widget receptor 1",
+                  "Widget synthase state", "Widget receptor 1 light state"):
+        assert "state" not in f(title), title
+    assert f("Intact W-ATPase State 1 with partner")["cls"] == ["state 1"]
+
+
+def test_an_unlisted_title_state_goes_into_the_name_and_the_line(rules):
+    lead = gpcr("9ZZ5", "Widget receptor 1 in the two-pulse state")
+    assert name_condition(lead, {"P1"}) == ", two-pulse state"
+    other = gpcr("9ZZ6", "Widget receptor 1 in the warm-open state")
+    assert listing.differences([("9ZZ5", lead), ("9ZZ6", other)], {"P1"})["9ZZ6"] == "warm-open state"

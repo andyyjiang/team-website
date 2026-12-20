@@ -1100,6 +1100,44 @@ def _state_phrase(m: re.Match) -> str:
     return f"{adj.lower()} {noun}{num}"
 
 
+# A state the title names with a word outside STATE_ADJ ('one-flash state', 'cold-open state',
+# 'extended state', 'E2-AlF state'): official mpstruc keeps the title's '<qualifier> state' for a
+# hyphenated qualifier in 70 of 73 names and lines and for a one-word '-ed' / '-al' qualifier, 'dark'
+# or 'ground' in 86 of 96 (2020+ papers, guard and held-out structures left out; lesson 3.4). Not
+# '<ligand>-bound state' (a bound ligand is written 'with bound X'), not a compound holding a protein
+# or mutation code ('D454N-EDTA state') and no other single word ('synthase state', 'light state'):
+# the title's phrase is kept for only 139 of 273 of those.
+OTHER_STATE = re.compile(r"(?<![\w-])((?:[A-Za-z][A-Za-z0-9']*-)+[A-Za-z][A-Za-z0-9']*|[A-Za-z]+)\s+state"
+                         r"(?:\s+(\d|I{1,3}|IV)(?![\w.-]))?(?![\w-])", re.I)
+_OTHER_STATE_WORD = re.compile(r"[a-z]{3,}(?:ed|al)|dark|ground", re.I)
+# Participles and '-al' words that describe the study or the map, not the protein's state.
+_NOT_A_STATE = re.compile(
+    r"identified|observed|unobserved|resolved|unresolved|determined|refined|proposed|predicted|related|combined|mixed|"
+    r"defined|undefined|reported|described|named|called|designated|assigned|selected|averaged|modell?ed|solved|"
+    r"obtained|conformational|functional|structural|physiological|final|additional|several|total|crystal|signal|"
+    r"terminal|potential|typical|original|principal|identical|individual|special|general", re.I)
+
+
+def _other_state(m: re.Match) -> str | None:
+    """'<qualifier> state' as the name and the lines write it, or None when the qualifier is a
+    word STATE_ADJ already reads, a bound ligand, a code or not a state word at all."""
+    w, num = m[1], m[2]
+    if re.fullmatch(STATE_ADJ, w, re.I):
+        return None
+    parts = w.split("-")
+    if len(parts) > 1:
+        if re.fullmatch(r"bound|unbound|free|loaded|depleted", parts[-1], re.I) or \
+                any(len(x) >= 4 and re.search(r"\d", x) for x in parts):
+            return None
+        if re.fullmatch(r"\w*ase|receptor|channel|transporter|complex|protein|subunit|domain", parts[-1], re.I):
+            return None  # a protein's own name before a numbered state ('V-ATPase state 1')
+    elif not _OTHER_STATE_WORD.fullmatch(w) or _NOT_A_STATE.fullmatch(w):
+        return None
+    if all(re.fullmatch(r"[A-Z]?[a-z']+", x) for x in parts):
+        w = w.lower()  # 'Gated state', 'Super-Open State'; a code keeps its capitals ('E2-AlF state')
+    return f"{w} state" + (f" {num}" if num else "")
+
+
 def _env_phrase(w: str, qual: str = "") -> str:
     w = w if w.isupper() else w.lower()
     qual = " ".join(q if re.search(r"[A-Z]{2}|\d", q) else q.lower() for q in (qual or "").split())
@@ -1124,6 +1162,11 @@ def title_facets(title: str) -> dict[str, list[str]]:
             lst = out.setdefault(kind, [])
             if p not in lst and not any(p in q for q in lst):
                 lst.append(p)
+    for m in OTHER_STATE.finditer(title or ""):
+        p = _other_state(m)
+        lst = out.get("state", [])
+        if p and p not in lst and not any(p in q for q in lst):
+            out.setdefault("state", []).append(p)
     # 'partially open state 1' already says 'state 1'
     if out.get("cls") and out.get("state"):
         out["cls"] = [c for c in out["cls"] if not any(c in s for s in out["state"])]

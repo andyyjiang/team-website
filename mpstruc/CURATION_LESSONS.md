@@ -294,6 +294,11 @@ ligand (under the title's code), partner, domain or construct, state (any "<adje
 kept), setting, and descriptive phrases ("spermine-blocked", "<X>-activated": kept 17, rewritten as
 "with bound X" 0; nanodisc singular/plural as the title: 147 of 197). Change only markup, method words
 and the connective "with bound". *Example:* 9PR5 "Kir7.1 ..., extended state".
+- A state named with a word outside the automation's own list is kept as the title writes it:
+  a hyphenated qualifier ("one-flash state", "cold-open state", "E2-AlF state": 70 of 73 names and
+  lines of 2020+ papers) or a one-word "-ed" / "-al" qualifier, "dark" or "ground" ("extended state",
+  "gated state", "rotational state 2": 86 of 96). Not "<ligand>-bound state" (write "with bound X"),
+  a compound holding a protein or mutation code, or any other single word (139 of 273). *(code)*
 - Keep the title's **state noun**: "<adj> conformation" stays "conformation" (240 vs 19 "state" since
   2018), "<adj> form" stays "form" (98 vs 1). *(code)* *Example:* 9OL4 "... open conformation".
 - Keep **"class N"** (11 of 11 names; 94 of 102 lines). *(code)*
