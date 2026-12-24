@@ -177,6 +177,33 @@
     "notMembrane": 9,
     "agree": 0
    }
+  },
+  {
+   "at": "2026-12-24T02:54+00:00",
+   "window": [
+    "2026-06-25",
+    "2026-12-24"
+   ],
+   "released": 9334,
+   "candidates": 1299,
+   "membrane50": 1153,
+   "already_decided": 33,
+   "awaiting": 583,
+   "newly_published": 10,
+   "autoRejected": 71,
+   "autoUnrejected": 10,
+   "siblings": 33,
+   "siblingSeconds": 7.5,
+   "vercel": {
+    "pageRead": true,
+    "compared": true,
+    "snapshotEntries": 19169,
+    "week": "2026-12-23",
+    "vercelListed": 13,
+    "missed": 82,
+    "notMembrane": 10,
+    "agree": 2
+   }
   }
  ]
 }
