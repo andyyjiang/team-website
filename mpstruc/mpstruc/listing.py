@@ -1382,7 +1382,7 @@ def _phrase(f: dict, method_prefix: str = "") -> str:
         bits.insert(0, ", ".join(f["dom"]))
     if f.get("construct"):
         bits.insert(0, ", ".join(f["construct"]))
-    for k in ("env", "ph", "temp", "delay", "state", "cls", "ab", "rest"):
+    for k in ("only", "env", "ph", "temp", "delay", "state", "cls", "ab", "rest"):
         bits += [f"in complex with {x}" for x in f.get(k) or []] if k == "ab" else \
             _states(f.get(k) or []) if k == "state" else f.get(k) or []
     s = ", ".join(bits)
@@ -1583,6 +1583,13 @@ def differences(group: list[tuple[str, dict | None]], core: set[str], aliases: l
     gkey = _g_keys(fs)
     methods = [_method([m.get("method", "") for m in d.get("exptl") or []]) for _, d in present]
     others = fs[1:] if len(fs) > 2 else fs
+    # Related structures that hold the receptor alone under a lead with a G protein or
+    # arrestin ('receptor-only', curator feedback on 9PU5). When several related structures
+    # all do, it is the lead that is the odd one and the lines say nothing about it.
+    alone = {i for i, (_, d) in enumerate(present)
+             if i > 0 and fs[0].get("g") and not fs[i].get("g") and _receptor_only(d, core, present[0][1])}
+    if len(present) > 2 and len(alone) == len(present) - 1:
+        alone = set()
     out = {}
     for i, (pdb, d) in enumerate(present):
         own: dict = {}
@@ -1605,6 +1612,17 @@ def differences(group: list[tuple[str, dict | None]], core: set[str], aliases: l
             keep = [x for x in mine if kf(x) not in common]
             if keep:
                 own[k] = keep
+        if i > 0 and not any(k in own for k in PRIMARY) and fs[i].get("bound") and \
+                set(fs[i]["bound"]) < set(fs[0].get("bound") or []):
+            # Nothing else in the PDB data differs, and it has some of the lead's ligands but
+            # not all: the line says which it has ('with bound DAMGO' under an entry with bound
+            # DAMGO and BMS986187), before any leftover title words are tried (curator
+            # feedback on 9PU5).
+            own["bound"] = list(fs[i]["bound"])
+        if i in alone:
+            # The lead is a receptor - G protein complex and this model holds the receptor alone
+            # (a focused map of the same sample, or the receptor without its partner).
+            own["only"] = ["receptor-only"]
         if fs[i].get("apo") and not all(f.get("apo") for f in fs):
             own["apo"] = fs[i]["apo"]
         prefix = ""
@@ -1629,6 +1647,16 @@ def differences(group: list[tuple[str, dict | None]], core: set[str], aliases: l
     for p, _ in group:
         out.setdefault(p, "additional structure")
     return out
+
+
+def _receptor_only(det: dict, core: set[str], lead: dict) -> bool:
+    """Does the model hold nothing but the lead's receptor (and short peptides)? Every
+    protein chain of more than 100 residues is the entry's own protein, is itself called a
+    receptor and is a chain of the lead too (`core` can hold a partner of the study or the
+    protein of a wrongly chosen owner, so the chain's own name and the lead are checked)."""
+    big = [e for e in _protein_entities(det) if (_length(e) or 999) > 100]
+    shared = set().union(*(_uniprots(e) for e in _protein_entities(lead)))
+    return bool(big) and all(_uniprots(e) & core & shared and re.search(r"\breceptor\b", _desc(e), re.I) for e in big)
 
 
 def _g_keys(fs: list[dict]):
