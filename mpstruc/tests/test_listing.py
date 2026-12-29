@@ -191,6 +191,32 @@ def test_structure_that_only_lacks_a_ligand_says_what_it_has():
     assert differences([("9GGA", both), ("9GGB", one)], {"P35372"})["9GGB"] == "with bound DAMGO"
 
 
+def test_fewer_ligands_and_receptor_alone_under_a_g_protein_complex():
+    # Curator feedback on 9PU5: with three titles the leftover title words ('MOR', 'MOR-Gi1
+    # complex protein') used to win over what the PDB data says differs.
+    mor = entity("Mu-type opioid receptor", ["P35372"])
+    g = [entity("Guanine nucleotide-binding protein G(i) subunit alpha-1", ["P63096"], 354),
+         entity("Guanine nucleotide-binding protein G(I)/G(S)/G(T) subunit beta-1", ["P62873"], 340)]
+    damgo = entity("DAMGO", length=5)
+    bms = ligand("A1D6B", "3,3,6,6-tetramethyl-9-[4-[(2-methylphenyl)methoxy]phenyl]-xanthene-1,8-dione")
+    lead = entry("9GGA", "Cryo-EM structure of human MOR-Gi1 complex protein bound with DAMGO and BMS986187",
+                 [mor, damgo] + g, [bms])
+    alone = entry("9GGB", "Cryo-EM structure of MOR bound with DAMGO", [mor, damgo])
+    fewer = entry("9GGC", "Cryo-EM structure of MOR-Gi1 complex protein bound with DAMGO", [mor, damgo] + g)
+    d = differences([("9GGA", lead), ("9GGB", alone), ("9GGC", fewer)], {"P35372"})
+    assert d["9GGC"] == "with bound DAMGO"
+    assert d["9GGB"] == "with bound DAMGO, receptor-only"
+    # When every related structure is the receptor alone, the lines do not repeat it.
+    alone2 = entry("9GGF", "Cryo-EM structure of MOR bound with DAMGO, state 2", [mor, damgo])
+    d = differences([("9GGA", lead), ("9GGB", alone), ("9GGF", alone2)], {"P35372"})
+    assert "receptor-only" not in d["9GGB"] + d["9GGF"]
+    # A transporter without the lead's partner is not called 'receptor-only'.
+    t = entity("Sodium/glucose cotransporter 2", ["P31639"])
+    lead = entry("9GGD", "SGLT2 in complex with Gi and drug A", [t] + g, [ligand("AAA", "drug A")])
+    rel = entry("9GGE", "SGLT2 with drug B", [t], [ligand("BBB", "drug B")])
+    assert "receptor-only" not in differences([("9GGD", lead), ("9GGE", rel)], {"P31639"})["9GGE"]
+
+
 
 # ---------------------------------------------------------------- review fixes
 
