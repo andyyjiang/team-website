@@ -17422,435 +17422,6 @@
    "suggestedOwner": "7WN0",
    "membrane": 0.944
   },
-  "23BC": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-26T04:30:28.456Z",
-   "auto": true,
-   "title": "Cryo-EM structure of 5-HT transporter",
-   "released": "2026-11-25",
-   "organism": "Homo sapiens",
-   "res": 2.86,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "Serotonin transporter (SERT)",
-    "species": "Homo sapiens",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Homo sapiens",
-    "resolution": "2.86",
-    "description": "cryo-EM structure<br /> with bound ansofaxine, 3.18 &Aring;: 23BE<br /> with bound lumateperone, 3.40 &Aring;: 23CB",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Jiang DH, &amp; Chen HW",
-     "year": null,
-     "title": "Cryo-EM structure of 5-HT transporter",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "Cryo-EM structure of 5-HT transporter",
-    "ligandNotes": [
-     {
-      "id": "NA",
-      "name": "SODIUM ION",
-      "decision": "omitted",
-      "why": "curators named SODIUM ION in 4 of the 745 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "CL",
-      "name": "CHLORIDE ION",
-      "decision": "omitted",
-      "why": "curators named CHLORIDE ION in 2 of the 560 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "29J",
-      "name": "4-[(1R)-2-(dimethylamino)-1-(1-hydroxycyclohexyl)ethyl]phenol",
-      "decision": "omitted",
-      "why": "curators would name a ligand like this, but the PDB gives it no readable name and the title names no compound for it"
-     }
-    ]
-   },
-   "suggested": "daughter",
-   "suggestedSubgroup": "G03-S102",
-   "suggestedOwner": "5I6X",
-   "membrane": 0.95
-  },
-  "23BE": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-26T04:30:28.456Z",
-   "auto": true,
-   "title": "Cryo-EM structure of 5HT transporter",
-   "released": "2026-11-25",
-   "organism": "Homo sapiens",
-   "res": 3.18,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "Serotonin transporter with bound ansofaxine",
-    "species": "Homo sapiens",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Homo sapiens",
-    "resolution": "3.18",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Jiang DH, &amp; Chen HW",
-     "year": null,
-     "title": "Cryo-EM structure of 5HT transporter",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "Cryo-EM structure of 5HT transporter",
-    "ligandNotes": [
-     {
-      "id": "A1EA3",
-      "name": "[4-[(1~{R})-2-(dimethylamino)-1-(1-oxidanylcyclohexyl)ethyl]phenyl] 4-methylbenzoate",
-      "decision": "named",
-      "why": "small-molecule ligand: curators name such ligands in 45% of mpstruc structures when the PDB title does not mention them; mpstruc has not seen this one"
-     }
-    ],
-    "relatedLine": "with bound ansofaxine, 3.18 &Aring;: 23BE"
-   },
-   "suggested": "related",
-   "suggestedSubgroup": "G03-S102",
-   "suggestedOwner": "23BC",
-   "membrane": 0.95
-  },
-  "23BI": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-26T04:30:28.456Z",
-   "auto": true,
-   "title": "Cryo-EM structure of norepinephrine transporter",
-   "released": "2026-11-25",
-   "organism": "Homo sapiens",
-   "res": 3.18,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "SLC6A2 norepinephrine transporter (NET) with bound ansofaxine",
-    "species": "Homo sapiens",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Homo sapiens",
-    "resolution": "3.18",
-    "description": "cryo-EM structure<br /> with bound lumateperone, 2.99 &Aring;: 23CC<br /> apo, 3.33 &Aring;: 23CE",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Jiang DH, &amp; Chen HW",
-     "year": null,
-     "title": "Cryo-EM structure of norepinephrine transporter",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "Cryo-EM structure of norepinephrine transporter",
-    "ligandNotes": [
-     {
-      "id": "A1EA3",
-      "name": "[4-[(1~{R})-2-(dimethylamino)-1-(1-oxidanylcyclohexyl)ethyl]phenyl] 4-methylbenzoate",
-      "decision": "named",
-      "why": "small-molecule ligand: curators name such ligands in 45% of mpstruc structures when the PDB title does not mention them; mpstruc has not seen this one"
-     }
-    ]
-   },
-   "suggested": "daughter",
-   "suggestedSubgroup": "G03-S102",
-   "suggestedOwner": "8HFE",
-   "membrane": 0.95
-  },
-  "23BJ": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-26T04:30:28.456Z",
-   "auto": true,
-   "title": "Cryo-EM structure of dopamine transporter",
-   "released": "2026-11-25",
-   "organism": "Homo sapiens",
-   "res": 3.41,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "DAT Dopamine transporter",
-    "species": "Homo sapiens",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Homo sapiens",
-    "resolution": "3.41",
-    "description": "cryo-EM structure<br /> with bound ansofaxine, 3.40 &Aring;: 23BK<br /> additional structure, 3.58 &Aring;: 23CK",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Jiang DH, &amp; Chen HW",
-     "year": null,
-     "title": "Cryo-EM structure of dopamine transporter",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "Cryo-EM structure of dopamine transporter",
-    "ligandNotes": []
-   },
-   "suggested": "daughter",
-   "suggestedSubgroup": "G03-S102",
-   "suggestedOwner": "8Y2C",
-   "membrane": 0.95
-  },
-  "23BK": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-26T04:30:28.456Z",
-   "auto": true,
-   "title": "Cryo-EM structure of dopamine transporter",
-   "released": "2026-11-25",
-   "organism": "Homo sapiens",
-   "res": 3.4,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "DAT Dopamine transporter with bound ansofaxine",
-    "species": "Homo sapiens",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Homo sapiens",
-    "resolution": "3.4",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Jiang DH, &amp; Chen HW",
-     "year": null,
-     "title": "Cryo-EM structure of dopamine transporter",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "Cryo-EM structure of dopamine transporter",
-    "ligandNotes": [
-     {
-      "id": "A1EA3",
-      "name": "[4-[(1~{R})-2-(dimethylamino)-1-(1-oxidanylcyclohexyl)ethyl]phenyl] 4-methylbenzoate",
-      "decision": "named",
-      "why": "small-molecule ligand: curators name such ligands in 45% of mpstruc structures when the PDB title does not mention them; mpstruc has not seen this one"
-     }
-    ],
-    "relatedLine": "with bound ansofaxine, 3.40 &Aring;: 23BK"
-   },
-   "suggested": "related",
-   "suggestedSubgroup": "G03-S102",
-   "suggestedOwner": "23BJ",
-   "membrane": 0.95
-  },
-  "23CB": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-26T04:30:28.456Z",
-   "auto": true,
-   "title": "Cryo-EM structure of 5ht transporter",
-   "released": "2026-11-25",
-   "organism": "Homo sapiens",
-   "res": 3.4,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "Serotonin transporter with bound lumateperone",
-    "species": "Homo sapiens",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Homo",
-    "resolution": "3.4",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Jiang DH, &amp; Chen HW",
-     "year": null,
-     "title": "Cryo-EM structure of 5ht transporter",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "Cryo-EM structure of 5ht transporter",
-    "ligandNotes": [
-     {
-      "id": "92S",
-      "name": "1-(4-fluorophenyl)-4-[(10~{R},15~{S})-4-methyl-1,4,12-triazatetracyclo[7.6.1.0^{5,16}.0^{10,15}]hexadeca-5,7,9(16)-trien-12-yl]butan-1-one",
-      "decision": "named",
-      "why": "small-molecule ligand: curators name such ligands in 45% of mpstruc structures when the PDB title does not mention them; mpstruc has not seen this one"
-     }
-    ],
-    "relatedLine": "with bound lumateperone, 3.40 &Aring;: 23CB"
-   },
-   "suggested": "related",
-   "suggestedSubgroup": "G03-S102",
-   "suggestedOwner": "23BC",
-   "membrane": 0.95
-  },
-  "23CC": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-26T04:30:28.456Z",
-   "auto": true,
-   "title": "Cryo-EM structure of norepinephrine transporter",
-   "released": "2026-11-25",
-   "organism": "Homo sapiens",
-   "res": 2.99,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "SLC6A2 norepinephrine transporter (NET) with bound lumateperone",
-    "species": "Homo sapiens",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Homo sapiens",
-    "resolution": "2.99",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Jiang DH, &amp; Chen HW",
-     "year": null,
-     "title": "Cryo-EM structure of norepinephrine transporter",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "Cryo-EM structure of norepinephrine transporter",
-    "ligandNotes": [
-     {
-      "id": "92S",
-      "name": "1-(4-fluorophenyl)-4-[(10~{R},15~{S})-4-methyl-1,4,12-triazatetracyclo[7.6.1.0^{5,16}.0^{10,15}]hexadeca-5,7,9(16)-trien-12-yl]butan-1-one",
-      "decision": "named",
-      "why": "small-molecule ligand: curators name such ligands in 45% of mpstruc structures when the PDB title does not mention them; mpstruc has not seen this one"
-     }
-    ],
-    "relatedLine": "with bound lumateperone, 2.99 &Aring;: 23CC"
-   },
-   "suggested": "related",
-   "suggestedSubgroup": "G03-S102",
-   "suggestedOwner": "23BI",
-   "membrane": 0.95
-  },
-  "23CE": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-26T04:30:28.456Z",
-   "auto": true,
-   "title": "Cryo-EM structure of norepinephrine transporter",
-   "released": "2026-11-25",
-   "organism": "Homo sapiens",
-   "res": 3.33,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "SLC6A2 norepinephrine transporter (NET)",
-    "species": "Homo sapiens",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Homo sapiens",
-    "resolution": "3.33",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Jiang DH, &amp; Chen HW",
-     "year": null,
-     "title": "Cryo-EM structure of norepinephrine transporter",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "Cryo-EM structure of norepinephrine transporter",
-    "ligandNotes": [],
-    "relatedLine": "apo, 3.33 &Aring;: 23CE"
-   },
-   "suggested": "related",
-   "suggestedSubgroup": "G03-S102",
-   "suggestedOwner": "23BI",
-   "membrane": 0.95
-  },
-  "23CK": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-26T04:30:28.456Z",
-   "auto": true,
-   "title": "Cryo-EM structure of dopamine transporter",
-   "released": "2026-11-25",
-   "organism": "Homo sapiens",
-   "res": 3.58,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "DAT Dopamine transporter",
-    "species": "Homo sapiens",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Homo sapiens",
-    "resolution": "3.58",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Jiang DH, &amp; Chen HW",
-     "year": null,
-     "title": "Cryo-EM structure of dopamine transporter",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "Cryo-EM structure of dopamine transporter",
-    "ligandNotes": [],
-    "relatedLine": "additional structure, 3.58 &Aring;: 23CK"
-   },
-   "suggested": "related",
-   "suggestedSubgroup": "G03-S102",
-   "suggestedOwner": "23BJ",
-   "membrane": 0.95
-  },
   "23SU": {
    "status": "rejected",
    "reasonCode": "unpublished",
@@ -18744,47 +18315,6 @@
    "suggestedOwner": "9XQV",
    "membrane": 0.953
   },
-  "9XRV": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (preprint only)",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-26T04:30:28.456Z",
-   "auto": true,
-   "title": "Cryo-EM structure of the inward-open glucosinolate transporter AtGTR1/NPF2.10 from Arabidopsis thaliana at pH 8",
-   "released": "2026-11-25",
-   "organism": "Arabidopsis thaliana",
-   "res": 3.2,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": "10.21203/rs.3.rs-8174075/v1",
-   "mp": {
-    "name": "Protein NRT1/ PTR FAMILY 2.10, pH 8, inward-open state",
-    "species": "Arabidopsis thaliana",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Saccharomyces cerevisiae",
-    "resolution": "3.2",
-    "description": "cryo-EM structure<br /> with bound I3M, pH 6, inward-open state, 2.90 &Aring;: 9XRZ<br /> pH 6, outward-open state, 3.60 &Aring;: 9XS0",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Nour-Eldin H, Yoon GY, Kim U, Kanstrup C, Pasquadibisceglie A, Steffen JH, Crocoll C, Mirza O, Delemotte L, Cho HS, &amp; Gourdon P",
-     "year": "2025",
-     "title": "Structural basis of glucosinolate binding and transport by Arabidopsis thaliana GTRs",
-     "journal": "Res Sq",
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": "10.21203/rs.3.rs-8174075/v1"
-    },
-    "pdbTitle": "Cryo-EM structure of the inward-open glucosinolate transporter AtGTR1/NPF2.10 from Arabidopsis thaliana at pH 8",
-    "ligandNotes": []
-   },
-   "suggested": "parent",
-   "suggestedSubgroup": "G03-S116",
-   "suggestedOwner": "",
-   "membrane": 0.954
-  },
   "9XRY": {
    "status": "rejected",
    "reasonCode": "unpublished",
@@ -18862,97 +18392,6 @@
    "suggestedSubgroup": "G03-S143",
    "suggestedOwner": "1ZOY",
    "membrane": 0.608
-  },
-  "9XRZ": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (preprint only)",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-26T04:30:28.456Z",
-   "auto": true,
-   "title": "Cryo-EM structure of the inward-open glucosinolate transporter AtGTR1/NPF2.10 from Arabidopsis thaliana in complex with I3M at pH 6",
-   "released": "2026-11-25",
-   "organism": "Arabidopsis thaliana",
-   "res": 2.9,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": "10.21203/rs.3.rs-8174075/v1",
-   "mp": {
-    "name": "Protein NRT1/ PTR FAMILY 2.10 with bound I3M, pH 6, inward-open state",
-    "species": "Arabidopsis thaliana",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Spodoptera frugiperda",
-    "resolution": "2.9",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Nour-Eldin H, Yoon GY, Kim U, Kanstrup C, Pasquadibisceglie A, Steffen JH, Crocoll C, Mirza O, Delemotte L, Cho HS, &amp; Gourdon P",
-     "year": "2025",
-     "title": "Structural basis of glucosinolate binding and transport by Arabidopsis thaliana GTRs",
-     "journal": "Res Sq",
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": "10.21203/rs.3.rs-8174075/v1"
-    },
-    "pdbTitle": "Cryo-EM structure of the inward-open glucosinolate transporter AtGTR1/NPF2.10 from Arabidopsis thaliana in complex with I3M at pH 6",
-    "ligandNotes": [
-     {
-      "id": "A1EPL",
-      "name": "[(2~{S},3~{R},4~{S},5~{S},6~{R})-6-(hydroxymethyl)-3,4,5-tris(oxidanyl)oxan-2-yl] 2-(1~{H}-indol-3-yl)-~{N}-sulfooxy-ethanimidothioate",
-      "decision": "named",
-      "why": "small-molecule ligand: curators name such ligands in 85% of mpstruc structures when the PDB title names a compound that may be them; mpstruc has not seen this one"
-     }
-    ],
-    "relatedLine": "with bound I3M, pH 6, inward-open state, 2.90 &Aring;: 9XRZ"
-   },
-   "suggested": "related",
-   "suggestedSubgroup": "G03-S116",
-   "suggestedOwner": "9XRV",
-   "membrane": 0.954
-  },
-  "9XS0": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (preprint only)",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-11-26T04:30:28.456Z",
-   "auto": true,
-   "title": "Cryo-EM structure of the outward-open glucosinolate transporter AtGTR1/NPF2.10 from Arabidopsis thaliana at pH 6",
-   "released": "2026-11-25",
-   "organism": "Arabidopsis thaliana",
-   "res": 3.6,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": "10.21203/rs.3.rs-8174075/v1",
-   "mp": {
-    "name": "Protein NRT1/ PTR FAMILY 2.10, pH 6, outward-open state",
-    "species": "Arabidopsis thaliana",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": "Spodoptera frugiperda",
-    "resolution": "3.6",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Nour-Eldin H, Yoon GY, Kim U, Kanstrup C, Pasquadibisceglie A, Steffen JH, Crocoll C, Mirza O, Delemotte L, Cho HS, &amp; Gourdon P",
-     "year": "2025",
-     "title": "Structural basis of glucosinolate binding and transport by Arabidopsis thaliana GTRs",
-     "journal": "Res Sq",
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": "10.21203/rs.3.rs-8174075/v1"
-    },
-    "pdbTitle": "Cryo-EM structure of the outward-open glucosinolate transporter AtGTR1/NPF2.10 from Arabidopsis thaliana at pH 6",
-    "ligandNotes": [],
-    "relatedLine": "pH 6, outward-open state, 3.60 &Aring;: 9XS0"
-   },
-   "suggested": "related",
-   "suggestedSubgroup": "G03-S116",
-   "suggestedOwner": "9XRV",
-   "membrane": 0.954
   },
   "9XTM": {
    "status": "rejected",
@@ -19527,169 +18966,6 @@
    "suggestedSubgroup": "G03-S041",
    "suggestedOwner": "24PF",
    "membrane": 0.947
-  },
-  "28XZ": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-12-03T21:53:00.082Z",
-   "auto": true,
-   "title": "Cryo-EM structure of E.coli complex I",
-   "released": "2026-12-02",
-   "organism": "Escherichia coli",
-   "res": 2.29,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": "10.1038/s41467-026-80231-2",
-   "mp": {
-    "name": "Respiratory Complex I",
-    "species": "Escherichia coli",
-    "taxonomicDomain": "Bacteria",
-    "expressedInSpecies": "Escherichia coli BW25113",
-    "resolution": "2.29",
-    "description": "cryo-EM structure<br /> H228A/Y277F mutant, composite map, 2.43 &Aring;: 28YV",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Hentschel J, Schlosser T, Harter C, Weiss M, Hoja NL, Seifermann T, Heidinger L, Wohlwend D, &amp; Friedrich T",
-     "year": "2026",
-     "title": "A histidine in the quinone cavity is essential for energy conversion in respiratory complex I",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": "10.1038/s41467-026-80231-2"
-    },
-    "pdbTitle": "Cryo-EM structure of E.coli complex I",
-    "ligandNotes": [
-     {
-      "id": "LFA",
-      "name": "EICOSANE",
-      "decision": "omitted",
-      "why": "curators named EICOSANE in 0 of the 112 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "SF4",
-      "name": "IRON/SULFUR CLUSTER",
-      "decision": "omitted",
-      "why": "curators named IRON/SULFUR CLUSTER in 0 of the 357 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "FES",
-      "name": "FE2/S2 (INORGANIC) CLUSTER",
-      "decision": "omitted",
-      "why": "curators named FE2/S2 (INORGANIC) CLUSTER in 0 of the 352 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "FMN",
-      "name": "FLAVIN MONONUCLEOTIDE",
-      "decision": "omitted",
-      "why": "curators named FLAVIN MONONUCLEOTIDE in 0 of the 222 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "NAI",
-      "name": "1,4-DIHYDRONICOTINAMIDE ADENINE DINUCLEOTIDE",
-      "decision": "omitted",
-      "why": "curators named 1,4-DIHYDRONICOTINAMIDE ADENINE DINUCLEOTIDE in 0 of the 26 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "CA",
-      "name": "CALCIUM ION",
-      "decision": "omitted",
-      "why": "curators named CALCIUM ION in 32 of the 629 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "3PE",
-      "name": "1,2-Distearoyl-sn-glycerophosphoethanolamine",
-      "decision": "omitted",
-      "why": "curators named 1,2-Distearoyl-sn-glycerophosphoethanolamine in 0 of the 253 mpstruc structures that have it and where the PDB title does not mention it"
-     }
-    ]
-   },
-   "suggested": "daughter",
-   "suggestedSubgroup": "G03-S142",
-   "suggestedOwner": "3M9C",
-   "membrane": 0.798
-  },
-  "28YV": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-12-03T21:53:00.082Z",
-   "auto": true,
-   "title": "Composite map of E.coli respiratory complex I nuoCD H228A/Y277F variant.",
-   "released": "2026-12-02",
-   "organism": "Escherichia coli",
-   "res": 2.43,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": "10.1038/s41467-026-80231-2",
-   "mp": {
-    "name": "NADH-quinone oxidoreductase subunit A / NADH-quinone oxidoreductase subunit J, H228A/Y277F mutant",
-    "species": "Escherichia coli",
-    "taxonomicDomain": "Bacteria",
-    "expressedInSpecies": "Escherichia coli BW25113",
-    "resolution": "2.43",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Hentschel J, Schlosser T, Harter C, Weiss M, Hoja NL, Seifermann T, Heidinger L, Wohlwend D, &amp; Friedrich T",
-     "year": null,
-     "title": "To Be Published",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": "10.1038/s41467-026-80231-2"
-    },
-    "pdbTitle": "Composite map of E.coli respiratory complex I nuoCD H228A/Y277F variant.",
-    "ligandNotes": [
-     {
-      "id": "SF4",
-      "name": "IRON/SULFUR CLUSTER",
-      "decision": "omitted",
-      "why": "curators named IRON/SULFUR CLUSTER in 0 of the 357 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "FES",
-      "name": "FE2/S2 (INORGANIC) CLUSTER",
-      "decision": "omitted",
-      "why": "curators named FE2/S2 (INORGANIC) CLUSTER in 0 of the 352 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "FMN",
-      "name": "FLAVIN MONONUCLEOTIDE",
-      "decision": "omitted",
-      "why": "curators named FLAVIN MONONUCLEOTIDE in 0 of the 222 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "3PE",
-      "name": "1,2-Distearoyl-sn-glycerophosphoethanolamine",
-      "decision": "omitted",
-      "why": "curators named 1,2-Distearoyl-sn-glycerophosphoethanolamine in 0 of the 253 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "LFA",
-      "name": "EICOSANE",
-      "decision": "omitted",
-      "why": "curators named EICOSANE in 0 of the 112 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "CL",
-      "name": "CHLORIDE ION",
-      "decision": "omitted",
-      "why": "curators named CHLORIDE ION in 2 of the 560 mpstruc structures that have it and where the PDB title does not mention it"
-     }
-    ],
-    "relatedLine": "H228A/Y277F mutant, composite map, 2.43 &Aring;: 28YV"
-   },
-   "suggested": "related",
-   "suggestedSubgroup": "G03-S142",
-   "suggestedOwner": "28XZ",
-   "membrane": 0.643
   },
   "30ZN": {
    "status": "rejected",
@@ -21133,170 +20409,6 @@
    "suggestedSubgroup": null,
    "suggestedOwner": "",
    "membrane": 0.81
-  },
-  "29AB": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-12-10T10:43:55.616Z",
-   "auto": true,
-   "title": "Cryo-EM structure of respiratory complex I Y277A (NuoCD) variant of E.coli",
-   "released": "2026-12-09",
-   "organism": "Escherichia coli",
-   "res": 2.62,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": "10.1038/s41467-026-80231-2",
-   "mp": {
-    "name": "Respiratory Complex I, Y277A mutant",
-    "species": "Escherichia coli",
-    "taxonomicDomain": "Bacteria",
-    "expressedInSpecies": null,
-    "resolution": "2.62",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Hentschel J, Schlosser T, Harter C, Weiss M, Hoja NL, Seifermann T, Heidinger L, Wohlwend D, &amp; Friedrich T",
-     "year": null,
-     "title": "To Be Published",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": "10.1038/s41467-026-80231-2"
-    },
-    "pdbTitle": "Cryo-EM structure of respiratory complex I Y277A (NuoCD) variant of E.coli",
-    "ligandNotes": [
-     {
-      "id": "SF4",
-      "name": "IRON/SULFUR CLUSTER",
-      "decision": "omitted",
-      "why": "curators named IRON/SULFUR CLUSTER in 0 of the 357 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "FES",
-      "name": "FE2/S2 (INORGANIC) CLUSTER",
-      "decision": "omitted",
-      "why": "curators named FE2/S2 (INORGANIC) CLUSTER in 0 of the 352 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "CA",
-      "name": "CALCIUM ION",
-      "decision": "omitted",
-      "why": "curators named CALCIUM ION in 32 of the 629 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "3PE",
-      "name": "1,2-Distearoyl-sn-glycerophosphoethanolamine",
-      "decision": "omitted",
-      "why": "curators named 1,2-Distearoyl-sn-glycerophosphoethanolamine in 0 of the 253 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "LFA",
-      "name": "EICOSANE",
-      "decision": "omitted",
-      "why": "curators named EICOSANE in 0 of the 112 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "FMN",
-      "name": "FLAVIN MONONUCLEOTIDE",
-      "decision": "omitted",
-      "why": "curators named FLAVIN MONONUCLEOTIDE in 0 of the 222 mpstruc structures that have it and where the PDB title does not mention it"
-     }
-    ],
-    "relatedLine": "Y277A mutant, 2.62 &Aring;: 29AB"
-   },
-   "suggested": "related",
-   "suggestedSubgroup": "G03-S142",
-   "suggestedOwner": "28XZ",
-   "membrane": 0.717
-  },
-  "29AL": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-12-10T10:43:55.616Z",
-   "auto": true,
-   "title": "Cryo-EM structure of E.coli complex I variant H228A/Y277A(NuoCD)",
-   "released": "2026-12-09",
-   "organism": "Escherichia coli",
-   "res": 2.43,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": "10.1038/s41467-026-80231-2",
-   "mp": {
-    "name": "Respiratory Complex I, H228A/Y277A mutant",
-    "species": "Escherichia coli",
-    "taxonomicDomain": "Bacteria",
-    "expressedInSpecies": null,
-    "resolution": "2.43",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Hentschel J, Schlosser T, Harter C, Weiss M, Hoja NL, Seifermann T, Heidinger L, Wohlwend D, &amp; Friedrich T",
-     "year": null,
-     "title": "To Be Published",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": "10.1038/s41467-026-80231-2"
-    },
-    "pdbTitle": "Cryo-EM structure of E.coli complex I variant H228A/Y277A(NuoCD)",
-    "ligandNotes": [
-     {
-      "id": "SF4",
-      "name": "IRON/SULFUR CLUSTER",
-      "decision": "omitted",
-      "why": "curators named IRON/SULFUR CLUSTER in 0 of the 357 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "FMN",
-      "name": "FLAVIN MONONUCLEOTIDE",
-      "decision": "omitted",
-      "why": "curators named FLAVIN MONONUCLEOTIDE in 0 of the 222 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "CA",
-      "name": "CALCIUM ION",
-      "decision": "omitted",
-      "why": "curators named CALCIUM ION in 32 of the 629 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "3PE",
-      "name": "1,2-Distearoyl-sn-glycerophosphoethanolamine",
-      "decision": "omitted",
-      "why": "curators named 1,2-Distearoyl-sn-glycerophosphoethanolamine in 0 of the 253 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "LFA",
-      "name": "EICOSANE",
-      "decision": "omitted",
-      "why": "curators named EICOSANE in 0 of the 112 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "CL",
-      "name": "CHLORIDE ION",
-      "decision": "omitted",
-      "why": "curators named CHLORIDE ION in 2 of the 560 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "FES",
-      "name": "FE2/S2 (INORGANIC) CLUSTER",
-      "decision": "omitted",
-      "why": "curators named FE2/S2 (INORGANIC) CLUSTER in 0 of the 352 mpstruc structures that have it and where the PDB title does not mention it"
-     }
-    ],
-    "relatedLine": "H228A/Y277A mutant, 2.43 &Aring;: 29AL"
-   },
-   "suggested": "related",
-   "suggestedSubgroup": "G03-S142",
-   "suggestedOwner": "28XZ",
-   "membrane": 0.717
   },
   "30WC": {
    "status": "rejected",
@@ -25008,902 +24120,6 @@
    "suggestedOwner": "",
    "membrane": 0.703
   },
-  "22LF": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-12-24T02:54:35.660Z",
-   "auto": true,
-   "title": "PSI-PSII-A from Chlamydomonas reinhardtii",
-   "released": "2026-12-23",
-   "organism": "Chlamydomonas reinhardtii",
-   "res": 2.75,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "Photosystem I supercomplex",
-    "species": "Chlamydomonas reinhardtii",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": null,
-    "resolution": "2.75",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Shen LL",
-     "year": null,
-     "title": "PSI-PSII-A from Chlamydomonas reinhardtii",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "PSI-PSII-A from Chlamydomonas reinhardtii",
-    "ligandNotes": [
-     {
-      "id": "CLA",
-      "name": "CHLOROPHYLL A",
-      "decision": "omitted",
-      "why": "curators named CHLOROPHYLL A in 2 of the 195 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "CHL",
-      "name": "CHLOROPHYLL B",
-      "decision": "omitted",
-      "why": "curators named CHLOROPHYLL B in 0 of the 58 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "LUT",
-      "name": "(3R,3'R,6S)-4,5-DIDEHYDRO-5,6-DIHYDRO-BETA,BETA-CAROTENE-3,3'-DIOL",
-      "decision": "omitted",
-      "why": "curators named (3R,3'R,6S)-4,5-DIDEHYDRO-5,6-DIHYDRO-BETA,BETA-CAROTENE-3,3'-DIOL in 0 of the 56 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "XAT",
-      "name": "(3S,5R,6S,3'S,5'R,6'S)-5,6,5',6'-DIEPOXY-5,6,5',6'- TETRAHYDRO-BETA,BETA-CAROTENE-3,3'-DIOL",
-      "decision": "omitted",
-      "why": "curators named (3S,5R,6S,3'S,5'R,6'S)-5,6,5',6'-DIEPOXY-5,6,5',6'- TETRAHYDRO-BETA,BETA-CAROTENE-3,3'-DIOL in 0 of the 50 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "BCR",
-      "name": "BETA-CAROTENE",
-      "decision": "omitted",
-      "why": "curators named BETA-CAROTENE in 0 of the 170 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "LHG",
-      "name": "1,2-DIPALMITOYL-PHOSPHATIDYL-GLYCEROLE",
-      "decision": "omitted",
-      "why": "curators named 1,2-DIPALMITOYL-PHOSPHATIDYL-GLYCEROLE in 0 of the 198 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "LMG",
-      "name": "1,2-DISTEAROYL-MONOGALACTOSYL-DIGLYCERIDE",
-      "decision": "omitted",
-      "why": "curators named 1,2-DISTEAROYL-MONOGALACTOSYL-DIGLYCERIDE in 0 of the 148 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "NEX",
-      "name": "(1R,3R)-6-{(3E,5E,7E,9E,11E,13E,15E,17E)-18-[(1S,4R,6R)-4-HYDROXY-2,2,6-TRIMETHYL-7-OXABICYCLO[4.1.0]HEPT-1-YL]-3,7,12,16-TETRAMETHYLOCTADECA-1,3,5,7,9,11,13,15,17-NONAENYLIDENE}-1,5,5-TRIMETHYLCYCLOHEXANE-1,3-DIOL",
-      "decision": "omitted",
-      "why": "curators named (1R,3R)-6-{(3E,5E,7E,9E,11E,13E,15E,17E)-18-[(1S,4R,6R)-4-HYDROXY-2,2,6-TRIMETHYL-7-OXABICYCLO[4.1.0]HEPT-1-YL]-3,7,12,16-TETRAMETHYLOCTADECA-1,3,5,7,9,11,13,15,17-NONAENYLIDENE}-1,5,5-TRIMETHYLCYCLOHEXANE-1,3-DIOL in 0 of the 34 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "PQN",
-      "name": "PHYLLOQUINONE",
-      "decision": "omitted",
-      "why": "curators named PHYLLOQUINONE in 0 of the 80 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "SF4",
-      "name": "IRON/SULFUR CLUSTER",
-      "decision": "omitted",
-      "why": "curators named IRON/SULFUR CLUSTER in 0 of the 357 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "DGD",
-      "name": "DIGALACTOSYL DIACYL GLYCEROL (DGDG)",
-      "decision": "omitted",
-      "why": "curators named DIGALACTOSYL DIACYL GLYCEROL (DGDG) in 0 of the 124 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "A1L0B",
-      "name": "Loroxanthin",
-      "decision": "omitted",
-      "why": "cofactor, pigment or metal cluster: curators name such ligands in 3% of mpstruc structures when the PDB title does not mention them; mpstruc has not seen this one"
-     },
-     {
-      "id": "OEX",
-      "name": "CA-MN4-O5 CLUSTER",
-      "decision": "omitted",
-      "why": "curators named CA-MN4-O5 CLUSTER in 0 of the 60 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "FE2",
-      "name": "FE (II) ION",
-      "decision": "omitted",
-      "why": "curators named FE (II) ION in 0 of the 100 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "CL",
-      "name": "CHLORIDE ION",
-      "decision": "omitted",
-      "why": "curators named CHLORIDE ION in 2 of the 560 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "PHO",
-      "name": "PHEOPHYTIN A",
-      "decision": "omitted",
-      "why": "curators named PHEOPHYTIN A in 0 of the 82 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "SQD",
-      "name": "1,2-DI-O-ACYL-3-O-[6-DEOXY-6-SULFO-ALPHA-D-GLUCOPYRANOSYL]-SN-GLYCEROL",
-      "decision": "omitted",
-      "why": "curators named 1,2-DI-O-ACYL-3-O-[6-DEOXY-6-SULFO-ALPHA-D-GLUCOPYRANOSYL]-SN-GLYCEROL in 0 of the 106 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "PL9",
-      "name": "2,3-DIMETHYL-5-(3,7,11,15,19,23,27,31,35-NONAMETHYL-2,6,10,14,18,22,26,30,34-HEXATRIACONTANONAENYL-2,5-CYCLOHEXADIENE-1,4-DIONE-2,3-DIMETHYL-5-SOLANESYL-1,4-BENZOQUINONE",
-      "decision": "omitted",
-      "why": "curators named 2,3-DIMETHYL-5-(3,7,11,15,19,23,27,31,35-NONAMETHYL-2,6,10,14,18,22,26,30,34-HEXATRIACONTANONAENYL-2,5-CYCLOHEXADIENE-1,4-DIONE-2,3-DIMETHYL-5-SOLANESYL-1,4-BENZOQUINONE in 0 of the 70 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "BCT",
-      "name": "BICARBONATE ION",
-      "decision": "omitted",
-      "why": "curators named BICARBONATE ION in 0 of the 73 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "HEM",
-      "name": "PROTOPORPHYRIN IX CONTAINING FE",
-      "decision": "omitted",
-      "why": "curators named PROTOPORPHYRIN IX CONTAINING FE in 2 of the 299 mpstruc structures that have it and where the PDB title does not mention it"
-     }
-    ]
-   },
-   "suggested": "review",
-   "suggestedSubgroup": "G03-S151",
-   "suggestedOwner": "6IJJ",
-   "membrane": 0.914
-  },
-  "22MC": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-12-24T02:54:35.660Z",
-   "auto": true,
-   "title": "PSI-LHCI from Picea abies",
-   "released": "2026-12-23",
-   "organism": "Picea abies",
-   "res": 2.32,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "PSI-LHCI",
-    "species": "Picea abies",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": null,
-    "resolution": "2.32",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Shen LL",
-     "year": null,
-     "title": "PSI-LHCI from Picea abies",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "PSI-LHCI from Picea abies",
-    "ligandNotes": [
-     {
-      "id": "CLA",
-      "name": "CHLOROPHYLL A",
-      "decision": "omitted",
-      "why": "curators named CHLOROPHYLL A in 2 of the 195 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "PQN",
-      "name": "PHYLLOQUINONE",
-      "decision": "omitted",
-      "why": "curators named PHYLLOQUINONE in 0 of the 80 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "LHG",
-      "name": "1,2-DIPALMITOYL-PHOSPHATIDYL-GLYCEROLE",
-      "decision": "omitted",
-      "why": "curators named 1,2-DIPALMITOYL-PHOSPHATIDYL-GLYCEROLE in 0 of the 198 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "BCR",
-      "name": "BETA-CAROTENE",
-      "decision": "omitted",
-      "why": "curators named BETA-CAROTENE in 0 of the 170 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "SF4",
-      "name": "IRON/SULFUR CLUSTER",
-      "decision": "omitted",
-      "why": "curators named IRON/SULFUR CLUSTER in 0 of the 357 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "DGD",
-      "name": "DIGALACTOSYL DIACYL GLYCEROL (DGDG)",
-      "decision": "omitted",
-      "why": "curators named DIGALACTOSYL DIACYL GLYCEROL (DGDG) in 0 of the 124 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "LMG",
-      "name": "1,2-DISTEAROYL-MONOGALACTOSYL-DIGLYCERIDE",
-      "decision": "omitted",
-      "why": "curators named 1,2-DISTEAROYL-MONOGALACTOSYL-DIGLYCERIDE in 0 of the 148 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "CHL",
-      "name": "CHLOROPHYLL B",
-      "decision": "omitted",
-      "why": "curators named CHLOROPHYLL B in 0 of the 58 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "LUT",
-      "name": "(3R,3'R,6S)-4,5-DIDEHYDRO-5,6-DIHYDRO-BETA,BETA-CAROTENE-3,3'-DIOL",
-      "decision": "omitted",
-      "why": "curators named (3R,3'R,6S)-4,5-DIDEHYDRO-5,6-DIHYDRO-BETA,BETA-CAROTENE-3,3'-DIOL in 0 of the 56 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "XAT",
-      "name": "(3S,5R,6S,3'S,5'R,6'S)-5,6,5',6'-DIEPOXY-5,6,5',6'- TETRAHYDRO-BETA,BETA-CAROTENE-3,3'-DIOL",
-      "decision": "omitted",
-      "why": "curators named (3S,5R,6S,3'S,5'R,6'S)-5,6,5',6'-DIEPOXY-5,6,5',6'- TETRAHYDRO-BETA,BETA-CAROTENE-3,3'-DIOL in 0 of the 50 mpstruc structures that have it and where the PDB title does not mention it"
-     }
-    ]
-   },
-   "suggested": "parent",
-   "suggestedSubgroup": "G03-S151",
-   "suggestedOwner": "",
-   "membrane": 0.914
-  },
-  "22TL": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-12-24T02:54:35.660Z",
-   "auto": true,
-   "title": "PSI-PSII-B from Chlamydomonas reinhardtii",
-   "released": "2026-12-23",
-   "organism": "Chlamydomonas reinhardtii",
-   "res": 2.86,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "Photosystem I supercomplex",
-    "species": "Chlamydomonas reinhardtii",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": null,
-    "resolution": "2.86",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Shen LL",
-     "year": null,
-     "title": "PSI-PSII-A from Chlamydomonas reinhardtii",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "PSI-PSII-B from Chlamydomonas reinhardtii",
-    "ligandNotes": [
-     {
-      "id": "CLA",
-      "name": "CHLOROPHYLL A",
-      "decision": "omitted",
-      "why": "curators named CHLOROPHYLL A in 2 of the 195 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "CHL",
-      "name": "CHLOROPHYLL B",
-      "decision": "omitted",
-      "why": "curators named CHLOROPHYLL B in 0 of the 58 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "LUT",
-      "name": "(3R,3'R,6S)-4,5-DIDEHYDRO-5,6-DIHYDRO-BETA,BETA-CAROTENE-3,3'-DIOL",
-      "decision": "omitted",
-      "why": "curators named (3R,3'R,6S)-4,5-DIDEHYDRO-5,6-DIHYDRO-BETA,BETA-CAROTENE-3,3'-DIOL in 0 of the 56 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "LMG",
-      "name": "1,2-DISTEAROYL-MONOGALACTOSYL-DIGLYCERIDE",
-      "decision": "omitted",
-      "why": "curators named 1,2-DISTEAROYL-MONOGALACTOSYL-DIGLYCERIDE in 0 of the 148 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "DGD",
-      "name": "DIGALACTOSYL DIACYL GLYCEROL (DGDG)",
-      "decision": "omitted",
-      "why": "curators named DIGALACTOSYL DIACYL GLYCEROL (DGDG) in 0 of the 124 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "OEX",
-      "name": "CA-MN4-O5 CLUSTER",
-      "decision": "omitted",
-      "why": "curators named CA-MN4-O5 CLUSTER in 0 of the 60 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "SQD",
-      "name": "1,2-DI-O-ACYL-3-O-[6-DEOXY-6-SULFO-ALPHA-D-GLUCOPYRANOSYL]-SN-GLYCEROL",
-      "decision": "omitted",
-      "why": "curators named 1,2-DI-O-ACYL-3-O-[6-DEOXY-6-SULFO-ALPHA-D-GLUCOPYRANOSYL]-SN-GLYCEROL in 0 of the 106 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "BCT",
-      "name": "BICARBONATE ION",
-      "decision": "omitted",
-      "why": "curators named BICARBONATE ION in 0 of the 73 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "FE2",
-      "name": "FE (II) ION",
-      "decision": "omitted",
-      "why": "curators named FE (II) ION in 0 of the 100 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "HEM",
-      "name": "PROTOPORPHYRIN IX CONTAINING FE",
-      "decision": "omitted",
-      "why": "curators named PROTOPORPHYRIN IX CONTAINING FE in 2 of the 299 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "PHO",
-      "name": "PHEOPHYTIN A",
-      "decision": "omitted",
-      "why": "curators named PHEOPHYTIN A in 0 of the 82 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "PL9",
-      "name": "2,3-DIMETHYL-5-(3,7,11,15,19,23,27,31,35-NONAMETHYL-2,6,10,14,18,22,26,30,34-HEXATRIACONTANONAENYL-2,5-CYCLOHEXADIENE-1,4-DIONE-2,3-DIMETHYL-5-SOLANESYL-1,4-BENZOQUINONE",
-      "decision": "omitted",
-      "why": "curators named 2,3-DIMETHYL-5-(3,7,11,15,19,23,27,31,35-NONAMETHYL-2,6,10,14,18,22,26,30,34-HEXATRIACONTANONAENYL-2,5-CYCLOHEXADIENE-1,4-DIONE-2,3-DIMETHYL-5-SOLANESYL-1,4-BENZOQUINONE in 0 of the 70 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "CL",
-      "name": "CHLORIDE ION",
-      "decision": "omitted",
-      "why": "curators named CHLORIDE ION in 2 of the 560 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "A1L0B",
-      "name": "Loroxanthin",
-      "decision": "omitted",
-      "why": "cofactor, pigment or metal cluster: curators name such ligands in 3% of mpstruc structures when the PDB title does not mention them; mpstruc has not seen this one"
-     },
-     {
-      "id": "PQN",
-      "name": "PHYLLOQUINONE",
-      "decision": "omitted",
-      "why": "curators named PHYLLOQUINONE in 0 of the 80 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "SF4",
-      "name": "IRON/SULFUR CLUSTER",
-      "decision": "omitted",
-      "why": "curators named IRON/SULFUR CLUSTER in 0 of the 357 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "NEX",
-      "name": "(1R,3R)-6-{(3E,5E,7E,9E,11E,13E,15E,17E)-18-[(1S,4R,6R)-4-HYDROXY-2,2,6-TRIMETHYL-7-OXABICYCLO[4.1.0]HEPT-1-YL]-3,7,12,16-TETRAMETHYLOCTADECA-1,3,5,7,9,11,13,15,17-NONAENYLIDENE}-1,5,5-TRIMETHYLCYCLOHEXANE-1,3-DIOL",
-      "decision": "omitted",
-      "why": "curators named (1R,3R)-6-{(3E,5E,7E,9E,11E,13E,15E,17E)-18-[(1S,4R,6R)-4-HYDROXY-2,2,6-TRIMETHYL-7-OXABICYCLO[4.1.0]HEPT-1-YL]-3,7,12,16-TETRAMETHYLOCTADECA-1,3,5,7,9,11,13,15,17-NONAENYLIDENE}-1,5,5-TRIMETHYLCYCLOHEXANE-1,3-DIOL in 0 of the 34 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "XAT",
-      "name": "(3S,5R,6S,3'S,5'R,6'S)-5,6,5',6'-DIEPOXY-5,6,5',6'- TETRAHYDRO-BETA,BETA-CAROTENE-3,3'-DIOL",
-      "decision": "omitted",
-      "why": "curators named (3S,5R,6S,3'S,5'R,6'S)-5,6,5',6'-DIEPOXY-5,6,5',6'- TETRAHYDRO-BETA,BETA-CAROTENE-3,3'-DIOL in 0 of the 50 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "LHG",
-      "name": "1,2-DIPALMITOYL-PHOSPHATIDYL-GLYCEROLE",
-      "decision": "omitted",
-      "why": "curators named 1,2-DIPALMITOYL-PHOSPHATIDYL-GLYCEROLE in 0 of the 198 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "BCR",
-      "name": "BETA-CAROTENE",
-      "decision": "omitted",
-      "why": "curators named BETA-CAROTENE in 0 of the 170 mpstruc structures that have it and where the PDB title does not mention it"
-     }
-    ]
-   },
-   "suggested": "review",
-   "suggestedSubgroup": "G03-S151",
-   "suggestedOwner": "6IJJ",
-   "membrane": 0.914
-  },
-  "23AZ": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-12-24T02:54:35.660Z",
-   "auto": true,
-   "title": "PSI-PSII-C from Picea abies",
-   "released": "2026-12-23",
-   "organism": "Picea abies",
-   "res": 2.86,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "PSI-PSII-C",
-    "species": "Picea abies",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": null,
-    "resolution": "2.86",
-    "description": "cryo-EM structure<br /> PSI-PSII-B, 2.87 &Aring;: 23BL<br /> PSI-PSII-A, 2.83 &Aring;: 23DO",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Shen LL",
-     "year": null,
-     "title": "PSI-PSII-C from Picea abies",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "PSI-PSII-C from Picea abies",
-    "ligandNotes": [
-     {
-      "id": "LUT",
-      "name": "(3R,3'R,6S)-4,5-DIDEHYDRO-5,6-DIHYDRO-BETA,BETA-CAROTENE-3,3'-DIOL",
-      "decision": "omitted",
-      "why": "curators named (3R,3'R,6S)-4,5-DIDEHYDRO-5,6-DIHYDRO-BETA,BETA-CAROTENE-3,3'-DIOL in 0 of the 56 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "CLA",
-      "name": "CHLOROPHYLL A",
-      "decision": "omitted",
-      "why": "curators named CHLOROPHYLL A in 2 of the 195 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "BCR",
-      "name": "BETA-CAROTENE",
-      "decision": "omitted",
-      "why": "curators named BETA-CAROTENE in 0 of the 170 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "LHG",
-      "name": "1,2-DIPALMITOYL-PHOSPHATIDYL-GLYCEROLE",
-      "decision": "omitted",
-      "why": "curators named 1,2-DIPALMITOYL-PHOSPHATIDYL-GLYCEROLE in 0 of the 198 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "LMG",
-      "name": "1,2-DISTEAROYL-MONOGALACTOSYL-DIGLYCERIDE",
-      "decision": "omitted",
-      "why": "curators named 1,2-DISTEAROYL-MONOGALACTOSYL-DIGLYCERIDE in 0 of the 148 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "CHL",
-      "name": "CHLOROPHYLL B",
-      "decision": "omitted",
-      "why": "curators named CHLOROPHYLL B in 0 of the 58 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "XAT",
-      "name": "(3S,5R,6S,3'S,5'R,6'S)-5,6,5',6'-DIEPOXY-5,6,5',6'- TETRAHYDRO-BETA,BETA-CAROTENE-3,3'-DIOL",
-      "decision": "omitted",
-      "why": "curators named (3S,5R,6S,3'S,5'R,6'S)-5,6,5',6'-DIEPOXY-5,6,5',6'- TETRAHYDRO-BETA,BETA-CAROTENE-3,3'-DIOL in 0 of the 50 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "NEX",
-      "name": "(1R,3R)-6-{(3E,5E,7E,9E,11E,13E,15E,17E)-18-[(1S,4R,6R)-4-HYDROXY-2,2,6-TRIMETHYL-7-OXABICYCLO[4.1.0]HEPT-1-YL]-3,7,12,16-TETRAMETHYLOCTADECA-1,3,5,7,9,11,13,15,17-NONAENYLIDENE}-1,5,5-TRIMETHYLCYCLOHEXANE-1,3-DIOL",
-      "decision": "omitted",
-      "why": "curators named (1R,3R)-6-{(3E,5E,7E,9E,11E,13E,15E,17E)-18-[(1S,4R,6R)-4-HYDROXY-2,2,6-TRIMETHYL-7-OXABICYCLO[4.1.0]HEPT-1-YL]-3,7,12,16-TETRAMETHYLOCTADECA-1,3,5,7,9,11,13,15,17-NONAENYLIDENE}-1,5,5-TRIMETHYLCYCLOHEXANE-1,3-DIOL in 0 of the 34 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "PQN",
-      "name": "PHYLLOQUINONE",
-      "decision": "omitted",
-      "why": "curators named PHYLLOQUINONE in 0 of the 80 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "SF4",
-      "name": "IRON/SULFUR CLUSTER",
-      "decision": "omitted",
-      "why": "curators named IRON/SULFUR CLUSTER in 0 of the 357 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "DGD",
-      "name": "DIGALACTOSYL DIACYL GLYCEROL (DGDG)",
-      "decision": "omitted",
-      "why": "curators named DIGALACTOSYL DIACYL GLYCEROL (DGDG) in 0 of the 124 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "3PH",
-      "name": "1,2-DIACYL-GLYCEROL-3-SN-PHOSPHATE",
-      "decision": "omitted",
-      "why": "curators named 1,2-DIACYL-GLYCEROL-3-SN-PHOSPHATE in 2 of the 60 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "SQD",
-      "name": "1,2-DI-O-ACYL-3-O-[6-DEOXY-6-SULFO-ALPHA-D-GLUCOPYRANOSYL]-SN-GLYCEROL",
-      "decision": "omitted",
-      "why": "curators named 1,2-DI-O-ACYL-3-O-[6-DEOXY-6-SULFO-ALPHA-D-GLUCOPYRANOSYL]-SN-GLYCEROL in 0 of the 106 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "PHO",
-      "name": "PHEOPHYTIN A",
-      "decision": "omitted",
-      "why": "curators named PHEOPHYTIN A in 0 of the 82 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "PL9",
-      "name": "2,3-DIMETHYL-5-(3,7,11,15,19,23,27,31,35-NONAMETHYL-2,6,10,14,18,22,26,30,34-HEXATRIACONTANONAENYL-2,5-CYCLOHEXADIENE-1,4-DIONE-2,3-DIMETHYL-5-SOLANESYL-1,4-BENZOQUINONE",
-      "decision": "omitted",
-      "why": "curators named 2,3-DIMETHYL-5-(3,7,11,15,19,23,27,31,35-NONAMETHYL-2,6,10,14,18,22,26,30,34-HEXATRIACONTANONAENYL-2,5-CYCLOHEXADIENE-1,4-DIONE-2,3-DIMETHYL-5-SOLANESYL-1,4-BENZOQUINONE in 0 of the 70 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "BCT",
-      "name": "BICARBONATE ION",
-      "decision": "omitted",
-      "why": "curators named BICARBONATE ION in 0 of the 73 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "MG",
-      "name": "MAGNESIUM ION",
-      "decision": "omitted",
-      "why": "curators named MAGNESIUM ION in 16 of the 919 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "FE2",
-      "name": "FE (II) ION",
-      "decision": "omitted",
-      "why": "curators named FE (II) ION in 0 of the 100 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "HEM",
-      "name": "PROTOPORPHYRIN IX CONTAINING FE",
-      "decision": "omitted",
-      "why": "curators named PROTOPORPHYRIN IX CONTAINING FE in 2 of the 299 mpstruc structures that have it and where the PDB title does not mention it"
-     }
-    ]
-   },
-   "suggested": "parent",
-   "suggestedSubgroup": "G03-S151",
-   "suggestedOwner": "",
-   "membrane": 0.914
-  },
-  "23BL": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-12-24T02:54:35.660Z",
-   "auto": true,
-   "title": "PSI-PSII-B from Picea abies",
-   "released": "2026-12-23",
-   "organism": "Picea abies",
-   "res": 2.87,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "PSI-PSII-B",
-    "species": "Picea abies",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": null,
-    "resolution": "2.87",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Shen LL",
-     "year": null,
-     "title": "PSI-PSII-B from Picea abies",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "PSI-PSII-B from Picea abies",
-    "ligandNotes": [
-     {
-      "id": "LHG",
-      "name": "1,2-DIPALMITOYL-PHOSPHATIDYL-GLYCEROLE",
-      "decision": "omitted",
-      "why": "curators named 1,2-DIPALMITOYL-PHOSPHATIDYL-GLYCEROLE in 0 of the 198 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "LMG",
-      "name": "1,2-DISTEAROYL-MONOGALACTOSYL-DIGLYCERIDE",
-      "decision": "omitted",
-      "why": "curators named 1,2-DISTEAROYL-MONOGALACTOSYL-DIGLYCERIDE in 0 of the 148 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "CHL",
-      "name": "CHLOROPHYLL B",
-      "decision": "omitted",
-      "why": "curators named CHLOROPHYLL B in 0 of the 58 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "CLA",
-      "name": "CHLOROPHYLL A",
-      "decision": "omitted",
-      "why": "curators named CHLOROPHYLL A in 2 of the 195 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "LUT",
-      "name": "(3R,3'R,6S)-4,5-DIDEHYDRO-5,6-DIHYDRO-BETA,BETA-CAROTENE-3,3'-DIOL",
-      "decision": "omitted",
-      "why": "curators named (3R,3'R,6S)-4,5-DIDEHYDRO-5,6-DIHYDRO-BETA,BETA-CAROTENE-3,3'-DIOL in 0 of the 56 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "XAT",
-      "name": "(3S,5R,6S,3'S,5'R,6'S)-5,6,5',6'-DIEPOXY-5,6,5',6'- TETRAHYDRO-BETA,BETA-CAROTENE-3,3'-DIOL",
-      "decision": "omitted",
-      "why": "curators named (3S,5R,6S,3'S,5'R,6'S)-5,6,5',6'-DIEPOXY-5,6,5',6'- TETRAHYDRO-BETA,BETA-CAROTENE-3,3'-DIOL in 0 of the 50 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "BCR",
-      "name": "BETA-CAROTENE",
-      "decision": "omitted",
-      "why": "curators named BETA-CAROTENE in 0 of the 170 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "PQN",
-      "name": "PHYLLOQUINONE",
-      "decision": "omitted",
-      "why": "curators named PHYLLOQUINONE in 0 of the 80 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "SF4",
-      "name": "IRON/SULFUR CLUSTER",
-      "decision": "omitted",
-      "why": "curators named IRON/SULFUR CLUSTER in 0 of the 357 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "DGD",
-      "name": "DIGALACTOSYL DIACYL GLYCEROL (DGDG)",
-      "decision": "omitted",
-      "why": "curators named DIGALACTOSYL DIACYL GLYCEROL (DGDG) in 0 of the 124 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "NEX",
-      "name": "(1R,3R)-6-{(3E,5E,7E,9E,11E,13E,15E,17E)-18-[(1S,4R,6R)-4-HYDROXY-2,2,6-TRIMETHYL-7-OXABICYCLO[4.1.0]HEPT-1-YL]-3,7,12,16-TETRAMETHYLOCTADECA-1,3,5,7,9,11,13,15,17-NONAENYLIDENE}-1,5,5-TRIMETHYLCYCLOHEXANE-1,3-DIOL",
-      "decision": "omitted",
-      "why": "curators named (1R,3R)-6-{(3E,5E,7E,9E,11E,13E,15E,17E)-18-[(1S,4R,6R)-4-HYDROXY-2,2,6-TRIMETHYL-7-OXABICYCLO[4.1.0]HEPT-1-YL]-3,7,12,16-TETRAMETHYLOCTADECA-1,3,5,7,9,11,13,15,17-NONAENYLIDENE}-1,5,5-TRIMETHYLCYCLOHEXANE-1,3-DIOL in 0 of the 34 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "PL9",
-      "name": "2,3-DIMETHYL-5-(3,7,11,15,19,23,27,31,35-NONAMETHYL-2,6,10,14,18,22,26,30,34-HEXATRIACONTANONAENYL-2,5-CYCLOHEXADIENE-1,4-DIONE-2,3-DIMETHYL-5-SOLANESYL-1,4-BENZOQUINONE",
-      "decision": "omitted",
-      "why": "curators named 2,3-DIMETHYL-5-(3,7,11,15,19,23,27,31,35-NONAMETHYL-2,6,10,14,18,22,26,30,34-HEXATRIACONTANONAENYL-2,5-CYCLOHEXADIENE-1,4-DIONE-2,3-DIMETHYL-5-SOLANESYL-1,4-BENZOQUINONE in 0 of the 70 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "PHO",
-      "name": "PHEOPHYTIN A",
-      "decision": "omitted",
-      "why": "curators named PHEOPHYTIN A in 0 of the 82 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "FE2",
-      "name": "FE (II) ION",
-      "decision": "omitted",
-      "why": "curators named FE (II) ION in 0 of the 100 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "SQD",
-      "name": "1,2-DI-O-ACYL-3-O-[6-DEOXY-6-SULFO-ALPHA-D-GLUCOPYRANOSYL]-SN-GLYCEROL",
-      "decision": "omitted",
-      "why": "curators named 1,2-DI-O-ACYL-3-O-[6-DEOXY-6-SULFO-ALPHA-D-GLUCOPYRANOSYL]-SN-GLYCEROL in 0 of the 106 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "3PH",
-      "name": "1,2-DIACYL-GLYCEROL-3-SN-PHOSPHATE",
-      "decision": "omitted",
-      "why": "curators named 1,2-DIACYL-GLYCEROL-3-SN-PHOSPHATE in 2 of the 60 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "MG",
-      "name": "MAGNESIUM ION",
-      "decision": "omitted",
-      "why": "curators named MAGNESIUM ION in 16 of the 919 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "BCT",
-      "name": "BICARBONATE ION",
-      "decision": "omitted",
-      "why": "curators named BICARBONATE ION in 0 of the 73 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "HEM",
-      "name": "PROTOPORPHYRIN IX CONTAINING FE",
-      "decision": "omitted",
-      "why": "curators named PROTOPORPHYRIN IX CONTAINING FE in 2 of the 299 mpstruc structures that have it and where the PDB title does not mention it"
-     }
-    ],
-    "relatedLine": "2.87 &Aring;: 23BL"
-   },
-   "suggested": "related",
-   "suggestedSubgroup": "G03-S151",
-   "suggestedOwner": "23AZ",
-   "membrane": 0.914
-  },
-  "23DO": {
-   "status": "rejected",
-   "reasonCode": "unpublished",
-   "reason": "Not published yet (PDB lists it as 'To be published')",
-   "by": "mpstruc-automation",
-   "byName": "Automation (Claude)",
-   "at": "2026-12-24T02:54:35.660Z",
-   "auto": true,
-   "title": "PSI-PSII-A from Picea abies",
-   "released": "2026-12-23",
-   "organism": "Picea abies",
-   "res": 2.83,
-   "method": "ELECTRON MICROSCOPY",
-   "pmid": null,
-   "doi": null,
-   "mp": {
-    "name": "PSI-PSII-A",
-    "species": "Picea abies",
-    "taxonomicDomain": "Eukaryota",
-    "expressedInSpecies": null,
-    "resolution": "2.83",
-    "description": "cryo-EM structure",
-    "bibliography": {
-     "pubMedId": null,
-     "authors": "Shen LL",
-     "year": null,
-     "title": "PSI-PSII-A from Picea abies",
-     "journal": null,
-     "volume": null,
-     "issue": null,
-     "pages": null,
-     "doi": null
-    },
-    "pdbTitle": "PSI-PSII-A from Picea abies",
-    "ligandNotes": [
-     {
-      "id": "LMG",
-      "name": "1,2-DISTEAROYL-MONOGALACTOSYL-DIGLYCERIDE",
-      "decision": "omitted",
-      "why": "curators named 1,2-DISTEAROYL-MONOGALACTOSYL-DIGLYCERIDE in 0 of the 148 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "CHL",
-      "name": "CHLOROPHYLL B",
-      "decision": "omitted",
-      "why": "curators named CHLOROPHYLL B in 0 of the 58 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "CLA",
-      "name": "CHLOROPHYLL A",
-      "decision": "omitted",
-      "why": "curators named CHLOROPHYLL A in 2 of the 195 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "LUT",
-      "name": "(3R,3'R,6S)-4,5-DIDEHYDRO-5,6-DIHYDRO-BETA,BETA-CAROTENE-3,3'-DIOL",
-      "decision": "omitted",
-      "why": "curators named (3R,3'R,6S)-4,5-DIDEHYDRO-5,6-DIHYDRO-BETA,BETA-CAROTENE-3,3'-DIOL in 0 of the 56 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "XAT",
-      "name": "(3S,5R,6S,3'S,5'R,6'S)-5,6,5',6'-DIEPOXY-5,6,5',6'- TETRAHYDRO-BETA,BETA-CAROTENE-3,3'-DIOL",
-      "decision": "omitted",
-      "why": "curators named (3S,5R,6S,3'S,5'R,6'S)-5,6,5',6'-DIEPOXY-5,6,5',6'- TETRAHYDRO-BETA,BETA-CAROTENE-3,3'-DIOL in 0 of the 50 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "BCR",
-      "name": "BETA-CAROTENE",
-      "decision": "omitted",
-      "why": "curators named BETA-CAROTENE in 0 of the 170 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "LHG",
-      "name": "1,2-DIPALMITOYL-PHOSPHATIDYL-GLYCEROLE",
-      "decision": "omitted",
-      "why": "curators named 1,2-DIPALMITOYL-PHOSPHATIDYL-GLYCEROLE in 0 of the 198 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "SF4",
-      "name": "IRON/SULFUR CLUSTER",
-      "decision": "omitted",
-      "why": "curators named IRON/SULFUR CLUSTER in 0 of the 357 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "PQN",
-      "name": "PHYLLOQUINONE",
-      "decision": "omitted",
-      "why": "curators named PHYLLOQUINONE in 0 of the 80 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "DGD",
-      "name": "DIGALACTOSYL DIACYL GLYCEROL (DGDG)",
-      "decision": "omitted",
-      "why": "curators named DIGALACTOSYL DIACYL GLYCEROL (DGDG) in 0 of the 124 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "NEX",
-      "name": "(1R,3R)-6-{(3E,5E,7E,9E,11E,13E,15E,17E)-18-[(1S,4R,6R)-4-HYDROXY-2,2,6-TRIMETHYL-7-OXABICYCLO[4.1.0]HEPT-1-YL]-3,7,12,16-TETRAMETHYLOCTADECA-1,3,5,7,9,11,13,15,17-NONAENYLIDENE}-1,5,5-TRIMETHYLCYCLOHEXANE-1,3-DIOL",
-      "decision": "omitted",
-      "why": "curators named (1R,3R)-6-{(3E,5E,7E,9E,11E,13E,15E,17E)-18-[(1S,4R,6R)-4-HYDROXY-2,2,6-TRIMETHYL-7-OXABICYCLO[4.1.0]HEPT-1-YL]-3,7,12,16-TETRAMETHYLOCTADECA-1,3,5,7,9,11,13,15,17-NONAENYLIDENE}-1,5,5-TRIMETHYLCYCLOHEXANE-1,3-DIOL in 0 of the 34 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "PHO",
-      "name": "PHEOPHYTIN A",
-      "decision": "omitted",
-      "why": "curators named PHEOPHYTIN A in 0 of the 82 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "PL9",
-      "name": "2,3-DIMETHYL-5-(3,7,11,15,19,23,27,31,35-NONAMETHYL-2,6,10,14,18,22,26,30,34-HEXATRIACONTANONAENYL-2,5-CYCLOHEXADIENE-1,4-DIONE-2,3-DIMETHYL-5-SOLANESYL-1,4-BENZOQUINONE",
-      "decision": "omitted",
-      "why": "curators named 2,3-DIMETHYL-5-(3,7,11,15,19,23,27,31,35-NONAMETHYL-2,6,10,14,18,22,26,30,34-HEXATRIACONTANONAENYL-2,5-CYCLOHEXADIENE-1,4-DIONE-2,3-DIMETHYL-5-SOLANESYL-1,4-BENZOQUINONE in 0 of the 70 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "3PH",
-      "name": "1,2-DIACYL-GLYCEROL-3-SN-PHOSPHATE",
-      "decision": "omitted",
-      "why": "curators named 1,2-DIACYL-GLYCEROL-3-SN-PHOSPHATE in 2 of the 60 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "SQD",
-      "name": "1,2-DI-O-ACYL-3-O-[6-DEOXY-6-SULFO-ALPHA-D-GLUCOPYRANOSYL]-SN-GLYCEROL",
-      "decision": "omitted",
-      "why": "curators named 1,2-DI-O-ACYL-3-O-[6-DEOXY-6-SULFO-ALPHA-D-GLUCOPYRANOSYL]-SN-GLYCEROL in 0 of the 106 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "BCT",
-      "name": "BICARBONATE ION",
-      "decision": "omitted",
-      "why": "curators named BICARBONATE ION in 0 of the 73 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "MG",
-      "name": "MAGNESIUM ION",
-      "decision": "omitted",
-      "why": "curators named MAGNESIUM ION in 16 of the 919 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "FE2",
-      "name": "FE (II) ION",
-      "decision": "omitted",
-      "why": "curators named FE (II) ION in 0 of the 100 mpstruc structures that have it and where the PDB title does not mention it"
-     },
-     {
-      "id": "HEM",
-      "name": "PROTOPORPHYRIN IX CONTAINING FE",
-      "decision": "omitted",
-      "why": "curators named PROTOPORPHYRIN IX CONTAINING FE in 2 of the 299 mpstruc structures that have it and where the PDB title does not mention it"
-     }
-    ],
-    "relatedLine": "2.83 &Aring;: 23DO"
-   },
-   "suggested": "related",
-   "suggestedSubgroup": "G03-S151",
-   "suggestedOwner": "23AZ",
-   "membrane": 0.914
-  },
   "26ZK": {
    "status": "rejected",
    "reasonCode": "unpublished",
@@ -29440,6 +27656,1748 @@
    "suggestedSubgroup": "G03-S051",
    "suggestedOwner": "4YAY",
    "membrane": 0.938
+  },
+  "21OG": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-31T02:54:02.815Z",
+   "auto": true,
+   "title": "Cryo-EM structure of Ryanodine receptor 1 (RyR1-S0-100uM [Ca2+], closed)",
+   "released": "2026-12-30",
+   "organism": "Oryctolagus cuniculus",
+   "res": 4.06,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "RyR1 ryanodine receptor with bound Ca<sup>2+</sup>, closed state",
+    "species": "Oryctolagus cuniculus",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": null,
+    "resolution": "4.06",
+    "description": "cryo-EM structure<br /> open state, 5.28 &Aring;: 21OS",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Risheng W, Qiang C, Lei Z, Chuang L, Chang-Cheng Y, &amp; Hongli H",
+     "year": null,
+     "title": "Structural dynamics of RyR1 in the calcium release function cycle",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo-EM structure of Ryanodine receptor 1 (RyR1-S0-100uM [Ca2+], closed)",
+    "ligandNotes": [
+     {
+      "id": "CA",
+      "name": "CALCIUM ION",
+      "decision": "named",
+      "why": "curators named CALCIUM ION in 169 of the 192 mpstruc structures that have it and where the PDB title mentions it"
+     }
+    ]
+   },
+   "suggested": "daughter",
+   "suggestedSubgroup": "G03-S038",
+   "suggestedOwner": "3J8H",
+   "membrane": 0.952
+  },
+  "21OS": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-31T02:54:02.815Z",
+   "auto": true,
+   "title": "Cryo-EM structure of Ryanodine receptor 1 (RyR1-S0-100uM [Ca2+], open)",
+   "released": "2026-12-30",
+   "organism": "Oryctolagus cuniculus",
+   "res": 5.28,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "RyR1 ryanodine receptor with bound Ca<sup>2+</sup>, open state",
+    "species": "Oryctolagus cuniculus",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": null,
+    "resolution": "5.28",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Risheng W, Qiang C, Lei Z, Chuang L, Chang-Cheng Y, &amp; Hongli H",
+     "year": null,
+     "title": "Structural dynamics of RyR1 in the calcium release function cycle",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo-EM structure of Ryanodine receptor 1 (RyR1-S0-100uM [Ca2+], open)",
+    "ligandNotes": [
+     {
+      "id": "CA",
+      "name": "CALCIUM ION",
+      "decision": "named",
+      "why": "curators named CALCIUM ION in 169 of the 192 mpstruc structures that have it and where the PDB title mentions it"
+     }
+    ],
+    "relatedLine": "open state, 5.28 &Aring;: 21OS"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S038",
+   "suggestedOwner": "21OG",
+   "membrane": 0.953
+  },
+  "21SB": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-31T02:54:02.815Z",
+   "auto": true,
+   "title": "Cryo_EM structure of GPR35-G13 complex with Compound 1",
+   "released": "2026-12-30",
+   "organism": "Homo sapiens",
+   "res": 2.9,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "Orphan GPR35 class A receptor - G<sub>13</sub> complex",
+    "species": "Homo sapiens",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "S. frugiperda",
+    "resolution": "2.90",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Duan J, &amp; Cao Y",
+     "year": null,
+     "title": "Cryo_EM structure of GPR35-G13 complex with Compound 1",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo_EM structure of GPR35-G13 complex with Compound 1",
+    "ligandNotes": [
+     {
+      "id": "CLR",
+      "name": "CHOLESTEROL",
+      "decision": "omitted",
+      "why": "curators named CHOLESTEROL in 4 of the 742 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "CA",
+      "name": "CALCIUM ION",
+      "decision": "omitted",
+      "why": "curators named CALCIUM ION in 32 of the 629 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "A1E29",
+      "name": "4-[(~{Z})-[(2~{Z})-2-(2-fluorophenyl)imino-4-oxidanylidene-1,3-thiazolidin-5-ylidene]methyl]benzoic acid",
+      "decision": "omitted",
+      "why": "curators would name a ligand like this, but the PDB gives it no readable name and the title names no compound for it"
+     }
+    ],
+    "relatedLine": "with Compound 1, 2.90 &Aring;: 21SB"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S051",
+   "suggestedOwner": "21SE",
+   "membrane": 0.933
+  },
+  "21SE": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-31T02:54:02.815Z",
+   "auto": true,
+   "title": "Cryo_EM structure of GPR35-G13 complex with HTL0027477",
+   "released": "2026-12-30",
+   "organism": "Homo sapiens",
+   "res": 2.81,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "Orphan GPR35 class A receptor - G<sub>13</sub> complex with bound HTL0027477",
+    "species": "Homo sapiens",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "S. frugiperda",
+    "resolution": "2.81",
+    "description": "cryo-EM structure<br /> with Compound 1, 2.90 &Aring;: 21SB<br /> with bound kynurenic acid, 3.00 &Aring;: 21SF",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Duan J, &amp; Cao Y",
+     "year": null,
+     "title": "Cryo_EM structure of GPR35-G13 complex with Kynurenic acid",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo_EM structure of GPR35-G13 complex with HTL0027477",
+    "ligandNotes": [
+     {
+      "id": "A1E3A",
+      "name": "4-[3-[[2-oxidanyl-3,4-bis(oxidanylidene)cyclobuten-1-yl]amino]-5-(2~{H}-1,2,3,4-tetrazol-5-yl)phenyl]-~{N}-(phenylmethyl)benzamide",
+      "decision": "named",
+      "why": "small-molecule ligand: curators name such ligands in 85% of mpstruc structures when the PDB title names a compound that may be them; mpstruc has not seen this one"
+     },
+     {
+      "id": "CLR",
+      "name": "CHOLESTEROL",
+      "decision": "omitted",
+      "why": "curators named CHOLESTEROL in 4 of the 742 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "CA",
+      "name": "CALCIUM ION",
+      "decision": "omitted",
+      "why": "curators named CALCIUM ION in 32 of the 629 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ]
+   },
+   "suggested": "daughter",
+   "suggestedSubgroup": "G03-S051",
+   "suggestedOwner": "8H8J",
+   "membrane": 0.934
+  },
+  "21SF": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-31T02:54:02.815Z",
+   "auto": true,
+   "title": "Cryo_EM structure of GPR35-G13 complex with kynurenic acid",
+   "released": "2026-12-30",
+   "organism": "Homo sapiens",
+   "res": 3.0,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "Orphan GPR35 class A receptor - G<sub>13</sub> complex with bound kynurenic acid",
+    "species": "Homo sapiens",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "Trichoplusia ni",
+    "resolution": "3.00",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Duan J, &amp; Cao Y",
+     "year": null,
+     "title": "Cryo_EM structure of GPR35-G13 complex with kynurenic acid",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo_EM structure of GPR35-G13 complex with kynurenic acid",
+    "ligandNotes": [
+     {
+      "id": "CLR",
+      "name": "CHOLESTEROL",
+      "decision": "omitted",
+      "why": "curators named CHOLESTEROL in 4 of the 742 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "KYA",
+      "name": "4-hydroxyquinoline-2-carboxylic acid",
+      "decision": "named",
+      "why": "small-molecule ligand: curators name such ligands in 96% of mpstruc structures when the PDB title mentions them; mpstruc has not seen this one"
+     },
+     {
+      "id": "CA",
+      "name": "CALCIUM ION",
+      "decision": "omitted",
+      "why": "curators named CALCIUM ION in 32 of the 629 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ],
+    "relatedLine": "with bound kynurenic acid, 3.00 &Aring;: 21SF"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S051",
+   "suggestedOwner": "21SE",
+   "membrane": 0.934
+  },
+  "21SL": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-31T02:54:02.815Z",
+   "auto": true,
+   "title": "Cryo-EM structure of the human Pgp and Sf9 ATP synthase complex I, state 1 (Combined)",
+   "released": "2026-12-30",
+   "organism": "Homo sapiens",
+   "res": 3.48,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "ATP synthase",
+    "species": "Spodoptera frugiperda",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": null,
+    "resolution": "3.48",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Kai S, &amp; Min L",
+     "year": null,
+     "title": "Structure of human P-glycoprotein and sf9 ATP synthase state1 complex at 3.48 angstroms resolution.",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo-EM structure of the human Pgp and Sf9 ATP synthase complex I, state 1 (Combined)",
+    "ligandNotes": [
+     {
+      "id": "ATP",
+      "name": "ADENOSINE-5'-TRIPHOSPHATE",
+      "decision": "omitted",
+      "why": "curators named ADENOSINE-5'-TRIPHOSPHATE in 17 of the 208 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "ADP",
+      "name": "ADENOSINE-5'-DIPHOSPHATE",
+      "decision": "omitted",
+      "why": "curators named ADENOSINE-5'-DIPHOSPHATE in 15 of the 213 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ],
+    "relatedLine": "state 1, synthase, I, 1 Combined, 3.48 &Aring;: 21SL"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S114",
+   "suggestedOwner": "9UQ1",
+   "membrane": 0.847
+  },
+  "21SM": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-31T02:54:02.815Z",
+   "auto": true,
+   "title": "Cryo-EM structure of the human Pgp and Sf9 ATP synthase complex I, state 1",
+   "released": "2026-12-30",
+   "organism": "Homo sapiens",
+   "res": 3.48,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "ATP synthase",
+    "species": "Spodoptera frugiperda",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": null,
+    "resolution": "3.48",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Kai S, &amp; Min L",
+     "year": null,
+     "title": "Structure of human P-glycoprotein and sf9 ATP synthase state1 complex at 3.48 angstroms resolution.",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo-EM structure of the human Pgp and Sf9 ATP synthase complex I, state 1",
+    "ligandNotes": [
+     {
+      "id": "ATP",
+      "name": "ADENOSINE-5'-TRIPHOSPHATE",
+      "decision": "omitted",
+      "why": "curators named ADENOSINE-5'-TRIPHOSPHATE in 17 of the 208 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "ADP",
+      "name": "ADENOSINE-5'-DIPHOSPHATE",
+      "decision": "omitted",
+      "why": "curators named ADENOSINE-5'-DIPHOSPHATE in 15 of the 213 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ],
+    "relatedLine": "state 1, synthase, I, 3.48 &Aring;: 21SM"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S114",
+   "suggestedOwner": "9UQ1",
+   "membrane": 0.847
+  },
+  "21SN": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-31T02:54:02.815Z",
+   "auto": true,
+   "title": "Cryo-EM structure of the human Pgp and Sf9 ATP synthase-Fo complex I, state 1",
+   "released": "2026-12-30",
+   "organism": "Homo sapiens",
+   "res": 3.53,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "ATP synthase subunit a / ATPase protein 9",
+    "species": "Spodoptera frugiperda",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": null,
+    "resolution": "3.53",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Kai S, &amp; Min L",
+     "year": null,
+     "title": "Structure of the Fo-Pgp region in human P-glycoprotein and sf9 ATP synthase state 1 at 3.53 angstroms resolution",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo-EM structure of the human Pgp and Sf9 ATP synthase-Fo complex I, state 1",
+    "ligandNotes": [],
+    "relatedLine": "state 1, synthase-F<sub>o</sub>, I, 3.53 &Aring;: 21SN"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S114",
+   "suggestedOwner": "9UQ1",
+   "membrane": 0.832
+  },
+  "21SP": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-31T02:54:02.815Z",
+   "auto": true,
+   "title": "Cryo-EM structure of the human Pgp and Sf9 ATP synthase complex I, state 2 (Combined)",
+   "released": "2026-12-30",
+   "organism": "Homo sapiens",
+   "res": 3.49,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "ATP synthase",
+    "species": "Spodoptera frugiperda",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": null,
+    "resolution": "3.49",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Shao K, &amp; Luo M",
+     "year": null,
+     "title": "Structure of human P-glycoprotein and sf9 ATP synthase state2 complex at 3.49 angstroms resolution.",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo-EM structure of the human Pgp and Sf9 ATP synthase complex I, state 2 (Combined)",
+    "ligandNotes": [
+     {
+      "id": "ATP",
+      "name": "ADENOSINE-5'-TRIPHOSPHATE",
+      "decision": "omitted",
+      "why": "curators named ADENOSINE-5'-TRIPHOSPHATE in 17 of the 208 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "ADP",
+      "name": "ADENOSINE-5'-DIPHOSPHATE",
+      "decision": "omitted",
+      "why": "curators named ADENOSINE-5'-DIPHOSPHATE in 15 of the 213 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ],
+    "relatedLine": "state 2, synthase, I, 2 Combined, 3.49 &Aring;: 21SP"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S114",
+   "suggestedOwner": "9UQ5",
+   "membrane": 0.847
+  },
+  "21SQ": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-31T02:54:02.815Z",
+   "auto": true,
+   "title": "Cryo-EM structure of the human Pgp and Sf9 ATP synthase complex I, state 2",
+   "released": "2026-12-30",
+   "organism": "Homo sapiens",
+   "res": 3.49,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "ATP synthase",
+    "species": "Spodoptera frugiperda",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": null,
+    "resolution": "3.49",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Shao K, &amp; Luo M",
+     "year": null,
+     "title": "Structure of human P-glycoprotein and sf9 ATP synthase state2 complex at 3.49 angstroms resolution.",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo-EM structure of the human Pgp and Sf9 ATP synthase complex I, state 2",
+    "ligandNotes": [
+     {
+      "id": "ATP",
+      "name": "ADENOSINE-5'-TRIPHOSPHATE",
+      "decision": "omitted",
+      "why": "curators named ADENOSINE-5'-TRIPHOSPHATE in 17 of the 208 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "ADP",
+      "name": "ADENOSINE-5'-DIPHOSPHATE",
+      "decision": "omitted",
+      "why": "curators named ADENOSINE-5'-DIPHOSPHATE in 15 of the 213 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ],
+    "relatedLine": "state 2, synthase, I, 3.49 &Aring;: 21SQ"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S114",
+   "suggestedOwner": "9UQ5",
+   "membrane": 0.847
+  },
+  "21SR": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-31T02:54:02.815Z",
+   "auto": true,
+   "title": "Cryo-EM structure of the human Pgp and Sf9 ATP synthase-Fo complex I, state 2",
+   "released": "2026-12-30",
+   "organism": "Homo sapiens",
+   "res": 3.32,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "ATP synthase subunit a / ATPase protein 9",
+    "species": "Spodoptera frugiperda",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": null,
+    "resolution": "3.32",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Shao K, &amp; Luo M",
+     "year": null,
+     "title": "Structure of the Fo-Pgp region in human P-glycoprotein and sf9 ATP synthase state 1 at 3.32 angstroms resolution",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo-EM structure of the human Pgp and Sf9 ATP synthase-Fo complex I, state 2",
+    "ligandNotes": [],
+    "relatedLine": "state 2, synthase-F<sub>o</sub>, I, 3.32 &Aring;: 21SR"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S114",
+   "suggestedOwner": "9UQ5",
+   "membrane": 0.832
+  },
+  "21ST": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-31T02:54:02.815Z",
+   "auto": true,
+   "title": "Cryo-EM structure of the human Pgp and Sf9 ATP synthase complex I, state 3 (Combined)",
+   "released": "2026-12-30",
+   "organism": "Homo sapiens",
+   "res": 3.56,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "ATP synthase",
+    "species": "Spodoptera frugiperda",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": null,
+    "resolution": "3.56",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Kai S, &amp; Min L",
+     "year": null,
+     "title": "Structure of human P-glycoprotein and sf9 ATP synthase state3 complex at 3.56 angstroms resolution.",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo-EM structure of the human Pgp and Sf9 ATP synthase complex I, state 3 (Combined)",
+    "ligandNotes": [
+     {
+      "id": "ATP",
+      "name": "ADENOSINE-5'-TRIPHOSPHATE",
+      "decision": "omitted",
+      "why": "curators named ADENOSINE-5'-TRIPHOSPHATE in 17 of the 208 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "ADP",
+      "name": "ADENOSINE-5'-DIPHOSPHATE",
+      "decision": "omitted",
+      "why": "curators named ADENOSINE-5'-DIPHOSPHATE in 15 of the 213 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ],
+    "relatedLine": "state 3, synthase, I, 3 Combined, 3.56 &Aring;: 21ST"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S114",
+   "suggestedOwner": "9UQ1",
+   "membrane": 0.847
+  },
+  "21SU": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-31T02:54:02.815Z",
+   "auto": true,
+   "title": "Cryo-EM structure of the human Pgp and Sf9 ATP synthase complex I, state 3",
+   "released": "2026-12-30",
+   "organism": "Homo sapiens",
+   "res": 3.56,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "ATP synthase",
+    "species": "Spodoptera frugiperda",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": null,
+    "resolution": "3.56",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Kai S, &amp; Min L",
+     "year": null,
+     "title": "Cryo-EM structure of the human Pgp and Sf9 ATP synthase complex I, state 3",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo-EM structure of the human Pgp and Sf9 ATP synthase complex I, state 3",
+    "ligandNotes": [
+     {
+      "id": "ATP",
+      "name": "ADENOSINE-5'-TRIPHOSPHATE",
+      "decision": "omitted",
+      "why": "curators named ADENOSINE-5'-TRIPHOSPHATE in 17 of the 208 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "ADP",
+      "name": "ADENOSINE-5'-DIPHOSPHATE",
+      "decision": "omitted",
+      "why": "curators named ADENOSINE-5'-DIPHOSPHATE in 15 of the 213 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ],
+    "relatedLine": "state 3, synthase, I, 3.56 &Aring;: 21SU"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S114",
+   "suggestedOwner": "9UQ1",
+   "membrane": 0.847
+  },
+  "21SV": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-31T02:54:02.815Z",
+   "auto": true,
+   "title": "Cryo-EM structure of the human Pgp and Sf9 ATP synthase-Fo complex I, state 3",
+   "released": "2026-12-30",
+   "organism": "Homo sapiens",
+   "res": 3.58,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "ATP synthase subunit a / ATPase protein 9",
+    "species": "Spodoptera frugiperda",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": null,
+    "resolution": "3.58",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Kai S, &amp; Min L",
+     "year": null,
+     "title": "Cryo-EM structure of the human Pgp and Sf9 ATP synthase-Fo complex I, state 3",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo-EM structure of the human Pgp and Sf9 ATP synthase-Fo complex I, state 3",
+    "ligandNotes": [],
+    "relatedLine": "state 3, synthase-F<sub>o</sub>, I, 3.58 &Aring;: 21SV"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S114",
+   "suggestedOwner": "9UQ1",
+   "membrane": 0.832
+  },
+  "21SX": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-31T02:54:02.815Z",
+   "auto": true,
+   "title": "Cryo-EM structure of the human Pgp and Sf9 ATP synthase complex II (Combined)",
+   "released": "2026-12-30",
+   "organism": "Homo sapiens",
+   "res": 3.91,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "ATP synthase",
+    "species": "Spodoptera frugiperda",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": null,
+    "resolution": "3.91",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Kai S, &amp; Min L",
+     "year": null,
+     "title": "Cryo-EM structure of the human Pgp and Sf9 ATP synthase complex II",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo-EM structure of the human Pgp and Sf9 ATP synthase complex II (Combined)",
+    "ligandNotes": [
+     {
+      "id": "ATP",
+      "name": "ADENOSINE-5'-TRIPHOSPHATE",
+      "decision": "omitted",
+      "why": "curators named ADENOSINE-5'-TRIPHOSPHATE in 17 of the 208 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "ADP",
+      "name": "ADENOSINE-5'-DIPHOSPHATE",
+      "decision": "omitted",
+      "why": "curators named ADENOSINE-5'-DIPHOSPHATE in 15 of the 213 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ],
+    "relatedLine": "Sf9, II Combined, 3.91 &Aring;: 21SX"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S114",
+   "suggestedOwner": "9UQ1",
+   "membrane": 0.847
+  },
+  "21SZ": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-31T02:54:02.815Z",
+   "auto": true,
+   "title": "Cryo-EM structure of the human Pgp and Sf9 ATP synthase-Fo complex II",
+   "released": "2026-12-30",
+   "organism": "Homo sapiens",
+   "res": 8.12,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "ATP synthase subunit a / ATPase protein 9",
+    "species": "Spodoptera frugiperda",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": null,
+    "resolution": "8.12",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Kai S, &amp; Min L",
+     "year": null,
+     "title": "Cryo-EM structure of the human Pgp and Sf9 ATP synthase-Fo complex II",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo-EM structure of the human Pgp and Sf9 ATP synthase-Fo complex II",
+    "ligandNotes": [],
+    "relatedLine": "Sf9, synthase-F<sub>o</sub>, II, 8.12 &Aring;: 21SZ"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S114",
+   "suggestedOwner": "9UQ1",
+   "membrane": 0.832
+  },
+  "21TB": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-31T02:54:02.815Z",
+   "auto": true,
+   "title": "Cryo-EM structure of insect ATP synthase and human Pgp complex III (Fo-Pgp)",
+   "released": "2026-12-30",
+   "organism": "Homo sapiens",
+   "res": 3.43,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "ATP synthase",
+    "species": "Spodoptera frugiperda",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": null,
+    "resolution": "3.43",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Shao K, &amp; Luo M",
+     "year": null,
+     "title": "Structure of sf9 ATP synthase and human Pgp complex state III (Fo-Pgp) at 3.43 angstroms resolution",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo-EM structure of insect ATP synthase and human Pgp complex III (Fo-Pgp)",
+    "ligandNotes": [],
+    "relatedLine": "insect, III F<sub>o</sub>-Pgp, 3.43 &Aring;: 21TB"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S114",
+   "suggestedOwner": "9UQ5",
+   "membrane": 0.812
+  },
+  "21TC": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-31T02:54:02.815Z",
+   "auto": true,
+   "title": "Cryo-EM structure of insect ATP synthase and human Pgp complex IV",
+   "released": "2026-12-30",
+   "organism": "Homo sapiens",
+   "res": 4.08,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "ATP synthase",
+    "species": "Spodoptera frugiperda",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": null,
+    "resolution": "4.08",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Shao K, &amp; Luo M",
+     "year": null,
+     "title": "Cryo-EM structure of insect ATP synthase and human Pgp complex IV",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo-EM structure of insect ATP synthase and human Pgp complex IV",
+    "ligandNotes": [],
+    "relatedLine": "insect, IV, 4.08 &Aring;: 21TC"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S114",
+   "suggestedOwner": "9UQ5",
+   "membrane": 0.847
+  },
+  "21TE": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-31T02:54:02.815Z",
+   "auto": true,
+   "title": "Cryo-EM structure of insect ATP synthase and human Pgp complex V",
+   "released": "2026-12-30",
+   "organism": "Homo sapiens",
+   "res": 7.0,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "ATPase protein 9 / ATP-dependent translocase ABCB1",
+    "species": "Spodoptera frugiperda",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": null,
+    "resolution": "7.00",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Shao K, &amp; Luo M",
+     "year": null,
+     "title": "Structure of sf9 ATP synthase and human Pgp complex V",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo-EM structure of insect ATP synthase and human Pgp complex V",
+    "ligandNotes": [],
+    "relatedLine": "apo, 7.00 &Aring;: 21TE"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S114",
+   "suggestedOwner": "9UQ5",
+   "membrane": 0.936
+  },
+  "21TZ": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-31T02:54:02.815Z",
+   "auto": true,
+   "title": "Structure of dopamine D2 receptor bound to a non-basic ligand",
+   "released": "2026-12-30",
+   "organism": "Homo sapiens",
+   "res": 3.0,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "Dopamine D<sub>2</sub> receptor with bound non-basic ligand",
+    "species": "Homo sapiens",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": "S. frugiperda",
+    "resolution": "3.00",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Sun Q, He G, &amp; Liu X",
+     "year": null,
+     "title": "Structure of dopamine D2 receptor bound to a non-basic ligand",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Structure of dopamine D2 receptor bound to a non-basic ligand",
+    "ligandNotes": [
+     {
+      "id": "A1E3G",
+      "name": "3-(3-oxidanylidene-1,4-benzothiazin-4-yl)-~{N}-[4-(trifluoromethyl)phenyl]propanamide",
+      "decision": "named",
+      "why": "small-molecule ligand: curators name such ligands in 85% of mpstruc structures when the PDB title names a compound that may be them; mpstruc has not seen this one"
+     }
+    ]
+   },
+   "suggested": "daughter",
+   "suggestedSubgroup": "G03-S051",
+   "suggestedOwner": "6CM4",
+   "membrane": 0.955
+  },
+  "22BW": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-31T02:54:02.815Z",
+   "auto": true,
+   "title": "The Cryo-EM structure of Fusarium graminearum succinate dehydrogenase in complex with B14",
+   "released": "2026-12-30",
+   "organism": "Fusarium graminearum",
+   "res": 3.04,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "Succinate dehydrogenase with bound B14",
+    "species": "Fusarium graminearum",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": null,
+    "resolution": "3.04",
+    "description": "cryo-EM structure<br /> with bound B37, 3.09 &Aring;: 22BZ<br /> with bound pydiflumetofen, 2.97 &Aring;: 27BB",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Feng ZY",
+     "year": null,
+     "title": "The Cryo-EM structure of Fusarium graminearum succinate dehydrogenase in complex with B14",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "The Cryo-EM structure of Fusarium graminearum succinate dehydrogenase in complex with B14",
+    "ligandNotes": [
+     {
+      "id": "FAD",
+      "name": "FLAVIN-ADENINE DINUCLEOTIDE",
+      "decision": "omitted",
+      "why": "curators named FLAVIN-ADENINE DINUCLEOTIDE in 0 of the 84 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "SF4",
+      "name": "IRON/SULFUR CLUSTER",
+      "decision": "omitted",
+      "why": "curators named IRON/SULFUR CLUSTER in 0 of the 357 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "F3S",
+      "name": "FE3-S4 CLUSTER",
+      "decision": "omitted",
+      "why": "curators named FE3-S4 CLUSTER in 1 of the 47 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "FES",
+      "name": "FE2/S2 (INORGANIC) CLUSTER",
+      "decision": "omitted",
+      "why": "curators named FE2/S2 (INORGANIC) CLUSTER in 0 of the 352 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "HEM",
+      "name": "PROTOPORPHYRIN IX CONTAINING FE",
+      "decision": "omitted",
+      "why": "curators named PROTOPORPHYRIN IX CONTAINING FE in 2 of the 299 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "A1E3I",
+      "name": "2-methyl-~{N}-[(2~{R})-1-[2,4,6-tris(chloranyl)phenyl]propan-2-yl]furan-3-carboxamide",
+      "decision": "named",
+      "why": "small-molecule ligand: curators name such ligands in 85% of mpstruc structures when the PDB title names a compound that may be them; mpstruc has not seen this one"
+     },
+     {
+      "id": "PEV",
+      "name": "(1S)-2-{[(2-AMINOETHOXY)(HYDROXY)PHOSPHORYL]OXY}-1-[(PALMITOYLOXY)METHYL]ETHYL STEARATE",
+      "decision": "omitted",
+      "why": "curators named (1S)-2-{[(2-AMINOETHOXY)(HYDROXY)PHOSPHORYL]OXY}-1-[(PALMITOYLOXY)METHYL]ETHYL STEARATE in 0 of the 14 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ]
+   },
+   "suggested": "parent",
+   "suggestedSubgroup": "G03-S143",
+   "suggestedOwner": "",
+   "membrane": 0.138
+  },
+  "22BZ": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-31T02:54:02.815Z",
+   "auto": true,
+   "title": "The Cryo-EM structure of Fusarium graminearum succinate dehydrogenase in complex with B37",
+   "released": "2026-12-30",
+   "organism": "Fusarium graminearum",
+   "res": 3.09,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "Succinate dehydrogenase with bound B37",
+    "species": "Fusarium graminearum",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": null,
+    "resolution": "3.09",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Feng ZY",
+     "year": null,
+     "title": "The Cryo-EM structure of Fusarium graminearum succinate dehydrogenase in complex with B37",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "The Cryo-EM structure of Fusarium graminearum succinate dehydrogenase in complex with B37",
+    "ligandNotes": [
+     {
+      "id": "FAD",
+      "name": "FLAVIN-ADENINE DINUCLEOTIDE",
+      "decision": "omitted",
+      "why": "curators named FLAVIN-ADENINE DINUCLEOTIDE in 0 of the 84 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "SF4",
+      "name": "IRON/SULFUR CLUSTER",
+      "decision": "omitted",
+      "why": "curators named IRON/SULFUR CLUSTER in 0 of the 357 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "F3S",
+      "name": "FE3-S4 CLUSTER",
+      "decision": "omitted",
+      "why": "curators named FE3-S4 CLUSTER in 1 of the 47 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "FES",
+      "name": "FE2/S2 (INORGANIC) CLUSTER",
+      "decision": "omitted",
+      "why": "curators named FE2/S2 (INORGANIC) CLUSTER in 0 of the 352 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "HEM",
+      "name": "PROTOPORPHYRIN IX CONTAINING FE",
+      "decision": "omitted",
+      "why": "curators named PROTOPORPHYRIN IX CONTAINING FE in 2 of the 299 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "A1E3P",
+      "name": "2,5-dimethyl-~{N}-[(2~{R})-1-[2,4,6-tris(chloranyl)phenyl]propan-2-yl]furan-3-carboxamide",
+      "decision": "named",
+      "why": "small-molecule ligand: curators name such ligands in 85% of mpstruc structures when the PDB title names a compound that may be them; mpstruc has not seen this one"
+     },
+     {
+      "id": "PEV",
+      "name": "(1S)-2-{[(2-AMINOETHOXY)(HYDROXY)PHOSPHORYL]OXY}-1-[(PALMITOYLOXY)METHYL]ETHYL STEARATE",
+      "decision": "omitted",
+      "why": "curators named (1S)-2-{[(2-AMINOETHOXY)(HYDROXY)PHOSPHORYL]OXY}-1-[(PALMITOYLOXY)METHYL]ETHYL STEARATE in 0 of the 14 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ],
+    "relatedLine": "with bound B37, 3.09 &Aring;: 22BZ"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S143",
+   "suggestedOwner": "22BW",
+   "membrane": 0.138
+  },
+  "25QI": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-31T02:54:02.815Z",
+   "auto": true,
+   "title": "Cryo-EM structure of BtsT at pH 6.0",
+   "released": "2026-12-30",
+   "organism": "Escherichia coli K-12",
+   "res": 3.7,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "Pyruvate/proton symporter BtsT, pH 6.0",
+    "species": "Escherichia coli",
+    "taxonomicDomain": "Bacteria",
+    "expressedInSpecies": null,
+    "resolution": "3.70",
+    "description": "cryo-EM structure<br /> with bound pyruvate, pH 6.0, 3.25 &Aring;: 25RH<br /> with bound pyruvate, pH 8.0, 3.56 &Aring;: 25RI<br /> pH 8.0, 3.81 &Aring;: 25RM",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Shi DJ, Jiang WX, &amp; Cheng XQ",
+     "year": null,
+     "title": "Metal-defined substrate recognition and regulation of the proton-coupled pyruvate symporter",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo-EM structure of BtsT at pH 6.0",
+    "ligandNotes": [
+     {
+      "id": "ZN",
+      "name": "ZINC ION",
+      "decision": "omitted",
+      "why": "curators named ZINC ION in 8 of the 622 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ]
+   },
+   "suggested": "review",
+   "suggestedSubgroup": null,
+   "suggestedOwner": "",
+   "membrane": 0.789
+  },
+  "25RH": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-31T02:54:02.815Z",
+   "auto": true,
+   "title": "CryoEM structure of BtsT in complex with pyruvate at pH 6.0",
+   "released": "2026-12-30",
+   "organism": "Escherichia coli K-12",
+   "res": 3.25,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "Pyruvate/proton symporter BtsT with bound pyruvate, pH 6.0",
+    "species": "Escherichia coli",
+    "taxonomicDomain": "Bacteria",
+    "expressedInSpecies": null,
+    "resolution": "3.25",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Shi DJ, Jiang WX, Cheng XQ, &amp; Xing Q",
+     "year": null,
+     "title": "Metal-defined substrate recognition and regulation of the proton-coupled pyruvate symporter",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "CryoEM structure of BtsT in complex with pyruvate at pH 6.0",
+    "ligandNotes": [
+     {
+      "id": "ZN",
+      "name": "ZINC ION",
+      "decision": "omitted",
+      "why": "curators named ZINC ION in 8 of the 622 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "PYR",
+      "name": "PYRUVIC ACID",
+      "decision": "named",
+      "why": "buffer, cryoprotectant or precipitant: curators name such ligands in 85% of mpstruc structures when the PDB title mentions them; mpstruc has not seen this one"
+     }
+    ],
+    "relatedLine": "with bound pyruvate, pH 6.0, 3.25 &Aring;: 25RH"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": null,
+   "suggestedOwner": "25QI",
+   "membrane": 0.789
+  },
+  "25RI": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-31T02:54:02.815Z",
+   "auto": true,
+   "title": "CryoEM structure of BtsT in complex with pyruvate at pH 8.0",
+   "released": "2026-12-30",
+   "organism": "Escherichia coli K-12",
+   "res": 3.56,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "Pyruvate/proton symporter BtsT with bound pyruvate, pH 8.0",
+    "species": "Escherichia coli",
+    "taxonomicDomain": "Bacteria",
+    "expressedInSpecies": null,
+    "resolution": "3.56",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Shi DJ, Jiang WX, Cheng XQ, &amp; Xing Q",
+     "year": null,
+     "title": "Metal-defined substrate recognition and regulation of the proton-coupled pyruvate symporter",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "CryoEM structure of BtsT in complex with pyruvate at pH 8.0",
+    "ligandNotes": [
+     {
+      "id": "ZN",
+      "name": "ZINC ION",
+      "decision": "omitted",
+      "why": "curators named ZINC ION in 8 of the 622 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "PYR",
+      "name": "PYRUVIC ACID",
+      "decision": "named",
+      "why": "buffer, cryoprotectant or precipitant: curators name such ligands in 85% of mpstruc structures when the PDB title mentions them; mpstruc has not seen this one"
+     }
+    ],
+    "relatedLine": "with bound pyruvate, pH 8.0, 3.56 &Aring;: 25RI"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": null,
+   "suggestedOwner": "25QI",
+   "membrane": 0.789
+  },
+  "25RM": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-31T02:54:02.815Z",
+   "auto": true,
+   "title": "CryoEM structure of BtsT at pH 8.0",
+   "released": "2026-12-30",
+   "organism": "Escherichia coli K-12",
+   "res": 3.81,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "Pyruvate/proton symporter BtsT, pH 8.0",
+    "species": "Escherichia coli",
+    "taxonomicDomain": "Bacteria",
+    "expressedInSpecies": null,
+    "resolution": "3.81",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Shi DJ, Jiang WX, Cheng XQ, &amp; Xing Q",
+     "year": null,
+     "title": "Metal-defined substrate recognition and regulation of the proton-coupled pyruvate symporter",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "CryoEM structure of BtsT at pH 8.0",
+    "ligandNotes": [
+     {
+      "id": "ZN",
+      "name": "ZINC ION",
+      "decision": "omitted",
+      "why": "curators named ZINC ION in 8 of the 622 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ],
+    "relatedLine": "pH 8.0, 3.81 &Aring;: 25RM"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": null,
+   "suggestedOwner": "25QI",
+   "membrane": 0.789
+  },
+  "27BB": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-31T02:54:02.815Z",
+   "auto": true,
+   "title": "The Cryo-EM structure of Fusarium graminearum succinate dehydrogenase in complex with pydiflumetofen",
+   "released": "2026-12-30",
+   "organism": "Fusarium graminearum",
+   "res": 2.97,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "Succinate dehydrogenase with bound pydiflumetofen",
+    "species": "Fusarium graminearum",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": null,
+    "resolution": "2.97",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Feng ZY",
+     "year": null,
+     "title": "The Cryo-EM structure of Fusarium graminearum succinate dehydrogenase in complex with pydiflumetofen",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "The Cryo-EM structure of Fusarium graminearum succinate dehydrogenase in complex with pydiflumetofen",
+    "ligandNotes": [
+     {
+      "id": "FAD",
+      "name": "FLAVIN-ADENINE DINUCLEOTIDE",
+      "decision": "omitted",
+      "why": "curators named FLAVIN-ADENINE DINUCLEOTIDE in 0 of the 84 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "FES",
+      "name": "FE2/S2 (INORGANIC) CLUSTER",
+      "decision": "omitted",
+      "why": "curators named FE2/S2 (INORGANIC) CLUSTER in 0 of the 352 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "F3S",
+      "name": "FE3-S4 CLUSTER",
+      "decision": "omitted",
+      "why": "curators named FE3-S4 CLUSTER in 1 of the 47 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "SF4",
+      "name": "IRON/SULFUR CLUSTER",
+      "decision": "omitted",
+      "why": "curators named IRON/SULFUR CLUSTER in 0 of the 357 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "A1EE4",
+      "name": "Pydiflumetofen",
+      "decision": "named",
+      "why": "small-molecule ligand: curators name such ligands in 96% of mpstruc structures when the PDB title mentions them; mpstruc has not seen this one"
+     },
+     {
+      "id": "HEM",
+      "name": "PROTOPORPHYRIN IX CONTAINING FE",
+      "decision": "omitted",
+      "why": "curators named PROTOPORPHYRIN IX CONTAINING FE in 2 of the 299 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "PEV",
+      "name": "(1S)-2-{[(2-AMINOETHOXY)(HYDROXY)PHOSPHORYL]OXY}-1-[(PALMITOYLOXY)METHYL]ETHYL STEARATE",
+      "decision": "omitted",
+      "why": "curators named (1S)-2-{[(2-AMINOETHOXY)(HYDROXY)PHOSPHORYL]OXY}-1-[(PALMITOYLOXY)METHYL]ETHYL STEARATE in 0 of the 14 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ],
+    "relatedLine": "with bound pydiflumetofen, 2.97 &Aring;: 27BB"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S143",
+   "suggestedOwner": "22BW",
+   "membrane": 0.138
+  },
+  "9T5G": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-31T02:54:02.815Z",
+   "auto": true,
+   "title": "Structure of a stalled E. coli 70S RNC-NuoK-86 in complex with the SecYEG translocon",
+   "released": "2026-11-18",
+   "organism": "Escherichia",
+   "res": 2.55,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "Respiratory Complex I",
+    "species": "Escherichia coli",
+    "taxonomicDomain": "Bacteria",
+    "expressedInSpecies": null,
+    "resolution": "2.55",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Busch M, Rosales-Hernandez C, Kamel M, Schaumkessel Y, van der Sluis E, Berninghausen O, Becker T, Beckmann R, &amp; Kedrov A",
+     "year": null,
+     "title": "Substrate-induced assembly and functional mechanism of the bacterial membrane protein insertase SecYEG-YidC",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Structure of a stalled E. coli 70S RNC-NuoK-86 in complex with the SecYEG translocon",
+    "ligandNotes": [
+     {
+      "id": "ZN",
+      "name": "ZINC ION",
+      "decision": "omitted",
+      "why": "curators named ZINC ION in 8 of the 622 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "MG",
+      "name": "MAGNESIUM ION",
+      "decision": "omitted",
+      "why": "curators named MAGNESIUM ION in 16 of the 919 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "PRO",
+      "name": "PROLINE",
+      "decision": "omitted",
+      "why": "amino acid: curators name such ligands in 12% of mpstruc structures when the PDB title does not mention them; mpstruc has not seen this one"
+     },
+     {
+      "id": "SPM",
+      "name": "SPERMINE",
+      "decision": "omitted",
+      "why": "curators named SPERMINE in 0 of the 10 mpstruc structures that have it and where the PDB title does not mention it"
+     }
+    ]
+   },
+   "suggested": "review",
+   "suggestedSubgroup": "G03-S142",
+   "suggestedOwner": "3M9C",
+   "membrane": 0.849
+  },
+  "9TTH": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-31T02:54:02.815Z",
+   "auto": true,
+   "title": "The overall structure of the MlaFEDBC (pair1) complex",
+   "released": "2026-12-30",
+   "organism": "Escherichia coli",
+   "res": 3.67,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "MlaD with bound MlaB",
+    "species": "Escherichia coli",
+    "taxonomicDomain": "Bacteria",
+    "expressedInSpecies": null,
+    "resolution": "3.67",
+    "description": "cryo-EM structure<br /> pair3, 3.64 &Aring;: 9TTN<br /> with bound MlaB, 3.73 &Aring;: 9TTO",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Hao hao D, &amp; Wen Q",
+     "year": null,
+     "title": "The mechanism basis of phospholipid transfer through the Mla pathway",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "The overall structure of the MlaFEDBC (pair1) complex",
+    "ligandNotes": []
+   },
+   "suggested": "review",
+   "suggestedSubgroup": "G03-S004",
+   "suggestedOwner": "5UW8",
+   "membrane": 0.7
+  },
+  "9TTN": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-31T02:54:02.815Z",
+   "auto": true,
+   "title": "The overall structure of the MlaFEDBC (pair3) complex",
+   "released": "2026-12-30",
+   "organism": "Escherichia coli",
+   "res": 3.64,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "MlaD",
+    "species": "Escherichia coli",
+    "taxonomicDomain": "Bacteria",
+    "expressedInSpecies": null,
+    "resolution": "3.64",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Hao hao D, &amp; Wen Q",
+     "year": null,
+     "title": "The mechanism basis of phospholipid transfer through the Mla pathway",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "The overall structure of the MlaFEDBC (pair3) complex",
+    "ligandNotes": [],
+    "relatedLine": "pair3, 3.64 &Aring;: 9TTN"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S004",
+   "suggestedOwner": "9TTH",
+   "membrane": 0.5
+  },
+  "9TTO": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-31T02:54:02.815Z",
+   "auto": true,
+   "title": "The overall structure of the MlaFEDBC (pair2) complex",
+   "released": "2026-12-30",
+   "organism": "Escherichia coli",
+   "res": 3.73,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "Intermembrane phospholipid transport system binding protein MlaD / Intermembrane phospholipid transport system permease protein MlaE with bound MlaB",
+    "species": "Escherichia coli",
+    "taxonomicDomain": "Bacteria",
+    "expressedInSpecies": null,
+    "resolution": "3.73",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Hao hao D, &amp; Wen Q",
+     "year": null,
+     "title": "The mechanism basis of phospholipid transfer through the Mla pathway",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "The overall structure of the MlaFEDBC (pair2) complex",
+    "ligandNotes": [],
+    "relatedLine": "with bound MlaB, pair2, 3.73 &Aring;: 9TTO"
+   },
+   "suggested": "related",
+   "suggestedSubgroup": "G03-S004",
+   "suggestedOwner": "9TTH",
+   "membrane": 0.7
+  },
+  "9VXJ": {
+   "status": "rejected",
+   "reasonCode": "unpublished",
+   "reason": "Not published yet (PDB lists it as 'To be published')",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "at": "2026-12-31T02:54:02.815Z",
+   "auto": true,
+   "title": "Cryo-EM structure of human succinate dehydrogenase in complex with pydiflumetofen",
+   "released": "2026-12-30",
+   "organism": "Homo sapiens",
+   "res": 2.97,
+   "method": "ELECTRON MICROSCOPY",
+   "pmid": null,
+   "doi": null,
+   "mp": {
+    "name": "respiratory complex II with bound pydiflumetofen",
+    "species": "Homo sapiens",
+    "taxonomicDomain": "Eukaryota",
+    "expressedInSpecies": null,
+    "resolution": "2.97",
+    "description": "cryo-EM structure",
+    "bibliography": {
+     "pubMedId": null,
+     "authors": "Feng ZY",
+     "year": null,
+     "title": "Cryo-EM structure of human succinate dehydrogenase in complex with pydiflumetofen",
+     "journal": null,
+     "volume": null,
+     "issue": null,
+     "pages": null,
+     "doi": null
+    },
+    "pdbTitle": "Cryo-EM structure of human succinate dehydrogenase in complex with pydiflumetofen",
+    "ligandNotes": [
+     {
+      "id": "FAD",
+      "name": "FLAVIN-ADENINE DINUCLEOTIDE",
+      "decision": "omitted",
+      "why": "curators named FLAVIN-ADENINE DINUCLEOTIDE in 0 of the 84 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "FES",
+      "name": "FE2/S2 (INORGANIC) CLUSTER",
+      "decision": "omitted",
+      "why": "curators named FE2/S2 (INORGANIC) CLUSTER in 0 of the 352 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "HEM",
+      "name": "PROTOPORPHYRIN IX CONTAINING FE",
+      "decision": "omitted",
+      "why": "curators named PROTOPORPHYRIN IX CONTAINING FE in 2 of the 299 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "F3S",
+      "name": "FE3-S4 CLUSTER",
+      "decision": "omitted",
+      "why": "curators named FE3-S4 CLUSTER in 1 of the 47 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "SF4",
+      "name": "IRON/SULFUR CLUSTER",
+      "decision": "omitted",
+      "why": "curators named IRON/SULFUR CLUSTER in 0 of the 357 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "PEV",
+      "name": "(1S)-2-{[(2-AMINOETHOXY)(HYDROXY)PHOSPHORYL]OXY}-1-[(PALMITOYLOXY)METHYL]ETHYL STEARATE",
+      "decision": "omitted",
+      "why": "curators named (1S)-2-{[(2-AMINOETHOXY)(HYDROXY)PHOSPHORYL]OXY}-1-[(PALMITOYLOXY)METHYL]ETHYL STEARATE in 0 of the 14 mpstruc structures that have it and where the PDB title does not mention it"
+     },
+     {
+      "id": "A1EE4",
+      "name": "Pydiflumetofen",
+      "decision": "named",
+      "why": "small-molecule ligand: curators name such ligands in 96% of mpstruc structures when the PDB title mentions them; mpstruc has not seen this one"
+     }
+    ]
+   },
+   "suggested": "daughter",
+   "suggestedSubgroup": "G03-S143",
+   "suggestedOwner": "8GS8",
+   "membrane": 0.733
   }
  },
  "log": [
@@ -36080,6 +36038,438 @@
    "action": "auto-unreject",
    "pdb": "9YFT",
    "detail": "Paper for 9YFT is now published (2026-12-24): back in To decide"
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "21OG",
+   "detail": "Rejected 21OG automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "21OS",
+   "detail": "Rejected 21OS automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "21SB",
+   "detail": "Rejected 21SB automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "21SE",
+   "detail": "Rejected 21SE automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "21SF",
+   "detail": "Rejected 21SF automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "21SL",
+   "detail": "Rejected 21SL automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "21SM",
+   "detail": "Rejected 21SM automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "21SN",
+   "detail": "Rejected 21SN automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "21SP",
+   "detail": "Rejected 21SP automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "21SQ",
+   "detail": "Rejected 21SQ automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "21SR",
+   "detail": "Rejected 21SR automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "21ST",
+   "detail": "Rejected 21ST automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "21SU",
+   "detail": "Rejected 21SU automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "21SV",
+   "detail": "Rejected 21SV automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "21SX",
+   "detail": "Rejected 21SX automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "21SZ",
+   "detail": "Rejected 21SZ automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "21TB",
+   "detail": "Rejected 21TB automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "21TC",
+   "detail": "Rejected 21TC automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "21TE",
+   "detail": "Rejected 21TE automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "21TZ",
+   "detail": "Rejected 21TZ automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "22BW",
+   "detail": "Rejected 22BW automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "22BZ",
+   "detail": "Rejected 22BZ automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "25QI",
+   "detail": "Rejected 25QI automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "25RH",
+   "detail": "Rejected 25RH automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "25RI",
+   "detail": "Rejected 25RI automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "25RM",
+   "detail": "Rejected 25RM automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "27BB",
+   "detail": "Rejected 27BB automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "9T5G",
+   "detail": "Rejected 9T5G automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "9TTH",
+   "detail": "Rejected 9TTH automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "9TTN",
+   "detail": "Rejected 9TTN automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "9TTO",
+   "detail": "Rejected 9TTO automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-reject",
+   "pdb": "9VXJ",
+   "detail": "Rejected 9VXJ automatically: not published yet (PDB lists it as 'To be published'). It will come back to To decide when the paper is out."
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "22LF",
+   "detail": "Paper for 22LF is now published (2026-12-31): back in To decide"
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "22MC",
+   "detail": "Paper for 22MC is now published (2026-12-31): back in To decide"
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "22TL",
+   "detail": "Paper for 22TL is now published (2026-12-31): back in To decide"
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "23AZ",
+   "detail": "Paper for 23AZ is now published (2026-12-31): back in To decide"
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "23BC",
+   "detail": "Paper for 23BC is now published (2026-12-31): back in To decide"
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "23BE",
+   "detail": "Paper for 23BE is now published (2026-12-31): back in To decide"
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "23BI",
+   "detail": "Paper for 23BI is now published (2026-12-31): back in To decide"
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "23BJ",
+   "detail": "Paper for 23BJ is now published (2026-12-31): back in To decide"
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "23BK",
+   "detail": "Paper for 23BK is now published (2026-12-31): back in To decide"
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "23BL",
+   "detail": "Paper for 23BL is now published (2026-12-31): back in To decide"
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "23CB",
+   "detail": "Paper for 23CB is now published (2026-12-31): back in To decide"
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "23CC",
+   "detail": "Paper for 23CC is now published (2026-12-31): back in To decide"
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "23CE",
+   "detail": "Paper for 23CE is now published (2026-12-31): back in To decide"
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "23CK",
+   "detail": "Paper for 23CK is now published (2026-12-31): back in To decide"
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "23DO",
+   "detail": "Paper for 23DO is now published (2026-12-31): back in To decide"
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "28XZ",
+   "detail": "Paper for 28XZ is now published (2026-12-31): back in To decide"
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "28YV",
+   "detail": "Paper for 28YV is now published (2026-12-31): back in To decide"
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "29AB",
+   "detail": "Paper for 29AB is now published (2026-12-31): back in To decide"
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "29AL",
+   "detail": "Paper for 29AL is now published (2026-12-31): back in To decide"
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "9XRV",
+   "detail": "Paper for 9XRV is now published (2026-12-31): back in To decide"
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "9XRZ",
+   "detail": "Paper for 9XRZ is now published (2026-12-31): back in To decide"
+  },
+  {
+   "at": "2026-12-31T02:54:02.815Z",
+   "by": "mpstruc-automation",
+   "byName": "Automation (Claude)",
+   "action": "auto-unreject",
+   "pdb": "9XS0",
+   "detail": "Paper for 9XS0 is now published (2026-12-31): back in To decide"
   }
  ],
  "curators": {
